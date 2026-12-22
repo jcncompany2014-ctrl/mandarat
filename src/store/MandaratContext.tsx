@@ -6,6 +6,7 @@ import { DATE_RE, blankDoc, cleanClosedDays, cleanReviewEntry, cleanReviews, isM
 import { extraLogKey, isRoutine, kindOf, rolloverToday, setDayLog, toggleDayLog, ymd } from '../lib/routine';
 import { addCount as addCountTo, clearedAction, rateWeek, sameConfig, configOf, toggleCountToday, type KindConfig } from '../lib/kinds';
 import { activeStreak, archiveAllCells, archiveCellLog, configCell, detachReviewPicks, toggleCellDone } from '../lib/history';
+import { fillPlanCells, type PlanCell } from '../lib/plan';
 import { summarize, type BackupSummary } from '../lib/backup';
 import { EDITOR_DRAFT_KEY } from '../lib/editorDraft';
 import { checkExtraOn as extraOn, checkOnceOn as onceOn } from '../lib/widgetOps';
@@ -193,6 +194,8 @@ export interface Actions {
   loadSample: () => void;
   /** 템플릿으로 바꾸기 — centerGoal을 ''로 넘기면 지금 목표를 그대로 둔다 */
   applyTemplate: (centerGoal: string, themes: Theme[]) => void;
+  /** 예상한 실천으로 빈칸을 채운다 — 그 사이에 글이 적힌 칸은 건너뛴다(src/lib/plan.ts). 되돌리기는 부르는 쪽이 맡는다 */
+  fillCells: (cells: readonly PlanCell[]) => void;
   /** 처음부터 다시 — 보기 설정과 지난 표는 남긴다(archive.resetDoc) */
   resetAll: () => void;
   /**
@@ -820,6 +823,15 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
     [update],
   );
 
+  // 예상한 실천으로 빈칸 채우기 — 글과 유형 설정을 한 번에 적는다(한 번의 저장). 쓴 글은 덮지 않는다
+  const fillCells = useCallback(
+    (cells: readonly PlanCell[]) => {
+      if (cells.length === 0) return;
+      update((d) => fillPlanCells(d, cells, dateKey(), Date.now()));
+    },
+    [update],
+  );
+
   // 통째로 바꿀 때(되돌리기·백업 불러오기)도 오늘 날짜 기준으로 정리해 둔다
   const replaceDoc = useCallback((d: MandaratDoc) => {
     dropEditorDraft();
@@ -925,14 +937,14 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
     () => ({
       getDoc, completeOnboarding, setCenterGoal, setThemeTitle, markAreasSet, setActionText, setActionNote, setActionConfig, clearAction,
       toggleDone, toggleRoutineToday, toggleHabitOn, checkToday, addCount, addCountOn, rateMind, addFocusMinutes, toggleToday, addExtra, toggleExtra,
-      removeExtra, restoreExtra, markClosedDay, setDayMood, setDayReflection, saveReview, setSetting, loadSample, applyTemplate, resetAll,
+      removeExtra, restoreExtra, markClosedDay, setDayMood, setDayReflection, saveReview, setSetting, loadSample, applyTemplate, fillCells, resetAll,
       relocalizeDefaults, replaceDoc, undoReset, startNewChart, revision, dismissRecovered, listSnapshots, readSnapshot,
       checkOnceOn, checkExtraOn,
     }),
     [
       getDoc, completeOnboarding, setCenterGoal, setThemeTitle, markAreasSet, setActionText, setActionNote, setActionConfig, clearAction,
       toggleDone, toggleRoutineToday, toggleHabitOn, checkToday, addCount, addCountOn, rateMind, addFocusMinutes, toggleToday, addExtra, toggleExtra,
-      removeExtra, restoreExtra, markClosedDay, setDayMood, setDayReflection, saveReview, setSetting, loadSample, applyTemplate, resetAll,
+      removeExtra, restoreExtra, markClosedDay, setDayMood, setDayReflection, saveReview, setSetting, loadSample, applyTemplate, fillCells, resetAll,
       relocalizeDefaults, replaceDoc, undoReset, startNewChart, revision, dismissRecovered, listSnapshots, readSnapshot,
       checkOnceOn, checkExtraOn,
     ],

@@ -110,4 +110,6 @@ export default {
    * label은 kinds.suggest*의 이름('매일 습관' · '12권 쌓기' · '마음가짐'), today는 그 칸이 지금 오늘 할 일에 담겼는지
    */
   pickedAs: ({ label, today }: { label: string; today: boolean }) => `${josa(label, '으로/로')} 담았어요${today ? ' · ‘오늘’에 보여요' : ''}`,
+  /** 예상한 실천으로 빈칸을 채운 뒤의 알림(되돌리기와 함께) — '채웠어요'는 달성과 헷갈려 쓰지 않는다 */
+  planFilled: ({ n }: { n: number }) => `빈칸 ${n}개에 실천을 적었어요`,
 } satisfies Namespace;

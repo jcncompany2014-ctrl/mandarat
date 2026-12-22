@@ -75,4 +75,5 @@ export default {
   sketchSay: ({ goal, areas }) => `マンダラートの表。中央のマスは${goal}、分野は${areas}`,
   sketchEmpty: '空欄',
   pickedAs: ({ label, today }) => `${label}として書きました${today ? '・「今日」に表示されます' : ''}`,
+  planFilled: ({ n }) => `${n}マスに行動を書きました`,
 } satisfies Like<typeof ko>;

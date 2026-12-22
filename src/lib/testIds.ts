@@ -131,4 +131,15 @@ export const TID = {
   // 아이패드
   spreadLeft: 'spread-left',
   spreadRight: 'spread-right',
+
+  // 예상 실천(빈칸 채우기) — src/lib/plan.ts
+  planRow: (i: number) => `plan-row-${i}`,
+  planFillArea: 'plan-fill-area',
+  planFillAll: 'plan-fill-all',
+  planFillConfirm: 'plan-fill-confirm',
+  planMore: 'plan-more',
+  onbPredicted: 'onb-predicted',
+  onbPredictedOff: 'onb-predicted-off',
+  todayTry: (i: number) => `today-try-${i}`,
+  todayTryAdd: (i: number) => `today-try-add-${i}`,
 } as const;

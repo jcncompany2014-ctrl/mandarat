@@ -1,5 +1,6 @@
 // 'chart' namespace — filled by X-E (docs/v2/plan.md Appendix B).
 import type ko from '../ko/chart';
+import { plural } from './plural';
 import type { Like } from '../types';
 
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
@@ -79,4 +80,5 @@ export default {
   sketchSay: ({ goal, areas }) => `Mandalart chart, center square ${goal}, areas ${areas}`,
   sketchEmpty: 'empty',
   pickedAs: ({ label, today }) => `Saved as ${label}${today ? ' · on Today’s list' : ''}`,
+  planFilled: ({ n }) => `Wrote ${n} ${plural(n, 'square', 'squares')}`,
 } satisfies Like<typeof ko>;
