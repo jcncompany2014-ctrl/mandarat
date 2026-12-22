@@ -98,9 +98,10 @@ export const TodayTry = memo(function TodayTry({ M, offers, head = true, more }:
                 onPress={() => add(t.key)}
                 testID={TID.todayTryAdd(i)}
                 hitSlop={hitFor(S.plus)}
-                // 화면 읽기에는 줄 하나가 단추 — 같은 일을 하는 +를 한 번 더 읽지 않는다
+                // 화면 읽기 · 키보드에는 줄 하나가 단추 — 같은 일을 하는 +를 한 번 더 읽지도, 따로 멈추지도 않는다
                 accessible={false}
                 importantForAccessibility="no"
+                tabIndex={-1}
                 style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
               >
                 <Icon name="plus" size={S.plus} color={M.ink} />

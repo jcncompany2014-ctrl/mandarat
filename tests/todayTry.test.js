@@ -452,7 +452,7 @@ test('권하는 줄 — kit 줄(영역 표시 · 글 · 정보 · 끝의 +), 누
   assert.match(view, /titleLines=\{big \? S\.wrapLines : 1\}/);
   assert.match(view, /metaLines=\{big \? 0 : 1\}/);
   // +는 화면 읽기에서 따로 읽지 않는다(줄 하나가 단추 하나)
-  assert.match(view, /testID=\{TID\.todayTryAdd\(i\)\}[\s\S]{0,260}accessible=\{false\}\s+importantForAccessibility="no"/);
+  assert.match(view, /testID=\{TID\.todayTryAdd\(i\)\}[\s\S]{0,260}accessible=\{false\}\s+importantForAccessibility="no"\s+tabIndex=\{-1\}/);
   assert.match(view, /testID=\{TID\.todayTry\(i\)\}/);
   assert.match(view, /testID=\{TID\.todayTryAdd\(i\)\}/);
   assert.match(view, /<Icon name="plus"/);
