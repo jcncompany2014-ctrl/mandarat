@@ -38,8 +38,11 @@ export const TRY_FULL = 6;
 /** 영역의 요즘 움직임을 보는 날 수(오늘 포함) */
 export const TRY_DAYS = 7;
 
-/** 오늘 화면의 자리(pt) — 목록 아래 구역 머리까지 · 빈 목록에서 줄들 아래 '실천에서 더 고르기'까지 · 줄 끝 +의 크기 */
-export const TRY_SPACE = { top: 24, moreTop: 6, plus: 18 } as const;
+/**
+ * 오늘 화면의 자리(pt) — 목록 아래 구역 머리까지 · 빈 목록에서 줄들 아래 '실천에서 더 고르기'까지 · 줄 끝 +의 크기.
+ * wrapScale · wrapLines: 글자를 이만큼 키우면 제목을 한 줄에 묶지 않는다(오늘 줄 TodayRow와 같은 값).
+ */
+export const TRY_SPACE = { top: 24, moreTop: 6, plus: 16, wrapScale: 1.35, wrapLines: 3 } as const;
 
 /** 영역 수 — 차례를 도는 한 바퀴 */
 const AREAS = 8;

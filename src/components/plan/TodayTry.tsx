@@ -10,6 +10,7 @@ import { animateLayout } from '../../lib/layoutAnim';
 import { check as checkHaptic, tap } from '../../lib/haptics';
 import { TRY_SPACE as S, todayTry, tryLeft, tryMeta, type TodayTry as TodayTryPick } from '../../lib/todayTry';
 import { TID } from '../../lib/testIds';
+import { useWindowDimensions } from '../../lib/screen';
 import { useMsg } from '../../i18n/react';
 
 export type { TodayTryPick };
@@ -67,6 +68,9 @@ export const TodayTry = memo(function TodayTry({ M, offers, head = true, more }:
     });
   }, [getDoc, toggleToday, showToast, m]);
 
+  // 글자를 크게 쓰면(더 큰 텍스트) 오늘 줄과 같이 제목이 세 줄까지 접히고 정보 줄도 다 보인다 — 줄이 자랄 뿐 잘리지 않는다
+  const big = (useWindowDimensions().fontScale || 1) >= S.wrapScale;
+
   if (offers.length === 0) return null;
   const now = new Date();
   return (
@@ -80,10 +84,14 @@ export const TodayTry = memo(function TodayTry({ M, offers, head = true, more }:
           <Row
             key={t.key}
             M={M}
+            // 구역 머리 아래에서는 머리와 같은 x에서 시작하는 줄(상자 칸 없음), 빈 목록에서는 물음 글과 같은 x(38)
+            bare={head}
             title={text}
+            titleLines={big ? S.wrapLines : 1}
             area={t.ti}
             areaName={area}
             meta={meta.text}
+            metaLines={big ? 0 : 1}
             divider={i > 0 || !head}
             trailing={(
               <Pressable
