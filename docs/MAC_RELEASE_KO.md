@@ -1,5 +1,26 @@
 # 맥에서 앱스토어에 내기 — 짧은 안내
 
+## 업데이트 내기 (1.0이 나간 뒤 — 지금은 1.1.0)
+
+앱은 저절로 바뀌지 않아요. 새 버전을 만들어 심사를 받아야 해요. 1.0을 냈던 맥에서 Claude를 열고 아래를 붙여 넣으세요.
+
+```
+github.com/jcncompany2014-ctrl/mandarat 저장소의 main으로 앱스토어 업데이트 1.1.0을 내고 싶어. 1.0은 이미 나갔어.
+docs/MAC_RELEASE_KO.md 의 '업데이트 내기'를 읽고 순서대로 진행해 줘. 로그인과 기기 확인은 내가 할 테니 그때만 멈춰 줘.
+```
+
+1. 최신 main을 받고 `npm ci`, `npm run release-check`. `app.json`의 `extra.eas.projectId`와 버전 1.1.0을 확인해요.
+2. `npx eas-cli@latest build:list -p ios --limit 5`와 App Store Connect에서 지금 나가 있는 버전을 봐요. 1.1.0보다 높으면 `app.json`, `package.json`, `store.config.json`의 버전을 그보다 올려요.
+3. `npx eas-cli@latest build -p ios --profile production` → `npx eas-cli@latest submit -p ios --latest`
+4. TestFlight로 아이폰에 설치해서 **1.0 위에 덮어쓴 뒤 표와 기록이 그대로인지** 먼저 보고, 한 칸에 목표 둘을 적어 봐요. 위젯, 알림, iCloud도 짧게 봐요.
+   iCloud를 켠 다른 기기가 1.0이면 '다른 기기의 앱이 더 새 버전이에요'가 나오고 맞추기를 멈춰요. 그 기기도 업데이트하면 이어져요.
+5. `npx eas-cli@latest metadata:push`. 이름이 이미 쓰이고 있다고 거절하면 일본어·영어 `title`을 1.0에 낸 이름(`マンダラート: 81マスの計画帳`, `Mandarat Planner`)으로 되돌려 다시 올려요.
+6. App Store Connect에서 1.1.0에 빌드를 고르고 심사에 제출해요. 심사 연락처의 전화번호는 저장소에 없으니 1.0에 적은 값이 남아 있는지 봐요.
+
+---
+
+아래는 처음 낼 때(1.0)의 안내예요.
+
 빌드는 Expo(EAS) 클라우드에서 돌아가요. 맥에 Xcode는 없어도 되고, 필요한 건 터미널·Node·내 계정 로그인뿐이에요.
 처음 내는 앱이고 버전은 1.0.0이에요. 자세한 점검 목록은 `docs/RELEASE_CHECKLIST.md`에 있어요. 여기는 순서만 적었어요.
 
