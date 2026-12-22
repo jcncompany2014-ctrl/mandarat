@@ -421,7 +421,8 @@ test('빈 목록 — 물음 한 줄 아래 권하는 줄, 그 아래 실천에�
   assert.match(empty, /function TodayEmpty\(\{ M, canPick, offers \}: \{ M: M; canPick: boolean; offers: TodayTryPick\[\] \}\)/);
   // 권할 것이 있으면 물음 줄의 '실천에서 고르기'는 권하는 줄 아래로 내려간다
   assert.match(empty, /action=\{offers\.length > 0 \? undefined : \{ label: m\.today\.pickFromActions, onPress: pick \}\}/);
-  assert.match(empty, /\{kind === 'pick' && <TodayTry M=\{M\} offers=\{offers\} more=\{pick\} \/>\}/);
+  // 빈 목록에서는 물음 한 줄이 머리 — 구역 머리 없이 줄만, 그 아래 '실천에서 더 고르기'
+  assert.match(empty, /\{kind === 'pick' && <TodayTry M=\{M\} offers=\{offers\} head=\{false\} more=\{openPick\} \/>\}/);
   // 표가 비어 있을 때(만다라트 채우기)와 다 담았을 때는 권하지 않는다
   assert.doesNotMatch(slice(empty, "{kind === 'fill' && (", "{kind === 'pick' && ("), /TodayTry/);
 });
@@ -435,22 +436,51 @@ test('권하는 줄 — kit 줄(영역 표시 · 글 · 정보 · 끝의 +), 누
   assert.match(hook, /tryLeft\(doc, new Date\(\), picked\.list\)/);
   const view = slice(s, 'export const TodayTry = memo(', undefined);
   assert.match(view, /if \(offers\.length === 0\) return null;/);
-  assert.match(view, /<Section M=\{M\} label=\{m\.today\.tryTitle\}/);
+  assert.match(view, /\{head && <Section M=\{M\} label=\{m\.today\.tryTitle\} \/>\}/);
   // 담기 — 실천 시트(ActionSheet)와 같은 동작 · 같은 글 · 되돌리기
-  assert.match(view, /toggleToday\(key\);\s*showToast\(m\.sheet\.todayAdded, \{ label: m\.common\.undo, onPress: \(\) => \{ animateLayout\(\); toggleToday\(key\); \} \}\);/);
-  // 두 번 눌러도 한 번만 담는다(담기는 뒤집기라 두 번이면 도로 빠진다)
-  assert.match(view, /if \(getDoc\(\)\.todayKeys\.includes\(key\)\) return;/);
+  assert.match(view, /toggleToday\(key\);\s*showToast\(m\.sheet\.todayAdded, \{\s*label: m\.common\.undo,/);
+  // 두 번 눌러도 한 번만 담는다(담기는 뒤집기라 두 번이면 도로 빠진다). 되돌리기도 담겨 있을 때만 뺀다
+  assert.match(view, /if \(getDoc\(\)\.todayKeys\.includes\(key\)\) return;\s*checkHaptic\(\);\s*animateLayout\(\);\s*toggleToday\(key\);/);
+  assert.match(view, /onPress: \(\) => \{\s*if \(!getDoc\(\)\.todayKeys\.includes\(key\)\) return;\s*animateLayout\(\);\s*toggleToday\(key\);\s*\},/);
+  // 줄과 +는 같은 일을 한다
+  assert.equal((view.match(/onPress=\{\(\) => add\(t\.key\)\}/g) || []).length, 2);
   // 줄은 kit Row — 영역 표시와 이름 · 정보, 끝의 +
   assert.match(view, /<Row\s+key=\{t\.key\}\s+M=\{M\}/);
   assert.match(view, /area=\{t\.ti\}\s+areaName=\{area\}\s+meta=\{meta\.text\}/);
+  // 구역 머리 아래에서는 머리와 같은 x에서 시작하는 줄, 빈 목록에서는 물음 글과 같은 x — 글자를 키우면 줄이 자란다(잘리지 않는다)
+  assert.match(view, /bare=\{head\}/);
+  assert.match(view, /titleLines=\{big \? S\.wrapLines : 1\}/);
+  assert.match(view, /metaLines=\{big \? 0 : 1\}/);
+  // +는 화면 읽기에서 따로 읽지 않는다(줄 하나가 단추 하나)
+  assert.match(view, /testID=\{TID\.todayTryAdd\(i\)\}[\s\S]{0,260}accessible=\{false\}\s+importantForAccessibility="no"/);
   assert.match(view, /testID=\{TID\.todayTry\(i\)\}/);
   assert.match(view, /testID=\{TID\.todayTryAdd\(i\)\}/);
   assert.match(view, /<Icon name="plus"/);
   // 화면 읽기 — 줄 하나가 단추 하나: 글 · 영역 · 정보(소리로 읽을 말) · 누르면 하는 일
   assert.match(view, /accessibilityLabel=\{m\.today\.trySay\(\{ text, area, meta: meta\.speech \}\)\}/);
+  // 자리 — 목록 아래 24 · 줄 끝 + 16(표의 권하는 줄과 같은 크기) · 글자를 1.35배부터 키우면 제목 세 줄까지(오늘 줄과 같은 값)
+  assert.deepEqual(T.TRY_SPACE, { top: 24, moreTop: 6, plus: 16, wrapScale: 1.35, wrapLines: 3 });
+  assert.match(src('src/components/TodayRow.tsx'), /const TITLE_WRAP_SCALE = 1\.35;\s*const TITLE_WRAP_LINES = 3;/);
+  assert.match(view, /<View style=\{head \? \{ marginTop: S\.top \} : null\}>/);
+  assert.match(view, /<Icon name="plus" size=\{S\.plus\} color=\{M\.ink\} \/>/);
   // 카드 · 칩 · 배지 · 손으로 쓴 색이 없다
   const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(code, /#[0-9A-Fa-f]{3,8}\b|rgba?\(|shadow|borderRadius|LinearGradient/);
   // 예상 실천을 표에 적는 일은 하지 않는다(여기는 이미 적힌 칸을 오늘에 담을 뿐)
   assert.doesNotMatch(code, /usePlanFill|fillCells|kindSuggest/);
+});
+
+test('훑어보기 장면 · 기기 흐름 — 권하는 줄을 담고 되돌린다(목록은 그대로라 뒤의 걸음이 그대로 돈다)', () => {
+  const scene = src('scripts/smoke/x-d.js');
+  // 남은 줄을 셋으로 줄이고 탭을 나갔다 들어와야 권하는 줄이 놓인다(들어올 때 한 번 고른다)
+  const step = slice(scene, '// 오늘 해 볼 것 —', '// 하루 마감 —');
+  assert.match(step, /\(await unchecked\.count\(\)\) > 3/);
+  assert.match(step, /h\.tap\(h\.TID\.tab\('grid'\)\);[\s\S]*h\.tap\(h\.TID\.tab\('today'\)\);[\s\S]*h\.tid\(h\.TID\.todayTry\(0\)\)\.scrollIntoViewIfNeeded\(\);/);
+  assert.match(step, /h\.tap\(h\.TID\.todayTryAdd\(0\)\);[\s\S]*h\.shot\('xd-try-added'\);[\s\S]*h\.tap\(h\.TID\.toastAction\);/);
+  // 기기 흐름 — 줄이 화면에 보일 때만(남은 줄이 많은 날에는 구역이 없다)
+  const flow = src('.maestro/phone/02-today-check.yaml');
+  assert.match(flow, /when:\n\s+visible:\n\s+id: "today-try-0"\n\s+commands:\n\s+- tapOn:\n\s+id: "today-try-0"/);
+  assert.match(flow, /id: "toast-action"\n\s+timeout: 5000\n\s+- tapOn:\n\s+id: "toast-action"/);
+  const { TID } = require('../src/lib/testIds');
+  assert.deepEqual([TID.todayTry(0), TID.todayTryAdd(0), TID.toastAction], ['today-try-0', 'today-try-add-0', 'toast-action']);
 });
