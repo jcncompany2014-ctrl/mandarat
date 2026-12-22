@@ -1,4 +1,96 @@
 // 예상 실천의 뼈대 — life 갈래. 글은 src/i18n/<언어>/plan/life.data.ts.
-import type { LifeId, PlanGroupShape } from '../types';
+// 한 주 안의 첫걸음이 있는 무리는 요일 습관을 일 · 월 · 화가 아닌 날에 두었다(다 채운 표의 하루가 무겁지 않게).
+import { DAILY, WEEKDAYS, type LifeId, type PlanGroupShape } from '../types';
 
-export const GROUPS: readonly PlanGroupShape<LifeId>[] = [];
+export const GROUPS: readonly PlanGroupShape<LifeId>[] = [
+  {
+    id: 'hobby',
+    items: [
+      { id: 'time', kind: 'habit', perWeek: 3 },
+      { id: 'pick', kind: 'once', dueIn: 'week' },
+      { id: 'hours', kind: 'count', goal: 100 },
+      { id: 'deep', kind: 'habit', days: [6] },
+      { id: 'lesson', kind: 'once', dueIn: 'quarter' },
+      { id: 'enjoy', kind: 'mind' },
+      { id: 'taste', kind: 'count', goal: 3 },
+      { id: 'show', kind: 'once', dueIn: 'half' },
+      { id: 'log', kind: 'habit', perWeek: 1 },
+      { id: 'corner', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'adventure',
+    items: [
+      { id: 'fresh', kind: 'habit', perWeek: 2 },
+      { id: 'list', kind: 'once', dueIn: 'week' },
+      { id: 'places', kind: 'count', goal: 12 },
+      { id: 'dish', kind: 'habit', days: [5] },
+      { id: 'solo', kind: 'once', dueIn: 'quarter' },
+      { id: 'small', kind: 'mind' },
+      { id: 'laugh', kind: 'mind' },
+      { id: 'big', kind: 'once', dueIn: 'year' },
+      { id: 'route', kind: 'habit', perWeek: 1 },
+      { id: 'sunrise', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'travel',
+    items: [
+      { id: 'prep', kind: 'habit', perWeek: 2 },
+      { id: 'pick', kind: 'once', dueIn: 'month' },
+      { id: 'trips', kind: 'count', goal: 6 },
+      { id: 'near', kind: 'habit', days: [6] },
+      { id: 'night', kind: 'once', dueIn: 'quarter' },
+      { id: 'stops', kind: 'mind' },
+      { id: 'eyes', kind: 'mind' },
+      { id: 'dream', kind: 'once', dueIn: 'year' },
+      { id: 'save', kind: 'habit', perWeek: 1 },
+      { id: 'passport', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'home',
+    items: [
+      { id: 'tidy', kind: 'habit', days: DAILY },
+      { id: 'chart', kind: 'once', dueIn: 'week' },
+      { id: 'things', kind: 'count', goal: 100, step: 5 },
+      { id: 'clean', kind: 'habit', days: [6] },
+      { id: 'closet', kind: 'once', dueIn: 'quarter' },
+      { id: 'back', kind: 'mind' },
+      { id: 'onein', kind: 'mind' },
+      { id: 'spot', kind: 'once', dueIn: 'half' },
+      { id: 'fridge', kind: 'habit', perWeek: 1 },
+      { id: 'fix', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'digital',
+    items: [
+      { id: 'morning', kind: 'habit', days: DAILY },
+      { id: 'apps', kind: 'once', dueIn: 'week' },
+      { id: 'halfday', kind: 'count', goal: 12 },
+      { id: 'evening', kind: 'habit', days: [3] },
+      { id: 'day', kind: 'once', dueIn: 'quarter' },
+      { id: 'bored', kind: 'mind' },
+      { id: 'room', kind: 'mind' },
+      { id: 'cut', kind: 'once', dueIn: 'half' },
+      { id: 'review', kind: 'habit', perWeek: 1 },
+      { id: 'screen', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'create',
+    items: [
+      { id: 'make', kind: 'habit', days: WEEKDAYS },
+      { id: 'theme', kind: 'once', dueIn: 'week' },
+      { id: 'works', kind: 'count', goal: 12 },
+      { id: 'deep', kind: 'habit', days: [6] },
+      { id: 'feedback', kind: 'once', dueIn: 'quarter' },
+      { id: 'done', kind: 'mind' },
+      { id: 'ideas', kind: 'count', goal: 100 },
+      { id: 'big', kind: 'once', dueIn: 'year' },
+      { id: 'study', kind: 'habit', perWeek: 2 },
+      { id: 'process', kind: 'once', dueIn: 'month' },
+    ],
+  },
+];
