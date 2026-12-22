@@ -127,4 +127,18 @@ export default {
   /** 그 줄의 화면 읽기 도움말 — 접혀 있을 때 · 펼쳐 있을 때 */
   coachOpenHint: '아래에 펼쳐요',
   coachCloseHint: '접어요',
+  /** 표의 남은 빈칸을 모두 — 누르면 무엇을 적을지 먼저 보여 준다(미리 보기 시트의 제목이기도 하다) */
+  fillAll: '남은 빈칸 모두 채우기',
+  fillAllHint: '적을 실천을 먼저 보여 줘요',
+  /** 미리 보기 시트 — 제목 아래 한 줄 */
+  fillSheetBody: ({ n }: { n: number }) => `권하는 실천을 빈칸 ${n}개에 적어요. 적은 뒤에 칸마다 고치거나 비울 수 있어요.`,
+  /** 영역 줄 오른쪽 — '7칸' */
+  fillSheetCells: ({ n }: { n: number }) => `${n}칸`,
+  /** 먼저 적을 두 줄 밖에 더 있을 때 — '외 5개' */
+  fillSheetMore: ({ n }: { n: number }) => `외 ${n}개`,
+  /** 영역 줄을 읽는 말 — '커리어, 7칸, 이력서 갱신, 사이드 프로젝트, 외 5개' */
+  fillSheetAreaSay: ({ area, n, text }: { area: string; n: number; text: string }) => `${area}, ${n}칸, ${text}`,
+  /** 권할 것이 없는 영역(이름을 바꾼 영역) */
+  fillOwn: '직접 쓸 영역',
+  fillConfirm: ({ n }: { n: number }) => `빈칸 ${n}개 채우기`,
 } satisfies Namespace;

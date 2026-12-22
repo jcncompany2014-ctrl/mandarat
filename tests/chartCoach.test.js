@@ -302,7 +302,8 @@ test('화면: 빈칸이 있는 동안 안내가 지도 아래에 남는다 — �
   // 펼침은 lib의 규칙 그대로, 줄을 누르면 그 영역에서 뒤집는다
   assert.match(c, /const open = coachIsOpen\(view, coachMemory\.choice\);/);
   assert.match(c, /const onToggle = \(\) => \{ tap\(\); setCoachOpen\(ti, !open\); \};/);
-  assert.match(c, /if \(view\.mode === 'none'\) return null;/);
+  // 처음 화면 · 접힌 한 줄 · 없음(64칸을 다 쓴 표) — 다 쓴 표에는 아무것도 그리지 않는다
+  assert.match(c, /let body: React\.ReactNode = null;\s+if \(view\.mode === 'first'\) \{[\s\S]*?\} else if \(view\.mode === 'fold'\) \{/);
   // 접힌 줄 — 단추, 펼침 상태를 화면 읽기 · 웹 모두에 알린다
   const line = c.slice(c.indexOf('testID={TID.planCoach}'), c.indexOf('{open && ('));
   assert.match(line, /accessibilityRole="button"/);
@@ -353,5 +354,58 @@ test('말: 접힌 줄 · 지도 위 줄 — 세 언어', () => {
   assert.equal(`${en.writtenOf64Say({ n: 40 })}${en.sep}${en.folioDoneSay({ n: 6 })}`, '40 of 64 squares written, 6 achieved');
   for (const l of ['ko', 'ja', 'en']) {
     for (const k of ['coachOpenHint', 'coachCloseHint']) assert.ok(msg(l).chart[k], `${l}.${k}`);
+  }
+});
+
+test("화면: '남은 빈칸 모두 채우기'는 먼저 보여 주는 시트를 열 뿐 — 시트의 단추를 눌러야 usePlanFill로 한 번에 적는다", () => {
+  const c = src('src/components/plan/ChartCoach.tsx');
+  // 표에 채울 칸이 있을 때만(lib coachOffer — 여덟 칸부터), 누르면 시트만 연다
+  assert.match(c, /\{offer\.all\.length > 0 && \(\s+<Pressable\s+ref=\{allRef\}\s+onPress=\{onFillAll\}\s+testID=\{TID\.planFillAll\}/);
+  assert.match(c, /const onFillAll = \(\) => \{ tap\(\); setSheet\(true\); \};/);
+  assert.match(c, /accessibilityLabel=\{m\.chart\.fillAll\}\s+\{\.\.\.a11yLangProp\(\)\}\s+accessibilityHint=\{m\.chart\.fillAllHint\}/);
+  assert.match(c, /minHeight: FILL\.h/);
+  assert.match(c, /const FILL = \{ h: 44, gap: 16, chevron: 16 \} as const;/);
+  // 시트는 안내의 모습과 따로, 늘 같은 자리 — 채운 뒤 안내가 바뀌어도 새 시트가 다시 뜨지 않는다
+  assert.match(c, /return \(\s+<>\s+\{body\}[\s\S]*?\{sheet && <ChartFillSheet M=\{M\} onClose=\{\(\) => setSheet\(false\)\} returnFocusRef=\{allRef\} \/>\}\s+<\/>\s+\);/);
+
+  const sh = src('src/components/plan/ChartFillSheet.tsx');
+  // 시트를 연 때의 표로 한 번만 고른다(적은 뒤 내려가는 동안 줄이 바뀌지 않게)
+  assert.match(sh, /const \[plan\] = useState<Plan>\(\(\) => \{\s+const doc = getDoc\(\);\s+const cells = fillChartPlan\(doc\);\s+return \{ doc, cells, preview: fillPreview\(doc, cells\) \};\s+\}\);/);
+  assert.match(sh, /<Sheet\s+M=\{M\}\s+onClose=\{onClose\}\s+maxHeightPct=\{0\.88\}\s+ownClose\s+pad\s+returnFocusRef=\{returnFocusRef\}\s+footer=\{<Confirm M=\{M\} cells=\{cells\} \/>\}/);
+  assert.match(sh, /<SheetHead M=\{M\} title=\{m\.chart\.fillAll\} body=\{m\.chart\.fillSheetBody\(\{ n: preview\.total \}\)\} \/>/);
+  // 영역 줄 — 영역 표시 · 이름 · 몇 칸 · 먼저 적을 두 줄, 한 덩어리로 읽는다
+  assert.match(sh, /preview\.rows\.map\(\(r, i\) => \(\s+<AreaLines key=\{r\.ti\} M=\{M\} row=\{r\} name=\{areaTitle\(doc, r\.ti\)\} divider=\{i > 0\} \/>/);
+  assert.match(sh, /accessibilityLabel=\{m\.chart\.fillSheetAreaSay\(\{ area: name, n: row\.count, text: said \}\)\}/);
+  assert.match(sh, /<DyeMark M=\{M\} area=\{row\.ti\} \/>/);
+  // 권할 것이 없는 영역은 따로
+  assert.match(sh, /\{preview\.own\.length > 0 && <OwnAreas /);
+  assert.match(sh, /<Section M=\{M\} label=\{m\.chart\.fillOwn\} tone="label" \/>/);
+  // 바닥 단추 — 적고 나서 시트를 내린다
+  assert.match(sh, /testID=\{TID\.planFillConfirm\}\s+M=\{M\}\s+label=\{m\.chart\.fillConfirm\(\{ n: cells\.length \}\)\}/);
+  assert.match(sh, /const fill = usePlanFill\(\);/);
+  assert.match(sh, /fill\(cells\);\s+dismiss\(true\);/);
+  assert.doesNotMatch(sh, /fillCells|setActionText|setActionConfig|kindSuggest/);
+});
+
+test('말: 표 채우기 — 세 언어, 채우기는 권하는 말에만 · 결과는 적었어요', () => {
+  const { msg } = require('../src/i18n');
+  const ko = msg('ko').chart;
+  assert.equal(ko.fillAll, '남은 빈칸 모두 채우기');
+  assert.equal(ko.fillConfirm({ n: 48 }), '빈칸 48개 채우기');
+  assert.equal(ko.fillOwn, '직접 쓸 영역');
+  assert.equal(ko.fillSheetCells({ n: 7 }), '7칸');
+  assert.equal(ko.fillSheetMore({ n: 5 }), '외 5개');
+  assert.equal(ko.fillSheetAreaSay({ area: '커리어', n: 7, text: '이력서 갱신, 사이드 프로젝트, 외 5개' }), '커리어, 7칸, 이력서 갱신, 사이드 프로젝트, 외 5개');
+  assert.match(ko.fillSheetBody({ n: 48 }), /^권하는 실천을 빈칸 48개에 적어요\./);
+  assert.equal(msg('ja').chart.fillConfirm({ n: 48 }), '空きの48マスを埋める');
+  assert.match(msg('ja').chart.fillSheetBody({ n: 48 }), /^おすすめの行動を、空きの48マスに書きます。/);
+  assert.equal(msg('en').chart.fillConfirm({ n: 1 }), 'Fill 1 empty square');
+  assert.equal(msg('en').chart.fillSheetCells({ n: 8 }), '8 squares');
+  assert.match(msg('en').chart.fillSheetBody({ n: 48 }), /^Writes suggested actions in 48 empty squares\./);
+  // 예상을 부르는 이름 — 권하는 실천 · おすすめの行動 · suggested actions. 기계가 골랐다는 말은 하지 않는다
+  for (const l of ['ko', 'ja', 'en']) {
+    const c = msg(l).chart;
+    const all = [c.fillAll, c.fillAllHint, c.fillOwn, c.fillSheetBody({ n: 9 }), c.fillConfirm({ n: 9 }), c.fillArea({ n: 9 }), c.fillAreaSay({ area: 'A', n: 9 })].join(' ');
+    assert.doesNotMatch(all, /AI|추천 알고리즘|자동|smart|Smart|自動|スマート|!|！|채웠/, l);
   }
 });

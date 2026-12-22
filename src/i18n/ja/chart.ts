@@ -85,4 +85,12 @@ export default {
   coachFrom: ({ area }) => `${area}から続けて書く`,
   coachOpenHint: '下に開きます',
   coachCloseHint: '閉じます',
+  fillAll: '残りの空きマスをすべて埋める',
+  fillAllHint: '書く行動を先に表示します',
+  fillSheetBody: ({ n }) => `おすすめの行動を、空きの${n}マスに書きます。書いたあとで、マスごとに直したり消したりできます。`,
+  fillSheetCells: ({ n }) => `${n}マス`,
+  fillSheetMore: ({ n }) => `ほか${n}つ`,
+  fillSheetAreaSay: ({ area, n, text }) => `${area}、${n}マス、${text}`,
+  fillOwn: '自分で書く分野',
+  fillConfirm: ({ n }) => `空きの${n}マスを埋める`,
 } satisfies Like<typeof ko>;

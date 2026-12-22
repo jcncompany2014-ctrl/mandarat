@@ -90,4 +90,12 @@ export default {
   coachFrom: ({ area }) => `continue with ${area}`,
   coachOpenHint: 'Expands below',
   coachCloseHint: 'Collapses',
+  fillAll: 'Fill all empty squares',
+  fillAllHint: 'Shows what would be written first',
+  fillSheetBody: ({ n }) => `Writes suggested actions in ${n} empty ${plural(n, 'square', 'squares')}. You can edit or clear any square afterwards.`,
+  fillSheetCells: ({ n }) => `${n} ${plural(n, 'square', 'squares')}`,
+  fillSheetMore: ({ n }) => `and ${n} more`,
+  fillSheetAreaSay: ({ area, n, text }) => `${area}, ${n} ${plural(n, 'square', 'squares')}, ${text}`,
+  fillOwn: 'Areas to write yourself',
+  fillConfirm: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')}`,
 } satisfies Like<typeof ko>;
