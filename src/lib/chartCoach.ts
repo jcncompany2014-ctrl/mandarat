@@ -2,7 +2,7 @@
 // 여기는 셈과 고르기만(React · RN에 기대지 않는다 — tests/chartCoach.test.js). 그리는 곳은 src/components/plan/ChartCoach.tsx.
 // 권하는 실천 · 채울 칸은 모두 src/lib/plan.ts에서 온다: 이름을 모르는 영역에는 아무것도 권하지 않는다.
 import type { Lang } from '../i18n';
-import type { MandaratDoc } from '../types';
+import type { MandaratDoc, Theme } from '../types';
 import { GUIDE_FILL_TARGET } from './pick';
 import { fillAreaPlan, fillChartPlan, planFor, type PlanCell, type PlanSuggestion } from './plan';
 
@@ -29,7 +29,7 @@ export interface ChartCounts {
 }
 
 /** 쓴 칸 · 빈칸 · 달성한 칸 */
-export function chartCounts(doc: Chart): ChartCounts {
+export function chartCounts(doc: { themes: readonly Theme[] }): ChartCounts {
   let written = 0;
   let done = 0;
   let cells = 0;
@@ -68,6 +68,8 @@ export interface CoachView extends ChartCounts {
   /** 안내가 가리키는 칸 — 빈칸이 있는 첫 영역의 첫 빈칸. 다 쓴 표는 -1 */
   ti: number;
   ai: number;
+  /** 가리키는 영역에 이미 쓴 칸 수(0~7) — 쓰는 중인 영역(1~7)은 안내를 펴 둔다 */
+  areaWritten: number;
 }
 
 /** 안내가 가리키는 칸 — 빈칸이 있는 첫 영역(영역 차례대로)의 첫 빈칸. 다 쓴 표는 null */
@@ -82,16 +84,27 @@ export function coachTarget(doc: Chart): { ti: number; ai: number } | null {
 export function coachView(doc: Chart): CoachView {
   const counts = chartCounts(doc);
   const at = coachTarget(doc);
-  if (!at) return { ...counts, mode: 'none', ti: -1, ai: -1 };
-  return { ...counts, mode: counts.written < GUIDE_FILL_TARGET ? 'first' : 'fold', ...at };
+  if (!at) return { ...counts, mode: 'none', ti: -1, ai: -1, areaWritten: 0 };
+  const areaWritten = doc.themes[at.ti].actions.filter((a) => a.text.trim()).length;
+  return { ...counts, mode: counts.written < GUIDE_FILL_TARGET ? 'first' : 'fold', ...at, areaWritten };
+}
+
+/** 주인이 안내를 여닫은 것 — 안내가 그 영역(ti)을 가리키는 동안만 따른다 */
+export interface CoachChoice {
+  ti: number;
+  open: boolean;
 }
 
 /**
- * 안내가 펼쳐져 있는가 — 처음 화면은 늘, 그 뒤는 주인이 펼쳐 둔 영역(openTi)을 가리키는 동안.
- * 그 영역의 여덟 칸을 다 쓰면 안내는 다음 영역을 가리키고, 펼쳐 둔 영역과 달라져 저절로 접힌다.
+ * 안내가 펼쳐져 있는가 —
+ * 처음 화면은 늘 펼쳐 둔다. 그 뒤로는 접힌 한 줄이 기본이고(지도가 화면의 주인), 쓰는 중인 영역(1~7칸)을 가리킬 때는 펴 둔다.
+ * 주인이 줄을 눌러 여닫았으면 그 영역을 가리키는 동안은 그대로 — 여덟 칸을 다 써 안내가 다음 영역으로 넘어가면 다시 기본으로.
  */
-export function coachIsOpen(view: Pick<CoachView, 'mode' | 'ti'>, openTi: number | null): boolean {
-  return view.mode === 'first' || (view.mode === 'fold' && openTi === view.ti);
+export function coachIsOpen(view: Pick<CoachView, 'mode' | 'ti' | 'areaWritten'>, choice: CoachChoice | null): boolean {
+  if (view.mode === 'first') return true;
+  if (view.mode !== 'fold') return false;
+  if (choice && choice.ti === view.ti) return choice.open;
+  return view.areaWritten > 0;
 }
 
 export interface CoachOffer {
@@ -156,27 +169,34 @@ export function fillPreview(doc: Chart, cells: readonly PlanCell[]): FillPreview
 // ── 안내가 기억하는 것 ───────────────────────────────────────────────────────
 
 /**
- * 펼쳐 둔 영역 — 앱이 켜져 있는 동안만(탭을 오가도 그대로, 다시 켜면 접혀 있다 — 지도가 화면의 주인이다).
- * 저장하지 않는다.
+ * 주인이 여닫은 것 — 앱이 켜져 있는 동안만(탭을 오가도 그대로, 다시 켜면 기본으로). 저장하지 않는다.
  */
-export const coachMemory: { openTi: number | null } = { openTi: null };
+export const coachMemory: { choice: CoachChoice | null } = { choice: null };
 
-const listeners = new Set<() => void>();
+/** show: 지도에서 안내를 보여 달라는 부름(알림의 '다음 영역 쓰기' · 홈의 '이어 쓰기') — 크게 보던 블록을 접는다 */
+type CoachListener = (show: boolean) => void;
+const listeners = new Set<CoachListener>();
 
 /** 안내를 여닫을 때 불린다(열려 있는 만다라트 탭이 듣는다) — 돌려받은 함수로 그만 듣는다 */
-export function onCoachChange(fn: () => void): () => void {
+export function onCoachChange(fn: CoachListener): () => void {
   listeners.add(fn);
   return () => { listeners.delete(fn); };
 }
 
-/** 안내를 영역 ti에 펼친다(null이면 접는다) — 알림의 '다음 영역 쓰기' · 홈의 '이어 쓰기'도 이것을 부른다 */
-export function setCoachOpen(ti: number | null): void {
-  coachMemory.openTi = ti;
-  listeners.forEach((fn) => fn());
+/** 안내의 줄을 눌러 영역 ti에서 펼치거나 접는다 */
+export function setCoachOpen(ti: number, open: boolean): void {
+  coachMemory.choice = { ti, open };
+  listeners.forEach((fn) => fn(false));
+}
+
+/** 지도에서 안내를 영역 ti에 펼쳐 보여 준다 — 알림의 '다음 영역 쓰기' · 홈의 '이어 쓰기'가 부른다 */
+export function showCoach(ti: number): void {
+  coachMemory.choice = { ti, open: true };
+  listeners.forEach((fn) => fn(true));
 }
 
 /** 테스트 전용 — 앱을 막 켠 상태로 */
 export function resetCoachMemory(): void {
-  coachMemory.openTi = null;
+  coachMemory.choice = null;
   listeners.clear();
 }

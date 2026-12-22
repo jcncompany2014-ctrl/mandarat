@@ -117,4 +117,14 @@ export default {
   /** 권하는 줄 아래 — 이 영역의 남은 빈칸을 한 번에: '빈칸 7개 한 번에 채우기' */
   fillArea: ({ n }: { n: number }) => `빈칸 ${n}개 한 번에 채우기`,
   fillAreaSay: ({ area, n }: { area: string; n: number }) => `${area}의 빈칸 ${n}개를 권하는 실천으로 한 번에 채우기`,
+  /** 지도 위 줄, 달성한 칸이 생긴 뒤 — '쓴 칸 40/64 · 달성 6칸'의 '6칸' */
+  folioCells: ({ n }: { n: number }) => `${n}칸`,
+  /** 그 줄을 읽는 말의 뒤쪽 — '64칸 중 40칸 썼어요, 6칸 달성' */
+  folioDoneSay: ({ n }: { n: number }) => `${n}칸 달성`,
+  /** 지도 아래 접힌 한 줄 — '빈칸 56개' · '커리어부터 이어 쓰기' */
+  coachBlanks: ({ n }: { n: number }) => `빈칸 ${n}개`,
+  coachFrom: ({ area }: { area: string }) => `${area}부터 이어 쓰기`,
+  /** 그 줄의 화면 읽기 도움말 — 접혀 있을 때 · 펼쳐 있을 때 */
+  coachOpenHint: '아래에 펼쳐요',
+  coachCloseHint: '접어요',
 } satisfies Namespace;

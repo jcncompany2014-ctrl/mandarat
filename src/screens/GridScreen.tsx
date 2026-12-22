@@ -27,8 +27,8 @@ import { totalDone, useDoc } from '../store/MandaratContext';
 import { TID } from '../lib/testIds';
 import { useMsg } from '../i18n/react';
 
-/** 다음 할 일(목업 chart.html .next) — 지도 아래 26, 줄 60, 제목 17/24(fieldTextSmall), 꺾쇠 20 */
-const NEXT = { top: 26, row: 60, chevron: 20 } as const;
+/** 다음 할 일(목업 chart.html .next) — 지도 아래 26(쓰기 안내 아래에서는 18), 줄 60, 제목 17/24(fieldTextSmall), 꺾쇠 20 */
+const NEXT = { top: 26, topAfterCoach: 18, row: 60, chevron: 20 } as const;
 /** 크게 본 채로 이웃 영역으로 넘길 때 새 쪽이 들어오는 거리 */
 const SLIDE = 24;
 
@@ -56,21 +56,24 @@ function coreSlot(editor: EditorTarget | null): number | null {
 
 // ── 다음 할 일 ─────────────────────────────────────────────────────────────────
 
-/** 다음 할 일 — 지금 가장 의미 있는 한 칸을 하나만, 60pt 줄 하나로(제목 · 영역 · 꺾쇠) */
-const NextStepRow = memo(function NextStepRow({ M }: { M: M }) {
+/**
+ * 다음 할 일 — 지금 가장 의미 있는 한 칸을 하나만, 60pt 줄 하나로(제목 · 영역 · 꺾쇠).
+ * coach: 위에 쓰기 안내가 있다 — 빈칸을 가리키는 줄은 안내가 이미 말하니 그리지 않는다.
+ */
+const NextStepRow = memo(function NextStepRow({ M, coach = false }: { M: M; coach?: boolean }) {
   const { doc, clock } = useDoc();
   const m = useMsg();
   const { openAction, openEditor } = useUIActions();
   // 문서·날짜(clock)가 그대로면 다시 찾지 않는다
   const step = useMemo(() => nextStep(doc, new Date()), [doc, clock]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!step) return null;
+  if (!step || (coach && step.kind === 'empty')) return null;
   const th = doc.themes[step.ti];
   const area = areaTitle(doc, step.ti);
   const empty = step.kind === 'empty';
   const blanks = doc.themes.reduce((s, t) => s + t.actions.filter((a) => !a.text.trim()).length, 0);
   const title = empty ? m.chart.nextBlanks({ n: blanks, area }) : th.actions[step.ai].text.trim();
   return (
-    <View style={{ marginTop: NEXT.top, paddingHorizontal: GEO.gutter }}>
+    <View style={{ marginTop: coach ? NEXT.topAfterCoach : NEXT.top, paddingHorizontal: GEO.gutter }}>
       <Section M={M} label={m.chart.next} />
       <Row
         M={M}
@@ -284,8 +287,14 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
 
   // ── 지도 ──
   const goal = doc.centerGoal.trim();
-  // 쓰기 안내(components/plan/ChartCoach) — 쓴 칸이 8칸 전이면 처음 화면. 안내가 펼쳐진 동안 그 칸에 먹 테두리
-  const coach = useChartCoach();
+  // 쓰기 안내(components/plan/ChartCoach) — 쓴 칸이 8칸 전이면 처음 화면, 그 뒤로는 64칸을 다 쓸 때까지 지도 아래 한 줄.
+  // 안내가 펼쳐진 동안 그 칸에 먹 테두리. 알림의 '다음 영역 쓰기'가 안내를 부르면 크게 보던 블록을 접고 지도로
+  const coach = useChartCoach(() => {
+    scrollTop();
+    gridMemory.focus = null;
+    slide.setValue(0);
+    setFocus(null);
+  });
   const start = coach.view.mode === 'first';
   const startTi = coach.open ? coach.view.ti : -1;
   const startAi = coach.open ? coach.view.ai : -1;
@@ -335,13 +344,14 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
         goal={doc.centerGoal}
         year={chartYear(doc, new Date())}
         todayKeys={todayKeys}
-        start={start}
         focus={editCell ?? startCell}
         availH={availH}
         onOpen={openBlock}
         folioRef={folioRef}
       />
-      {start ? <ChartCoach M={M} coach={coach} /> : <NextStepRow M={M} />}
+      {/* 빈칸이 있는 동안은 쓰기 안내가 지도 아래에(처음 화면은 안내만), 그 아래 다음 할 일 */}
+      <ChartCoach M={M} coach={coach} />
+      {!start && <NextStepRow M={M} coach={coach.view.mode !== 'none'} />}
     </Animated.View>
   );
 }

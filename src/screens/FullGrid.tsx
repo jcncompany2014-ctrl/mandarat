@@ -8,10 +8,11 @@ import { GEO } from '../theme/tokens';
 import type { M } from '../theme/usePalette';
 import type { Theme } from '../types';
 import { TID } from '../lib/testIds';
+import { chartCounts, chartFolio } from '../lib/chartCoach';
 import { useMsg } from '../i18n/react';
 
-/** 지도 묶음의 자리(목업 chart.html .sheet) — 머리 아래 18, 위 줄 20, 지도 위 12 · 아래 10, 아래 한 줄 20 */
-export const SHEET = { top: 18, line: 20, mapTop: 12, mapBottom: 10, figureGap: 4 } as const;
+/** 지도 묶음의 자리(목업 chart.html .sheet) — 머리 아래 18, 위 줄 20, 지도 위 12 · 아래 10, 아래 한 줄 20. 두 수 사이 가운뎃점은 양옆 6(4 + 2) */
+export const SHEET = { top: 18, line: 20, mapTop: 12, mapBottom: 10, figureGap: 4, sepGap: 2 } as const;
 
 /** 펼침에서 지도 밖이 쓰는 높이 — 머리 72 · 위 18 · 위 줄 20 · 지도 위 12 · 아래 10 · 아래 한 줄 20 */
 const GRID_CHROME = GEO.header + SHEET.top + SHEET.line + SHEET.mapTop + SHEET.mapBottom + SHEET.line;
@@ -22,14 +23,15 @@ const tabular = { fontVariant: ['tabular-nums' as const] };
 const blockTestID = (b: number | 'c') => TID.gridBlock(b);
 
 /**
- * 만다라트 탭의 지도 한 장(목업 chart.png · first.png) — 위 줄('2026 만다라트' · '달성 24/64칸'),
+ * 만다라트 탭의 지도 한 장(목업 chart.png · first.png · next/fill-chart-*.png) — 위 줄('2026 만다라트' · '달성 24/64칸'),
  * 색 지도 L2(영역 이름과 핵심 목표만, 실천은 색만), 아래 한 줄('영역을 누르면 실천 여덟 칸이 보여요').
  * 블록을 누르면 그 영역을 크게(onOpen) — 크게 본 모습은 GridScreen이 영역 화면(AreaPage)으로 그린다.
- * start: 처음(쓴 칸이 8칸 전) — 위 줄이 '쓴 칸 0/64', 다음 빈 칸에 먹 테두리(focus), 아래 한 줄 없음.
+ * 빈칸이 있는 동안(lib/chartCoach chartFolio): 위 줄이 '쓴 칸 8/64'(달성한 칸이 생기면 '· 달성 6칸'), 쓰기 안내가 가리키는 칸에
+ * 먹 테두리(focus), 아래 한 줄은 없다(그 자리에 쓰기 안내 — components/plan/ChartCoach). 64칸을 다 쓰면 '달성 24/64칸'과 아래 한 줄.
  * availH: 펼침(V5-A)에서 이 쪽이 스크롤 없이 보여 줄 수 있는 높이 — 지도가 그 안에 들어가게 줄인다. 폰 · 한 단은 없다.
  */
 export const FullGrid = memo(function FullGrid({
-  M, themes, goal, year, todayKeys, start, focus, availH, onOpen, folioRef,
+  M, themes, goal, year, todayKeys, focus, availH, onOpen, folioRef,
 }: {
   M: M;
   themes: readonly Theme[];
@@ -38,9 +40,7 @@ export const FullGrid = memo(function FullGrid({
   year: number;
   /** 오늘 할 일 'ti-ai' — 블록 단추의 화면 읽기 '오늘 n칸' */
   todayKeys?: ReadonlySet<string>;
-  /** 처음 화면(쓴 칸 8칸 전) */
-  start: boolean;
-  /** 먹 테두리를 두를 칸 [줄, 칸] — 처음 화면의 다음 빈 칸 */
+  /** 먹 테두리를 두를 칸 [줄, 칸] — 쓰기 안내가 가리키는 다음 빈칸 */
   focus?: readonly [number, number] | null;
   availH?: number;
   onOpen: (b: number | 'c') => void;
@@ -55,15 +55,14 @@ export const FullGrid = memo(function FullGrid({
   const mapW = Math.floor(Math.min(fitW, MAP_MAX));
   const mapLeft = PixelRatio.roundToNearestPixel(Math.max(0, (measure - mapW) / 2));
 
-  let written = 0;
-  let done = 0;
-  for (const th of themes) {
-    for (const a of th.actions) {
-      if (a.done) done++;
-      if (a.text.trim()) written++;
-    }
-  }
-  const n = start ? written : done;
+  // 빈칸이 있는 동안은 '쓴 칸'(writing), 다 쓰면 '달성'
+  const folio = chartFolio(chartCounts({ themes }));
+  const writing = folio.kind === 'written';
+  const n = writing ? folio.written : folio.done;
+  const doneToo = writing && folio.done > 0;
+  const folioSay = writing
+    ? `${m.chart.writtenOf64Say({ n })}${doneToo ? `${m.chart.sep}${m.chart.folioDoneSay({ n: folio.done })}` : ''}`
+    : m.chart.doneOf64Say({ done: n });
 
   return (
     <View style={{ marginTop: SHEET.top, paddingHorizontal: GEO.gutter }}>
@@ -71,17 +70,27 @@ export const FullGrid = memo(function FullGrid({
       <View
         ref={folioRef}
         accessible
-        accessibilityLabel={`${m.chart.formName({ y: year })}${m.chart.sep}${start ? m.chart.writtenOf64Say({ n }) : m.chart.doneOf64Say({ done: n })}`}
+        accessibilityLabel={`${m.chart.formName({ y: year })}${m.chart.sep}${folioSay}`}
         {...a11yLangProp()}
         style={{ minHeight: SHEET.line, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: SHEET.figureGap }}
       >
         <Text style={[ROLE.label, { color: M.print, flexShrink: 1 }]} numberOfLines={1}>{m.chart.formName({ y: year })}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: SHEET.figureGap }}>
-          <Text style={[ROLE.label, { color: M.print }]} numberOfLines={1}>{start ? m.chart.writtenFolio : m.chart.done}</Text>
-          {/* 처음은 '쓴 칸 0/64'(칸이 앞에 있다), 그 뒤는 '달성 24/64칸' */}
+          <Text style={[ROLE.label, { color: M.print }]} numberOfLines={1}>{writing ? m.chart.writtenFolio : m.chart.done}</Text>
+          {/* 쓰는 동안은 '쓴 칸 8/64'(칸이 앞에 있다), 다 쓰면 '달성 24/64칸' */}
           <Text style={[ROLE.wordOn, tabular, { color: M.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-            {start ? `${n}/64` : m.chart.of64({ n })}
+            {writing ? `${n}/64` : m.chart.of64({ n })}
           </Text>
+          {/* 달성한 칸이 생기면 함께 — '· 달성 6칸' */}
+          {doneToo && (
+            <>
+              <Text style={[ROLE.label, { color: M.print, marginHorizontal: SHEET.sepGap }]}>{m.core.dot.trim()}</Text>
+              <Text style={[ROLE.label, { color: M.print }]} numberOfLines={1}>{m.chart.done}</Text>
+              <Text style={[ROLE.wordOn, tabular, { color: M.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+                {m.chart.folioCells({ n: folio.done })}
+              </Text>
+            </>
+          )}
         </View>
       </View>
 
@@ -100,7 +109,7 @@ export const FullGrid = memo(function FullGrid({
         />
       </View>
 
-      {!start && (
+      {!writing && (
         <View style={{ minHeight: SHEET.line, marginTop: SHEET.mapBottom, justifyContent: 'center' }}>
           <Text style={[ROLE.note, { color: M.print }]}>{m.chart.mapNote}</Text>
         </View>

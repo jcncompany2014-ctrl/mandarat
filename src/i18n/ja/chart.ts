@@ -79,4 +79,10 @@ export default {
 
   fillArea: ({ n }) => `空きの${n}マスをまとめて埋める`,
   fillAreaSay: ({ area, n }) => `「${area}」の空きの${n}マスを、おすすめの行動でまとめて埋める`,
+  folioCells: ({ n }) => `${n}マス`,
+  folioDoneSay: ({ n }) => `${n}マス達成`,
+  coachBlanks: ({ n }) => `空きマス${n}`,
+  coachFrom: ({ area }) => `${area}から続けて書く`,
+  coachOpenHint: '下に開きます',
+  coachCloseHint: '閉じます',
 } satisfies Like<typeof ko>;

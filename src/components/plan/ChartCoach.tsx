@@ -1,11 +1,13 @@
-import React, { memo, useMemo } from 'react';
-import { View } from 'react-native';
-import { Text } from '../AppText';
+import React, { memo, useEffect, useMemo, useReducer, useRef } from 'react';
+import { Pressable, View } from 'react-native';
+import { Text, a11yLangProp } from '../AppText';
 import { Button, QuietAction } from '../common';
 import { Icon } from '../Icon';
-import { DyeMark, Row } from '../kit';
+import { DyeMark, Row, TextLink } from '../kit';
 import { areaTitle } from '../../lib/areaPage';
-import { coachOffer, coachView, type CoachOffer, type CoachView } from '../../lib/chartCoach';
+import {
+  coachIsOpen, coachMemory, coachOffer, coachView, onCoachChange, setCoachOpen, type CoachOffer, type CoachView,
+} from '../../lib/chartCoach';
 import { tap } from '../../lib/haptics';
 import type { PlanSuggestion } from '../../lib/plan';
 import { noOrphan } from '../../lib/text';
@@ -20,6 +22,14 @@ import { useMsg } from '../../i18n/react';
 
 /** 처음 화면의 자리(목업 first.html .invite) — 지도 아래 24, 줄 사이 6, 권하는 글(줄 셋) 위 18 · 줄 끝의 + 16, 단추 위 24(채우기 줄이 있으면 12) */
 const INVITE = { top: 24, gap: 6, picksTop: 18, ctaTop: 24, ctaTopAfterFill: 12, plus: 16 } as const;
+/**
+ * 접힌 안내(목업 next/fill-chart-8.html .f-coach) — 지도 아래 6(인쇄된 한 줄이 있던 자리), 한 줄 54, 접는 글리프 20.
+ * 펼치면 머리 줄(묻는 말 · 직접 쓰기) 위 8 · 아래 6, 묻는 말 앞 영역 표시는 첫 줄 가운데(줄 18 · 표시 8 → 위 5).
+ * 수와 갈 길 사이 가운뎃점은 양옆을 조금 벌린다(글자 사이 2 — 목업의 양옆 6).
+ */
+const FOLD = { top: 6, row: GEO.row, glyph: 20, headTop: 8, headBottom: 6, markTop: 5, dotSpace: 2 } as const;
+
+const tabular = { fontVariant: ['tabular-nums' as const] };
 
 /** 만다라트 탭이 안내에서 알아야 하는 것 — 어느 칸을 가리키는지, 펼쳐져 있는지 */
 export interface ChartCoachState {
@@ -31,21 +41,31 @@ export interface ChartCoachState {
 }
 
 /**
- * 안내의 상태 — 문서에서 가리키는 칸을 고른다.
+ * 안내의 상태 — 문서에서 가리키는 칸을 고르고, 주인이 여닫은 것(coachMemory)을 듣는다.
  * 만다라트 탭이 쓴다: 머리의 동작(처음에는 목표 고치기), 지도의 먹 테두리(펼친 동안 가리키는 칸), 아래 '다음 할 일'.
+ * onShow: 밖에서 안내를 보여 달라고 부를 때(알림의 '다음 영역 쓰기') — 만다라트 탭이 크게 보던 블록을 접는다.
  */
-export function useChartCoach(): ChartCoachState {
+export function useChartCoach(onShow?: () => void): ChartCoachState {
   const { doc } = useDoc();
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const show = useRef(onShow);
+  show.current = onShow;
+  useEffect(() => onCoachChange((asked) => {
+    if (asked) show.current?.();
+    redraw();
+  }), []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const view = useMemo(() => coachView(doc), [doc.themes]);
-  const open = view.mode === 'first';
+  const open = coachIsOpen(view, coachMemory.choice);
   const area = view.ti >= 0 ? areaTitle(doc, view.ti) : '';
   return useMemo(() => ({ view, open, area }), [view, open, area]);
 }
 
 /**
- * 만다라트 탭의 쓰기 안내(목업 first.png) — 쓴 칸이 8칸이 되기 전. 먹 테두리 칸이 어디인지('■ 건강 · 1번 칸부터'),
- * 묻는 말, 안내, 권하는 실천 셋, '직접 쓰기'(그 칸의 편집 창, 차례로 쓰기).
+ * 만다라트 탭의 쓰기 안내 — 64칸을 다 쓸 때까지 지도 아래에 남는다(목업 first.png · next/fill-chart-8*.png).
+ * - 처음(쓴 칸이 8칸 전): 먹 테두리 칸이 어디인지('■ 건강 · 1번 칸부터'), 묻는 말, 안내, 권하는 실천 셋, '직접 쓰기' 단추(그 칸의 편집 창, 차례로 쓰기).
+ * - 그 뒤: 접힌 한 줄 '빈칸 56개 · 커리어부터 이어 쓰기'. 누르면 그 자리에서 묻는 말 · 권하는 실천 셋 · '직접 쓰기'(오른쪽 글)가 펼쳐진다.
+ *   쓰는 중인 영역(1~7칸)은 펴 둔다 — 펼침의 규칙은 lib/chartCoach coachIsOpen.
  * 권하는 실천은 그 영역의 예상(src/lib/plan.ts planFor) — 누르면 그 칸에 글과 유형 · 일정을 함께 적는다(usePlanFill, 되돌리기).
  * 한 줄에 하나씩 본문 폭 그대로(칸 편집 창의 '이런 실천은 어때요' 줄과 같은 kit Row).
  * 줄 아래 '빈칸 n개 한 번에 채우기' — 그 영역의 남은 빈칸을 예상으로 한 번에(두 칸부터). 누르기 전에는 아무것도 적지 않는다.
@@ -69,6 +89,7 @@ export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: 
   const onPick = (s: PlanSuggestion) => { tap(); fill([{ ...s, ti, ai }]); };
   const onWrite = () => { tap(); openEditor({ kind: 'action', ti, ai, seq: true }); };
   const onFillArea = () => { if (offer) { tap(); fill(offer.area); } };
+  const onToggle = () => { tap(); setCoachOpen(ti, !open); };
 
   const picks = offer && offer.picks.length > 0 ? (
     <View>
@@ -101,20 +122,66 @@ export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: 
     </View>
   ) : null;
 
-  if (view.mode !== 'first') return null;
-  return (
-    <View style={{ marginTop: INVITE.top, paddingHorizontal: GEO.gutter }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <DyeMark M={M} area={ti} />
-        <Text style={[ROLE.label, { color: M.print, flexShrink: 1 }]} numberOfLines={1}>{m.chart.startFrom({ area, n: ai + 1 })}</Text>
+  if (view.mode === 'none') return null;
+
+  if (view.mode === 'first') {
+    return (
+      <View style={{ marginTop: INVITE.top, paddingHorizontal: GEO.gutter }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <DyeMark M={M} area={ti} />
+          <Text style={[ROLE.label, { color: M.print, flexShrink: 1 }]} numberOfLines={1}>{m.chart.startFrom({ area, n: ai + 1 })}</Text>
+        </View>
+        <Text accessibilityRole="header" style={[ROLE.prompt, { color: M.ink, marginTop: INVITE.gap }]}>
+          {noOrphan(m.chart.startPrompt({ area }))}
+        </Text>
+        <Text style={[ROLE.note, { color: M.print, marginTop: INVITE.gap }]}>{m.chart.startNote}</Text>
+        {picks && <View style={{ marginTop: INVITE.picksTop }}>{picks}</View>}
+        {fills}
+        <Button M={M} label={m.chart.startWrite} onPress={onWrite} style={{ marginTop: fills ? INVITE.ctaTopAfterFill : INVITE.ctaTop }} />
       </View>
-      <Text accessibilityRole="header" style={[ROLE.prompt, { color: M.ink, marginTop: INVITE.gap }]}>
-        {noOrphan(m.chart.startPrompt({ area }))}
-      </Text>
-      <Text style={[ROLE.note, { color: M.print, marginTop: INVITE.gap }]}>{m.chart.startNote}</Text>
-      {picks && <View style={{ marginTop: INVITE.picksTop }}>{picks}</View>}
-      {fills}
-      <Button M={M} label={m.chart.startWrite} onPress={onWrite} style={{ marginTop: fills ? INVITE.ctaTopAfterFill : INVITE.ctaTop }} />
+    );
+  }
+
+  const blanks = m.chart.coachBlanks({ n: view.blanks });
+  const from = m.chart.coachFrom({ area });
+  return (
+    <View style={{ marginTop: FOLD.top, paddingHorizontal: GEO.gutter }}>
+      <Pressable
+        onPress={onToggle}
+        testID={TID.planCoach}
+        accessibilityRole="button"
+        accessibilityLabel={`${blanks}${m.chart.sep}${from}`}
+        {...a11yLangProp()}
+        accessibilityHint={open ? m.chart.coachCloseHint : m.chart.coachOpenHint}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        style={({ pressed }) => ({
+          minHeight: FOLD.row, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, opacity: pressed ? 0.5 : 1,
+        })}
+      >
+        {/* 수는 사실(ink2), 그 뒤가 갈 길(먹) — 한 줄로 읽는다 */}
+        <Text style={[ROLE.kindName, tabular, { color: M.ink, flexShrink: 1 }]}>
+          <Text style={[ROLE.scope, tabular, { color: M.ink2 }]}>{blanks}</Text>
+          <Text style={{ color: M.print, letterSpacing: FOLD.dotSpace }}>{m.core.dot}</Text>
+          {from}
+        </Text>
+        <Icon name="down" size={FOLD.glyph} color={M.ink} style={{ marginRight: -4, transform: open ? [{ rotate: '180deg' }] : undefined }} />
+      </Pressable>
+      {open && (
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginTop: FOLD.headTop, marginBottom: FOLD.headBottom }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1, minWidth: 0 }}>
+              <DyeMark M={M} area={ti} style={{ marginTop: FOLD.markTop }} />
+              <Text accessibilityRole="header" style={[ROLE.section, { color: M.printStrong, flexShrink: 1 }]}>
+                {noOrphan(m.chart.startPrompt({ area }))}
+              </Text>
+            </View>
+            <TextLink M={M} label={m.chart.startWrite} onPress={onWrite} role="button" />
+          </View>
+          {picks}
+          {fills}
+        </View>
+      )}
     </View>
   );
 });

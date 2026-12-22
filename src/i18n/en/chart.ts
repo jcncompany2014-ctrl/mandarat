@@ -84,4 +84,10 @@ export default {
 
   fillArea: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} at once`,
   fillAreaSay: ({ area, n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} in ${area} with suggested actions`,
+  folioCells: ({ n }) => `${n}`,
+  folioDoneSay: ({ n }) => `${n} achieved`,
+  coachBlanks: ({ n }) => `${n} empty`,
+  coachFrom: ({ area }) => `continue with ${area}`,
+  coachOpenHint: 'Expands below',
+  coachCloseHint: 'Collapses',
 } satisfies Like<typeof ko>;
