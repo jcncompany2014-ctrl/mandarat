@@ -119,7 +119,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     keys: ['休息', '休み', '休養', '回復', 'リラックス', '休暇', 'リフレッシュ', '癒し', '休む', '疲れ'],
     items: {
       pause: '平日に10分、目を閉じて休む',
-      calendar: '今年の休みを先に予定に入れる',
+      calendar: '休む日を先に予定に入れる',
       offdays: { text: '予定のない日を24日つくる', unit: '日' },
       sunday: '日曜の午後は予定を入れない',
       threedays: '3日続けて休む日を決める',

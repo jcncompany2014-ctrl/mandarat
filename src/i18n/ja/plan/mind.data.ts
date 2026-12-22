@@ -29,7 +29,7 @@ export const TEXT: Record<MindId, PlanGroupText> = {
       reread: '3か月分の日記を読み返す',
       honest: 'うまく書くより正直に書く',
       resume: '抜けた日があってもまた書く',
-      scenes: '今年の10大ニュースを選ぶ',
+      scenes: 'この1年の10大ニュースを選ぶ',
       wins: '週3回できたことを1つ書く',
       letter: '1年後の自分に手紙を書く',
     },

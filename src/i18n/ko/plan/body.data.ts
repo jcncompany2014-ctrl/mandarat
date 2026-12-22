@@ -86,7 +86,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
   },
   checkup: {
     name: '건강관리',
-    keys: ['건강관리', '검진', '건강검진', '정기검진', '병원', '치과', '치아', '치아 건강', '구강', '눈 건강', '건강 기록', '예방'],
+    keys: ['건강관리', '검진', '건강검진', '정기검진', '병원', '치과', '치아', '치아 건강', '눈 건강', '건강 기록', '헬스케어', '예방'],
     items: {
       floss: '매일 자기 전 치실 쓰기',
       due: '올해 받을 검진 확인하기',
@@ -121,7 +121,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     keys: ['휴식', '회복', '쉼', '쉬기', '휴가', '재충전', '힐링', '번아웃', '피로'],
     items: {
       pause: '평일 10분 눈 감고 쉬기',
-      calendar: '올해 쉬는 날 달력에 적기',
+      calendar: '쉬는 날 미리 달력에 적기',
       offdays: { text: '일정 없는 날 24일', unit: '일' },
       sunday: '일요일 오후 비워 두기',
       threedays: '사흘 이어서 쉬는 날 잡기',
