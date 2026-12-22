@@ -1,7 +1,24 @@
 // 예상 실천의 뼈대 — body 갈래. 글은 src/i18n/<언어>/plan/body.data.ts.
-import { DAILY, type BodyId, type PlanGroupShape } from '../types';
+// 요일을 정한 습관은 무리마다 다른 날에 둔다(화·목 건강, 토 달리기, 월 근력, 일 식단, 주말 수면, 목 건강관리, 수 유연성, 일 휴식) —
+// 여러 영역을 함께 채워도 하루에 몰리지 않게. 곧 마감인 첫걸음도 한 주와 한 달로 나눈다.
+import { DAILY, WEEKDAYS, WEEKEND, type BodyId, type PlanGroupShape } from '../types';
 
 export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
+  {
+    id: 'health',
+    items: [
+      { id: 'walk', kind: 'habit', days: DAILY },
+      { id: 'checkup', kind: 'once', dueIn: 'month' },
+      { id: 'steps', kind: 'count', goal: 100 },
+      { id: 'strength', kind: 'habit', days: [2, 4] },
+      { id: 'newsport', kind: 'once', dueIn: 'quarter' },
+      { id: 'sit', kind: 'mind' },
+      { id: 'water', kind: 'mind' },
+      { id: 'walk10', kind: 'once', dueIn: 'half' },
+      { id: 'sweat', kind: 'habit', perWeek: 2 },
+      { id: 'bottle', kind: 'once', dueIn: 'month' },
+    ],
+  },
   {
     id: 'run',
     items: [
@@ -15,6 +32,96 @@ export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
       { id: 'half', kind: 'once', dueIn: 'year' },
       { id: 'warm', kind: 'habit', days: DAILY },
       { id: 'form', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'strength',
+    items: [
+      { id: 'lift', kind: 'habit', perWeek: 2 },
+      { id: 'program', kind: 'once', dueIn: 'month' },
+      { id: 'sessions', kind: 'count', goal: 100 },
+      { id: 'schedule', kind: 'habit', days: [1] },
+      { id: 'plank', kind: 'once', dueIn: 'quarter' },
+      { id: 'form', kind: 'mind' },
+      { id: 'more', kind: 'mind' },
+      { id: 'pushups', kind: 'once', dueIn: 'half' },
+      { id: 'squats', kind: 'habit', perWeek: 3 },
+      { id: 'basics', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'diet',
+    items: [
+      { id: 'veg', kind: 'habit', days: DAILY },
+      { id: 'photo', kind: 'once', dueIn: 'week' },
+      { id: 'homemeals', kind: 'count', goal: 100 },
+      { id: 'prep', kind: 'habit', days: [0] },
+      { id: 'drinks', kind: 'once', dueIn: 'quarter' },
+      { id: 'full', kind: 'mind' },
+      { id: 'dishes', kind: 'count', goal: 12 },
+      { id: 'menu', kind: 'once', dueIn: 'half' },
+      { id: 'lunchbox', kind: 'habit', perWeek: 2 },
+      { id: 'pantry', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'sleep',
+    items: [
+      { id: 'lights', kind: 'habit', days: DAILY },
+      { id: 'times', kind: 'once', dueIn: 'week' },
+      { id: 'nights', kind: 'count', goal: 200 },
+      { id: 'weekend', kind: 'habit', days: WEEKEND },
+      { id: 'bedroom', kind: 'once', dueIn: 'quarter' },
+      { id: 'caffeine', kind: 'mind' },
+      { id: 'phone', kind: 'mind' },
+      { id: 'noalarm', kind: 'once', dueIn: 'half' },
+      { id: 'shower', kind: 'habit', perWeek: 3 },
+      { id: 'diary', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'checkup',
+    items: [
+      { id: 'floss', kind: 'habit', days: DAILY },
+      { id: 'due', kind: 'once', dueIn: 'month' },
+      { id: 'dental', kind: 'count', goal: 2 },
+      { id: 'feel', kind: 'habit', days: [4] },
+      { id: 'exam', kind: 'once', dueIn: 'quarter' },
+      { id: 'eyes', kind: 'mind' },
+      { id: 'putoff', kind: 'count', goal: 3 },
+      { id: 'file', kind: 'once', dueIn: 'half' },
+      { id: 'measure', kind: 'habit', perWeek: 1 },
+      { id: 'eyeexam', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'stretch',
+    items: [
+      { id: 'morning', kind: 'habit', days: DAILY },
+      { id: 'video', kind: 'once', dueIn: 'month' },
+      { id: 'neck', kind: 'count', goal: 300 },
+      { id: 'yoga', kind: 'habit', days: [3] },
+      { id: 'trial', kind: 'once', dueIn: 'quarter' },
+      { id: 'edge', kind: 'mind' },
+      { id: 'posture', kind: 'mind' },
+      { id: 'toes', kind: 'once', dueIn: 'half' },
+      { id: 'night', kind: 'habit', perWeek: 3 },
+      { id: 'desk', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'rest',
+    items: [
+      { id: 'pause', kind: 'habit', days: WEEKDAYS },
+      { id: 'calendar', kind: 'once', dueIn: 'month' },
+      { id: 'offdays', kind: 'count', goal: 24 },
+      { id: 'sunday', kind: 'habit', days: [0] },
+      { id: 'threedays', kind: 'once', dueIn: 'quarter' },
+      { id: 'appointment', kind: 'mind' },
+      { id: 'early', kind: 'mind' },
+      { id: 'weekoff', kind: 'once', dueIn: 'year' },
+      { id: 'evenings', kind: 'habit', perWeek: 2 },
+      { id: 'ways', kind: 'once', dueIn: 'month' },
     ],
   },
 ];
