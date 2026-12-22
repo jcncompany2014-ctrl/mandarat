@@ -20,7 +20,7 @@ export const TEXT: Record<MindId, PlanGroupText> = {
   },
   journal: {
     name: 'Journal',
-    keys: ['journal', 'journaling', 'diary', 'reflect', 'reflection', 'self-reflection', 'looking back', 'gratitude journal'],
+    keys: ['journal', 'journaling', 'gratitude journal', 'diary', 'reflect', 'reflection', 'self-reflection', 'looking back'],
     items: {
       lines: 'Write three lines every day',
       notebook: 'Pick a notebook or journal app',
@@ -36,7 +36,7 @@ export const TEXT: Record<MindId, PlanGroupText> = {
   },
   routine: {
     name: 'Routine',
-    keys: ['routine', 'habit', 'energy', 'morning routine', 'daily routine', 'evening routine', 'early rising', 'time management', 'rhythm'],
+    keys: ['routine', 'habit', 'energy', 'morning routine', 'daily routine', 'evening routine', 'early rising', 'time management'],
     items: {
       top3: 'List my top 3 each weekday',
       morning: 'Set a 3-step morning routine',
