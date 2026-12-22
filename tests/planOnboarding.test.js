@@ -12,7 +12,8 @@ const { GOAL_STILL_MS, goalAreas, goalPack, keptDecline } = require('../src/lib/
 const { fitBox, longestWord } = require('../src/lib/text');
 const { PRETENDARD_GLYPHS } = require('../src/lib/labelFit');
 const { MAP_LABEL, keepWords, mapLabel } = require('../src/components/chart/geometry');
-const { seedTitles } = require('../src/data/defaults');
+const { blankDoc, migrate, sampleThemes, scaffoldThemes, seedTitles } = require('../src/data/defaults');
+const { startNewChart } = require('../src/lib/archive');
 const { templates } = require('../src/data/templates');
 const { msg } = require('../src/i18n');
 
@@ -234,7 +235,7 @@ function captions() {
 
 test('화면 읽기: 영역이 바뀔 때 한 번 — 템플릿 · 목표에 맞는 영역(이름 여덟) · 기본 영역', () => {
   const say = part.slice(part.indexOf('const said = useRef(view.key);'), part.indexOf('const swap = useCallback'));
-  assert.match(say, /if \(view\.key === said\.current\) return;\s*said\.current = view\.key;/);
+  assert.match(say, /if \(view\.key === said\.current\) return;\s*said\.current = view\.key;\s*if \(!say\) return;/);
   assert.match(say, /if \(view\.from === 'template'\) announce\(o\.templateAreas\(\{ name: picked\?\.name \?\? '' \}\)\);/);
   assert.match(say, /else if \(view\.from === 'goal'\) announce\(o\.goalAreasSay\(\{ areas: view\.names\.join\(t\.chart\.sep\) \}\)\);/);
   assert.match(say, /else announce\(o\.defaultAreas\);/);
@@ -292,6 +293,66 @@ test('스모크 장면 · 기기 흐름: 예시 목표의 영역을 보고, 기�
   const flow = src('.maestro/common/onboard.yaml');
   assert.match(flow, /id: "onb-sample"\s+optional: true\s+#[^\n]*\n- tapOn:\s+id: "onb-predicted-off"\s+optional: true\s+- tapOn:\s+id: "onb-start"/);
   assert.match(src('docs/v2/device-tests.md'), /onboard\.yaml\s+goal → \(next\) → \(sample\) → \(default areas: onb-predicted-off\) → start/);
+});
+
+// ── 새 표(한 해 마무리) ──────────────────────────────────────────────────────
+
+test('새 표: 빈 표에 여덟 영역을 넘기면 그 영역으로 연다 — 실천은 비우고, 영역을 정한 표로', () => {
+  const NOW = new Date(2026, 11, 20, 21, 0);
+  const d = { ...blankDoc(), onboarded: true, centerGoal: '건강한 한 해', chartStart: '2026-01-05', themes: sampleThemes(new Date(2026, 0, 5)) };
+  const themes = planThemes('marathon', 'ko');
+  const n = startNewChart(d, 'blank', NOW, { goal: MARATHON, note: '', time: 1, themes });
+  assert.deepEqual(n.themes.map((t) => t.title), packAreas('marathon', 'ko').map((a) => a.name));
+  assert.deepEqual(n.themes.map((t) => [t.color, t.icon]), themes.map((t) => [t.color, t.icon]));
+  assert.ok(n.themes.every((t) => t.actions.length === 8 && t.actions.every((a) => a.text === '' && !a.done)));
+  assert.equal(n.areasSet, true);
+  assert.equal(n.centerGoal, MARATHON);
+  assert.equal(n.archives.length, 1, '지금 표는 보관함에');
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify(n))), n, '저장했다 읽어도 같다');
+  // 넘겨받은 영역에 실천이 적혀 있어도 새 표의 칸은 비운다
+  const written = themes.map((t, i) => (i === 0 ? { ...t, actions: t.actions.map((a) => ({ ...a, text: '적힌 글', done: true })) } : t));
+  assert.ok(startNewChart(d, 'blank', NOW, { goal: '', note: '', time: 1, themes: written }).themes[0].actions.every((a) => a.text === '' && !a.done));
+  // 넘기지 않으면(또는 여덟이 아니면) 예전 그대로 기본 영역 · 영역은 아직 정하지 않은 표
+  for (const opts of [{}, { themes: undefined }, { themes: themes.slice(0, 7) }, { themes: [] }]) {
+    const blank = startNewChart(d, 'blank', NOW, { goal: '', note: '', time: 1, ...opts });
+    assert.deepEqual(blank.themes, scaffoldThemes());
+    assert.equal(blank.areasSet, false);
+  }
+  // 빈 표가 아니면 넘긴 영역을 쓰지 않는다 — 고른 대로 지금 표의 영역을 잇는다
+  for (const mode of ['continue', 'areas']) {
+    const kept = startNewChart(d, mode, NOW, { goal: '', note: '', time: 1, themes });
+    assert.deepEqual(kept.themes.map((t) => t.title), d.themes.map((t) => t.title), mode);
+    assert.deepEqual(kept, startNewChart(d, mode, NOW, { goal: '', note: '', time: 1 }), mode);
+  }
+});
+
+test('새 표 쪽: 빈 표를 고르면 새 목표(비우면 지금 목표)에 맞는 영역을 권한다 — 같은 훅 · 같은 글 링크', () => {
+  const yc = src('src/overlays/YearClose.tsx');
+  // 빈 표일 때만 목표를 넘긴다 — 다른 것을 고르면 권하지 않고, 화면 읽기로도 알리지 않는다
+  assert.match(yc, /const blankGoal = \(x: NewChartMode\) => \(x === 'blank' \? goal\.trim\(\) \|\| doc\.centerGoal\.trim\(\) : ''\);/);
+  assert.match(yc, /const plan = usePlanAreas\(blankGoal\(mode\), null, NO_AREAS, mode === 'blank'\);/);
+  // 고르자마자 따른다(타자가 멈추기를 기다리는 것은 목표를 적을 때만)
+  assert.match(yc, /onMode=\{\(x\) => \{ tap\(\); setMode\(x\); plan\.settle\(blankGoal\(x\)\); \}\}/);
+  // 시작: 지금 적힌 목표의 묶음으로 — 그 여덟 영역을 넘긴다
+  assert.match(yc, /const pack = plan\.packFor\(blankGoal\(mode\)\);\s*if \(!startNewChart\(mode, \{ goal, note, \.\.\.\(pack \? \{ themes: planThemes\(pack\) \} : \{\}\) \}\)\) \{/);
+  // 목표 칸 아래: 여덟 이름 한 줄(돌려놓았으면 기본 영역이라는 말)과 글 링크 하나 — 상자 · 칩 없이
+  const page = yc.slice(yc.indexOf('function NewPage('), yc.indexOf('function StartPage('));
+  assert.match(page, /\{fit\.swap && \(\s*<View style=\{\{ marginTop: 16, alignItems: 'flex-start', gap: 8 \}\}>/);
+  assert.match(page, /fit\.swap === 'default' \? m\.onboarding\.goalAreasSay\(\{ areas: fit\.names\.join\(m\.chart\.sep\) \}\) : m\.onboarding\.defaultAreas/);
+  assert.match(page, /<PlanAreasLink M=\{M\} swap=\{fit\.swap\} onPress=\{onSwap\} \/>/);
+  assert.ok(page.indexOf('{m.year.goalHint}</Text>') < page.indexOf('{fit.swap && ('), '목표 칸의 안내 아래');
+  // 마무리 쪽의 요약도 그대로 말한다
+  assert.match(yc, /fitted=\{plan\.view\.from === 'goal'\}/);
+  assert.match(yc, /const t = fitted \? \{ title: m\.year\.modeBlank, sub: m\.year\.blankFitted \} : modeText\(m, mode\);/);
+  assert.equal(msg('ko').year.blankFitted, '목표에 맞는 영역으로 시작해요');
+  for (const l of LANGS) {
+    const y = msg(l).year;
+    assert.equal(Object.keys(y).pop(), 'blankFitted', l);
+    assert.ok(y.blankFitted && (l === 'ko' || y.blankFitted !== msg('ko').year.blankFitted), l);
+  }
+  // 저장소는 영역을 그대로 넘긴다
+  const store = src('src/store/MandaratContext.tsx');
+  assert.match(store, /\(mode: NewChartMode, opts: \{ goal: string; note: string; themes\?: readonly Theme\[\] \}\): boolean => \{\s*const next = nextChart\(latest\.current, mode, new Date\(\), opts\);/);
 });
 
 test('묶음마다 여덟 영역이 서로 다르다 — 미리보기에 같은 이름이 둘 놓이지 않는다', () => {

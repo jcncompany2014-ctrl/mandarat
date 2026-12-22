@@ -1,4 +1,5 @@
 // 처음 화면의 '목표에 맞는 여덟 영역' — 미리보기가 따를 영역(usePlanAreas)과 그 아래 한 줄의 말 · 글 링크.
+// 한 해 마무리의 '새 표' 쪽도 빈 표를 고르면 같은 훅과 글 링크를 쓴다(src/overlays/YearClose.tsx).
 // 무엇을 보일지는 src/lib/planOnboarding.ts가 정한다(순수). 여기서는 타자가 멈추기를 기다리고, 바뀐 것을 화면 읽기로 한 번 알린다.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TextLink } from '../kit';
@@ -28,9 +29,10 @@ export interface PlanAreas {
 /**
  * 처음 화면의 여덟 영역 — 고른 템플릿이 먼저, 다음은 목표에 맞는 묶음, 없으면 기본 영역.
  * 목표를 적는 동안에는 바꾸지 않는다: 타자가 GOAL_STILL_MS만큼 멈추거나 settle을 부른 뒤에 바꾼다.
- * 영역이 바뀌면 화면 읽기로 한 번 알린다(템플릿 · 목표에 맞는 영역 · 기본 영역).
+ * 영역이 바뀌면 화면 읽기로 한 번 알린다(템플릿 · 목표에 맞는 영역 · 기본 영역) — say가 false인 동안은 알리지 않는다
+ * (새 표 쪽에서 빈 표가 아닌 것을 골랐을 때: 그 말이 맞지 않는다).
  */
-export function usePlanAreas(typed: string, picked: PickedTemplate | null, defaults: readonly string[]): PlanAreas {
+export function usePlanAreas(typed: string, picked: PickedTemplate | null, defaults: readonly string[], say = true): PlanAreas {
   const t = useMsg();
   const o = t.onboarding;
   const [settled, setSettled] = useState(typed);
@@ -66,6 +68,7 @@ export function usePlanAreas(typed: string, picked: PickedTemplate | null, defau
   useEffect(() => {
     if (view.key === said.current) return;
     said.current = view.key;
+    if (!say) return;
     if (view.from === 'template') announce(o.templateAreas({ name: picked?.name ?? '' }));
     else if (view.from === 'goal') announce(o.goalAreasSay({ areas: view.names.join(t.chart.sep) }));
     else announce(o.defaultAreas);

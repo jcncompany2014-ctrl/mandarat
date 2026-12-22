@@ -369,7 +369,8 @@ test('저장소: resetAll은 resetDoc, startNewChart는 먼저 계산해 null이
   assert.match(start, /const next = nextChart\(latest\.current, mode, new Date\(\), opts\);\s*if \(!next\) return false;\s*dropEditorDraft\(\);\s*update\(\(\) => next\);\s*return true;/);
   const onboard = s.slice(s.indexOf('const completeOnboarding = useCallback'), s.indexOf('const setCenterGoal = useCallback'));
   assert.match(onboard, /chartStart: dateKey\(\), focusStart: d\.focusMinutes \?\? 0/);
-  assert.match(s, /startNewChart: \(mode: NewChartMode, opts: \{ goal: string; note: string \}\) => boolean;/);
+  // themes: 빈 표를 새 목표에 맞는 여덟 영역으로 열 때(tests/planOnboarding)
+  assert.match(s, /startNewChart: \(mode: NewChartMode, opts: \{ goal: string; note: string; themes\?: readonly Theme\[\] \}\) => boolean;/);
 });
 
 test('백업 불러오기: 불러온 문서의 지난 표를 지금 것과 합친다(lastBackupAt 처리는 그대로)', () => {

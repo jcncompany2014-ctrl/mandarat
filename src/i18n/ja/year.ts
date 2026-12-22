@@ -83,4 +83,6 @@ export default {
   folio: ({ label }) => `${label} 一年のふりかえり`,
   sheetFolio: ({ label }) => `${label} 過去の表`,
   rangeFrom: ({ date }) => `${date}から`,
+
+  blankFitted: '目標に合う分野で始めます',
 } satisfies Like<typeof ko>;
