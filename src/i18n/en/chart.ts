@@ -98,4 +98,6 @@ export default {
   fillSheetAreaSay: ({ area, n, text }) => `${area}, ${n} ${plural(n, 'square', 'squares')}, ${text}`,
   fillOwn: 'Areas to write yourself',
   fillConfirm: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')}`,
+  nextAreaGo: 'Next area',
+  nextAreaSay: ({ message }) => `${message}. You can go on to the next area`,
 } satisfies Like<typeof ko>;

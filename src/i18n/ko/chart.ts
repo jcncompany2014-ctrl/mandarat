@@ -141,4 +141,7 @@ export default {
   /** 권할 것이 없는 영역(이름을 바꾼 영역) */
   fillOwn: '직접 쓸 영역',
   fillConfirm: ({ n }: { n: number }) => `빈칸 ${n}개 채우기`,
+  /** 영역의 여덟째 칸까지 쓴 뒤의 알림에 붙는 동작 · 그 알림을 화면 읽기가 읽는 말 */
+  nextAreaGo: '다음 영역 쓰기',
+  nextAreaSay: ({ message }: { message: string }) => `${message}. 다음 영역을 이어 쓸 수 있어요`,
 } satisfies Namespace;

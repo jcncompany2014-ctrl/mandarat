@@ -81,6 +81,14 @@ export function coachTarget(doc: Chart): { ti: number; ai: number } | null {
   return null;
 }
 
+/**
+ * 영역 doneTi의 여덟째 칸을 막 쓴 뒤 안내가 가리킬 영역 — 그 영역을 뺀, 빈칸이 있는 첫 영역. 없으면(64칸을 다 썼다) -1.
+ * 저장이 문서에 닿기 전에 불러도 같은 답이 나오도록 그 영역은 다 쓴 것으로 본다.
+ */
+export function nextCoachArea(doc: Chart, doneTi: number): number {
+  return doc.themes.findIndex((t, ti) => ti !== doneTi && t.actions.some((a) => !a.text.trim()));
+}
+
 export function coachView(doc: Chart): CoachView {
   const counts = chartCounts(doc);
   const at = coachTarget(doc);
