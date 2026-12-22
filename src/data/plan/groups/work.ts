@@ -1,6 +1,7 @@
 // 예상 실천의 뼈대 — work 갈래. 글은 src/i18n/<언어>/plan/work.data.ts.
-// 요일을 정한 습관은 무리마다 다른 날에 둔다(금 · 토 · 금 · 목 · 일 · 일 · 수 · 월) — 여러 무리가 한 표에 있어도 하루가 무겁지 않게.
-// 한 주 마감인 첫 걸음과 요일 습관이 같은 날 겹치는 무리는 첫 걸음을 한 달로 두었다(portfolio · lead).
+// 요일을 정한 습관은 한 묶음에 함께 놓이는 무리끼리 날이 겹치지 않게 골랐다
+// (career 금 · expertise 토 · results 금 · network 목 · portfolio 일 · side 일 · jobhunt 수 · lead 월).
+// 채운 첫 주에 무리 하나가 하루에 던지는 줄은 둘까지다 — 그래서 portfolio · lead의 첫 걸음은 한 주가 아니라 한 달이다.
 import { WEEKDAYS, type WorkId, type PlanGroupShape } from '../types';
 
 export const GROUPS: readonly PlanGroupShape<WorkId>[] = [
@@ -113,7 +114,7 @@ export const GROUPS: readonly PlanGroupShape<WorkId>[] = [
     id: 'lead',
     items: [
       { id: 'praise', kind: 'habit', perWeek: 3 },
-      { id: 'oneonone', kind: 'once', dueIn: 'month' },
+      { id: 'goals', kind: 'once', dueIn: 'month' },
       { id: 'talks', kind: 'count', goal: 24 },
       { id: 'monday', kind: 'habit', days: [1] },
       { id: 'mirror', kind: 'once', dueIn: 'quarter' },
