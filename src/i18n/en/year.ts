@@ -85,4 +85,6 @@ export default {
   folio: ({ label }) => `${label} in review`,
   sheetFolio: ({ label }) => `Past chart, ${label}`,
   rangeFrom: ({ date }) => `From ${date}`,
+
+  blankFitted: 'Starts with areas for your goal',
 } satisfies Like<typeof ko>;

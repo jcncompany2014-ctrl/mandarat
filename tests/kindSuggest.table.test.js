@@ -1,5 +1,6 @@
 // 칸 글 → 유형 표 — 세 언어의 예전 규칙과 새 규칙을 한 표로 고정한다(src/lib/kindSuggest.ts, src/i18n/<언어>/kindSuggest.data.ts).
-// 새 규칙: 걸린 시간을 재는 목표('하프 2시간 안에')와 닿을 수준('몸무게 65kg' · '토익 900점')은 한 번 —
+// 새 규칙: 걸린 시간을 재는 목표('하프 2시간 안에')와 끝이 정해진 등급('한자 2급')은 한 번,
+// 닿을 수준('몸무게 65kg' · '토익 900점')은 재서 적는 목표치 —
 // 날마다 하는 습관이나 0에서 쌓는 수로 읽지 않는다. 반복하는 말(매일 · 주 N회 · 요일)이 있으면 예전처럼 습관이다.
 require('./register');
 const test = require('node:test');
@@ -13,6 +14,7 @@ const pick = (text, l) => {
   if (!s) return null;
   if (s.kind === 'habit') return s.perWeek ? `habit:w${s.perWeek}` : `habit:${s.days.join('')}`;
   if (s.kind === 'count') return `count:${s.goal}${s.unit}`;
+  if (s.kind === 'target') return s.targets.map((t) => (t.mode === 'level' ? `${t.op ?? 'ge'}:${t.goal}${t.unit ?? ''}` : t.mode === 'sum' ? `sum:${t.goal}${t.unit ?? ''}` : 'check')).join('+');
   return s.kind;
 };
 
@@ -30,16 +32,16 @@ const KO = [
   ['100m 12초', 'once'],
   ['마라톤 서브4', 'once'],
   ['1.5시간 안에 완주', 'once'],
-  // 닿을 수준 → 한 번(예전: 0에서 쌓는 수, 또는 없음)
-  ['몸무게 65kg', 'once'],
-  ['체중 65kg', 'once'],
-  ['벤치프레스 100kg', 'once'],
-  ['65kg까지 감량', 'once'],
-  ['70kg대 진입', 'once'],
-  ['턱걸이 10개', 'once'],
-  ['푸시업 100개', 'once'],
-  ['토익 900점', 'once'],
-  ['체지방 15%', 'once'],
+  // 닿을 수준 → 목표치(예전: 한 번, 그 전에는 0에서 쌓는 수)
+  ['몸무게 65kg', 'to:65kg'],
+  ['체중 65kg', 'to:65kg'],
+  ['벤치프레스 100kg', 'ge:100kg'],
+  ['65kg까지 감량', 'le:65kg'],
+  ['70kg대 진입', 'lt:80kg'],
+  ['턱걸이 10개', 'ge:10개'],
+  ['푸시업 100개', 'ge:100개'],
+  ['토익 900점', 'ge:900점'],
+  ['체지방 15%', 'le:15%'],
   ['한자 2급', 'once'],
   ['전교 1등', 'once'],
   // 반복하는 말이 있으면 습관 그대로
@@ -83,7 +85,7 @@ const KO = [
   ['3개월 안에 자격증 취득', 'once'],
   ['감사 표현하기', 'mind'],
   ['5km 달리기', null],
-  ['월 1회 새로운 시도', null],
+  ['월 1회 새로운 시도', 'count:12회'],
   ['사이드 프로젝트', null],
   ['영어 회화', null],
 ];
@@ -96,13 +98,13 @@ const JA = [
   ['5kmを25分で走る', 'once'],
   ['100mを12秒台', 'once'],
   ['サブ4達成', 'once'],
-  ['体重65kg', 'once'],
-  ['体重を60キロに', 'once'],
-  ['ベンチプレス100kg', 'once'],
-  ['65kgまで減量', 'once'],
-  ['懸垂10回', 'once'],
-  ['TOEIC 900点', 'once'],
-  ['体脂肪率15%', 'once'],
+  ['体重65kg', 'to:65kg'],
+  ['体重を60キロに', 'to:60kg'],
+  ['ベンチプレス100kg', 'ge:100kg'],
+  ['65kgまで減量', 'le:65kg'],
+  ['懸垂10回', 'ge:10回'],
+  ['TOEIC 900点', 'ge:900点'],
+  ['体脂肪率15%', 'le:15%'],
   ['英検2級', 'once'],
   ['週3回ジム', 'habit:w3'],
   ['週3回 30分ランニング', 'habit:w3'],
@@ -138,13 +140,13 @@ const EN = [
   ['Half marathon sub 1:50', 'once'],
   ['Mile in 6 minutes', 'once'],
   ['Sub-4 marathon', 'once'],
-  ['Weigh 65 kg', 'once'],
-  ['Get down to 65 kg', 'once'],
-  ['Bench press 100 kg', 'once'],
-  ['Deadlift 300 lbs', 'once'],
-  ['10 pull-ups', 'once'],
-  ['Body fat 15%', 'once'],
-  ['Score 900 points on TOEIC', 'once'],
+  ['Weigh 65 kg', 'to:65kg'],
+  ['Get down to 65 kg', 'le:65kg'],
+  ['Bench press 100 kg', 'ge:100kg'],
+  ['Deadlift 300 lbs', 'ge:300lb'],
+  ['10 pull-ups', 'ge:10'],
+  ['Body fat 15%', 'le:15%'],
+  ['Score 900 points on TOEIC', 'ge:900points'],
   ['Gym 3x a week', 'habit:w3'],
   ['Run 3 times a week, 30 min', 'habit:w3'],
   ['Write every day', DAILY],
@@ -194,10 +196,10 @@ test('걸린 시간을 재는 목표 · 닿을 수준은 매일 습관도 쌓기
     assert.equal(s.days, undefined, t);
     assert.equal(s.label, msg('ko').kinds.suggestOnce, t);
   }
-  // 예전: 0에서 65 · 10까지 쌓는 수가 됐다
+  // 예전: 0에서 65 · 10까지 쌓는 수가 됐다 — 이제는 잴 때마다 적는 목표치
   for (const t of ['몸무게 65kg', '턱걸이 10개']) {
     const s = suggestKind(t, 'ko');
-    assert.equal(s.kind, 'once', t);
+    assert.equal(s.kind, 'target', t);
     assert.equal(s.goal, undefined, t);
   }
 });

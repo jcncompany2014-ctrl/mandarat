@@ -9,6 +9,7 @@ import { MAP_LABEL, Mark, keepWords, mapLabel } from '../components/chart';
 import { Icon } from '../components/Icon';
 import { PaperDots } from '../components/PaperDots';
 import { TemplateSheet } from '../components/TemplateSheet';
+import { PlanAreasLink, planAreasCaption, usePlanAreas } from '../components/plan/PlanOnboarding';
 import { usePalette, type M } from '../theme/usePalette';
 import { ROLE } from '../theme/type';
 import { GEO } from '../theme/tokens';
@@ -21,6 +22,7 @@ import { PRETENDARD_GLYPHS } from '../lib/labelFit';
 import { lang, type Lang } from '../i18n';
 import { useMandarat } from '../store/MandaratContext';
 import { templateThemes, type Template } from '../data/templates';
+import { planThemes } from '../lib/plan';
 import { tap } from '../lib/haptics';
 import { announce, reducedMotion, screenReader, useReducedMotion } from '../lib/useReducedMotion';
 import { getSyncStatus, probeRemote, setSyncEnabled } from '../lib/syncStatus';
@@ -82,14 +84,14 @@ function tileLabel(text: string, kind: 'head' | 'core', tile: number, l: Lang): 
   return { text: fit.text, fs: fit.fs * k, lh: Math.round(fit.lh * k), lines: fit.lines };
 }
 
-/** 영역 이름이 하나씩 나타나는 간격 · 한 칸의 시간(템플릿을 고를 때) */
+/** 영역 이름이 하나씩 나타나는 간격 · 한 칸의 시간(여덟 영역이 바뀔 때) */
 const REVEAL_STAGGER = 60;
 const REVEAL_MS = 180;
 
 /**
  * 가운데 블록 미리보기(목업 .grid) — 둘레 여덟 칸은 옅은 영역 색(tint) 위에 영역 이름(dyeText),
  * 가운데 칸은 먹(core) 위에 적고 있는 목표(onCore). 진한 영역 색 칸은 쓰지 않는다(표의 16칸만 진하다).
- * 그림 하나로 읽힌다(누를 수 없다). 템플릿을 고르면(revealKey) 영역 이름이 왼쪽 위부터 시계 방향으로 나타난다.
+ * 그림 하나로 읽힌다(누를 수 없다). 영역이 바뀌면(revealKey — 템플릿을 고르거나 목표에 맞는 영역이 놓일 때) 이름이 왼쪽 위부터 시계 방향으로 나타난다.
  */
 const GoalPreview = memo(function GoalPreview({
   M, goal, emptyCore, areas, tile, revealKey, label,
@@ -174,6 +176,7 @@ function TileText({ lab, kind, color }: { lab: TileLabel; kind: 'head' | 'core';
  * 처음 화면(docs/design/build-plan.md §1 onboarding) — 질문 하나, 목표 칸 하나, 가운데 블록의 작고 차분한 미리보기, 주 단추 하나.
  * 위에서부터: 브랜드 줄(마크 + 만다라트) · (iOS) iCloud 기록 가져오기 · 질문 · 한 줄 설명 · 핵심 목표 칸 · 예시 한 줄 ·
  * 3×3 미리보기(영역은 옅은 색 + 영역 색 글자, 가운데는 먹 위의 목표) · 알림 한 줄.
+ * 여덟 영역은 고른 템플릿의 것이 먼저, 다음은 적은 목표에 맞는 묶음의 것(타자가 멈춘 뒤에 바뀐다 — '기본 영역으로' 돌려놓을 수 있다), 없으면 기본 영역.
  * 들어오면 목표 칸에 커서가 놓인다(기기는 키보드가 올라온다 — 화면 읽기를 쓰면 질문부터 듣도록 그대로 둔다).
  * 아래 막대(스크롤 밖, 키보드 위): 주 단추는 늘 '시작하기'(템플릿을 고르면 '이 표로 시작하기') — 적거나 고르기 전에는 꺼진 모습(옅은 면),
  * 적으면 먹 단추. 그 아래 글 링크 '템플릿으로 시작하기'와, 아직 비어 있을 때만 '목표는 나중에 쓸게요'(목표 없이 시작).
@@ -232,11 +235,16 @@ export function Onboarding() {
   };
 
   const typed = goal.trim();
+  // 미리보기의 여덟 영역 — 고른 템플릿, 목표에 맞는 묶음(타자가 멈춘 뒤), 기본 영역 가운데 하나. 바뀌면 화면 읽기로 알린다
+  const plan = usePlanAreas(typed, picked, doc.themes.map((th) => th.title));
 
+  // 목표에 맞는 영역은 지금 적힌 글로 정한다 — 적자마자 시작해도 같은 목표는 같은 표로 열린다
   const start = () => {
     tap();
     Keyboard.dismiss();
+    const pack = plan.packFor(typed);
     if (picked) applyTemplate(typed || picked.centerGoal, templateThemes(picked));
+    else if (pack) applyTemplate(typed, planThemes(pack));
     else completeOnboarding(goal);
   };
 
@@ -248,18 +256,19 @@ export function Onboarding() {
     // 목표를 아직 안 적었으면(또는 앞서 고른 템플릿의 목표 그대로면) 이 템플릿의 목표를 넣어 둔다 — 고쳐 쓸 수 있다
     if (!typed || typed === picked?.centerGoal) setGoal(tpl.centerGoal);
     setPicked(tpl);
-    announce(o.templateAreas({ name: tpl.name }));
     close();
   };
 
+  // 템플릿의 목표 그대로면 목표도 지운다. 고쳐 쓴 목표는 남고, 그 목표에 맞는 영역이 있으면 그 영역으로 돌아간다
+  const unpickClears = !!picked && typed === picked.centerGoal;
   const unpick = () => {
     tap();
-    if (picked && typed === picked.centerGoal) setGoal('');
+    if (unpickClears) setGoal('');
+    plan.settle(unpickClears ? '' : typed);
     setPicked(null);
-    announce(o.defaultAreas);
   };
 
-  const areas = picked ? picked.areas.map((a) => a.title) : doc.themes.map((th) => th.title);
+  const areas = plan.view.names;
   const previewLabel = t.chart.sketchSay({
     goal: typed || t.chart.sketchEmpty,
     areas: areas.map((a) => a.trim()).filter(Boolean).join(t.chart.sep),
@@ -367,7 +376,7 @@ export function Onboarding() {
               value={goal}
               onChangeText={setGoal}
               onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
+              onBlur={() => { setFocused(false); plan.settle(goal); }}
               accessibilityLabel={o.goalLabel}
               placeholder={o.goalPlaceholder}
               autoFocus={autoFocus}
@@ -388,7 +397,7 @@ export function Onboarding() {
                 <View key={s} style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Pressable
                     testID={i === 0 ? TID.onbSample : undefined}
-                    onPress={() => { tap(); setGoal(s); }}
+                    onPress={() => { tap(); setGoal(s); plan.settle(s); }}
                     hitSlop={{ top: FIELD_BLOCK.hit, bottom: FIELD_BLOCK.hit }}
                     accessibilityRole="button"
                     accessibilityLabel={s}
@@ -406,7 +415,7 @@ export function Onboarding() {
             </View>
           </View>
 
-          {/* 가운데 블록 미리보기 — 화면 가운데, 아래 알림 한 줄(템플릿을 골랐으면 그 이름 + 되돌리기) */}
+          {/* 가운데 블록 미리보기 — 화면 가운데, 아래 알림 한 줄(템플릿을 골랐으면 그 이름 + 되돌리기, 목표에 맞는 영역이면 그 말 + 기본 영역으로) */}
           <View style={{ marginTop: R.preview, alignItems: 'center' }}>
             <GoalPreview
               M={M}
@@ -414,14 +423,17 @@ export function Onboarding() {
               emptyCore={o.goalLabel}
               areas={areas}
               tile={tile}
-              revealKey={picked?.id ?? 'scaffold'}
+              revealKey={plan.view.key}
               label={previewLabel}
             />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, marginTop: PREVIEW.note }}>
               <Text style={[ROLE.noteSheet, { color: M.print, textAlign: 'center' }]}>
-                {picked ? o.templateAreas({ name: picked.name }) : o.defaultCaption}
+                {planAreasCaption(o, plan.view.swap) ?? (picked ? o.templateAreas({ name: picked.name }) : o.defaultCaption)}
               </Text>
-              {picked && <TextLink M={M} label={o.unpick} hint={o.unpickHint} onPress={unpick} icon={null} />}
+              {picked && (
+                <TextLink M={M} label={o.unpick} hint={!unpickClears && plan.packFor(typed) ? o.unpickHintGoal : o.unpickHint} onPress={unpick} icon={null} />
+              )}
+              <PlanAreasLink M={M} swap={plan.view.swap} onPress={plan.swap} />
             </View>
           </View>
         </ScrollView>

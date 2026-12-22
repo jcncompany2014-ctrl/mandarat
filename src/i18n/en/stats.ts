@@ -43,6 +43,8 @@ export default {
   habitMissed: ({ n }) => `${n} missed`,
   habitLeft: ({ n }) => `${n} to go`,
   mindRatedOf: ({ total, done }) => `Rated ${done} of ${total}`,
+  targetLogged: ({ n }) => `Logged ${n} ${plural(n, 'time', 'times')}`,
+  targetMet: ({ total, done }) => `${done} of ${total} ${plural(total, 'target', 'targets')} reached`,
   mindNotYet: 'Not rated yet this week',
   soFar: 'So far',
 
@@ -70,6 +72,8 @@ export default {
 
   secCount: 'Count goals',
   countRight: 'So far / goal',
+  secTarget: 'Targets',
+  targetRight: 'Now / target',
   secMind: 'Mindset',
   last8w: 'Last 8 weeks',
   pace: ({ date }) => `At this pace, ${date}`,

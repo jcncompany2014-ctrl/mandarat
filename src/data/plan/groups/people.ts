@@ -1,0 +1,96 @@
+// 예상 실천의 뼈대 — people 갈래. 글은 src/i18n/<언어>/plan/people.data.ts.
+// 한 주 안의 첫걸음과 요일 습관이 같은 날에 몰리지 않게 요일을 흩었다(토 · 일 · 목 · 금 · 토 · 목).
+import { DAILY, type PeopleId, type PlanGroupShape } from '../types';
+
+export const GROUPS: readonly PlanGroupShape<PeopleId>[] = [
+  {
+    id: 'people',
+    items: [
+      { id: 'reach', kind: 'habit', perWeek: 3 },
+      { id: 'old', kind: 'once', dueIn: 'week' },
+      { id: 'meals', kind: 'count', goal: 12 },
+      { id: 'call', kind: 'habit', days: [6] },
+      { id: 'letter', kind: 'once', dueIn: 'quarter' },
+      { id: 'listen', kind: 'mind' },
+      { id: 'phone', kind: 'mind' },
+      { id: 'visit', kind: 'once', dueIn: 'year' },
+      { id: 'thanks', kind: 'habit', perWeek: 1 },
+      { id: 'meetup', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'family',
+    items: [
+      { id: 'kind', kind: 'habit', days: DAILY },
+      { id: 'dates', kind: 'once', dueIn: 'month' },
+      { id: 'days', kind: 'count', goal: 12 },
+      { id: 'call', kind: 'habit', days: [0] },
+      { id: 'photo', kind: 'once', dueIn: 'quarter' },
+      { id: 'words', kind: 'mind' },
+      { id: 'ask', kind: 'mind' },
+      { id: 'trip', kind: 'once', dueIn: 'year' },
+      { id: 'share', kind: 'habit', perWeek: 1 },
+      { id: 'cook', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'friends',
+    items: [
+      { id: 'text', kind: 'habit', perWeek: 2 },
+      { id: 'plan', kind: 'once', dueIn: 'week' },
+      { id: 'meet', kind: 'count', goal: 12 },
+      { id: 'call', kind: 'habit', days: [4] },
+      { id: 'daytrip', kind: 'once', dueIn: 'quarter' },
+      { id: 'now', kind: 'mind' },
+      { id: 'newfriends', kind: 'count', goal: 3 },
+      { id: 'trip', kind: 'once', dueIn: 'year' },
+      { id: 'eat', kind: 'habit', perWeek: 1 },
+      { id: 'bdays', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'partner',
+    items: [
+      { id: 'talk', kind: 'habit', days: DAILY },
+      { id: 'list', kind: 'once', dueIn: 'month' },
+      { id: 'dates', kind: 'count', goal: 12 },
+      { id: 'dinner', kind: 'habit', days: [5] },
+      { id: 'first', kind: 'once', dueIn: 'quarter' },
+      { id: 'thanks', kind: 'mind' },
+      { id: 'night', kind: 'mind' },
+      { id: 'trip', kind: 'once', dueIn: 'year' },
+      { id: 'walk', kind: 'habit', perWeek: 2 },
+      { id: 'letter', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'parenting',
+    items: [
+      { id: 'focus', kind: 'habit', days: DAILY },
+      { id: 'likes', kind: 'once', dueIn: 'week' },
+      { id: 'outings', kind: 'count', goal: 24 },
+      { id: 'choice', kind: 'habit', days: [6] },
+      { id: 'letter', kind: 'once', dueIn: 'quarter' },
+      { id: 'praise', kind: 'mind' },
+      { id: 'breath', kind: 'mind' },
+      { id: 'album', kind: 'once', dueIn: 'year' },
+      { id: 'walk', kind: 'habit', perWeek: 2 },
+      { id: 'wish', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'community',
+    items: [
+      { id: 'hello', kind: 'habit', perWeek: 3 },
+      { id: 'join', kind: 'once', dueIn: 'month' },
+      { id: 'hours', kind: 'count', goal: 20, step: 2 },
+      { id: 'meet', kind: 'habit', days: [4] },
+      { id: 'first', kind: 'once', dueIn: 'quarter' },
+      { id: 'give', kind: 'mind' },
+      { id: 'names', kind: 'count', goal: 10 },
+      { id: 'host', kind: 'once', dueIn: 'year' },
+      { id: 'litter', kind: 'habit', perWeek: 1 },
+      { id: 'food', kind: 'once', dueIn: 'month' },
+    ],
+  },
+];

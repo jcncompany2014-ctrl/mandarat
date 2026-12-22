@@ -39,9 +39,10 @@ test('Days of the week → a habit on those days', () => {
 test('Words that look like days but are not are skipped', () => {
   assert.equal(pick('Watch the sun rise'), null);
   assert.equal(pick('Sat exam prep'), null);
-  assert.equal(pick('Try something new once a month'), null, 'monthly is not picked');
-  assert.equal(pick('Save $500 a month'), null);
-  assert.equal(pick('One book per month'), null);
+  // Monthly reads as the total for the year
+  assert.equal(pick('Try something new once a month'), 'count:12 times');
+  assert.equal(pick('Save $500 a month'), 'count:6000 dollars');
+  assert.equal(pick('One book per month'), 'count:12 books');
 });
 
 test('Things done every day → a daily habit', () => {

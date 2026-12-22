@@ -38,6 +38,8 @@ export default {
   habitMissed: ({ n }) => `${n}回できなかった`,
   habitLeft: ({ n }) => `あと${n}回`,
   mindRatedOf: ({ total, done }) => `${total}件中${done}件に点数をつけました`,
+  targetLogged: ({ n }) => `${n}回記録`,
+  targetMet: ({ total, done }) => `目標${total}つ中${done}つに届いています`,
   mindNotYet: '今週はまだ点数をつけていません',
   soFar: 'これまで',
 
@@ -65,6 +67,8 @@ export default {
 
   secCount: '積み上げ',
   countRight: 'これまで / 目標',
+  secTarget: '目標値',
+  targetRight: '今 / 目標',
   secMind: '心がけ',
   last8w: '直近8週間',
   pace: ({ date }) => `このペースなら${date}`,

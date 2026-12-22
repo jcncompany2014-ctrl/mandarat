@@ -14,7 +14,7 @@ import { firstAreaWithEmpty, pickFilterStart, pickSections, pickShown, type Pick
 import { autoLine, choosableRows, type PickListRow } from '../lib/quickAdd';
 import { weekPriority } from '../lib/ritual';
 import { todayProgress } from '../lib/routine';
-import { showGridAt } from '../screens/gridMemory';
+import { showNextBlank } from '../screens/gridMemory';
 import { check, tap, uncheck } from '../lib/haptics';
 import { useMsg } from '../i18n/react';
 
@@ -106,7 +106,7 @@ function PickBody({ M }: { M: M }) {
     tap();
     dismiss();
     afterOverlays(() => {
-      showGridAt(emptyArea >= 0 ? emptyArea : null);
+      showNextBlank(doc);
       go('grid');
     });
   };

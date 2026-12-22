@@ -29,7 +29,7 @@ test('HOME — 목업 home.html의 자리 수치(히어로 18 · 24 · 32, 지�
     {
       heroTop: 18, heroGap: 24, heroBelow: 32, heroPadY: 2, fieldGap: 2,
       mapCell: 20, mapCellNarrow: 18, narrowMeasure: 330,
-      ledgerGap: 28, ledgerRow: 38, rows: 5, focus: 3, stackScale: 1.35,
+      ledgerGap: 28, ledgerRow: 38, rows: 5, focus: 3, cells: 64, stackScale: 1.35,
     },
   );
   // 390pt 폰의 본문 342 → 칸 20(지도 186), 375pt 폰의 327 → 18(지도 168, §4.5)
@@ -158,11 +158,11 @@ test('누르는 줄 — 한 해 마무리 · 한 주 돌아보기는 LinkRow(같
   const guide = s.slice(s.indexOf('function StartGuide('));
   assert.match(guide, /accessibilityLabel=\{m\.home\.guideProgress\(\{ total: GUIDE_STEP_COUNT, done: doneCount \}\)\}/);
   assert.match(guide, /const GUIDE_CTA|GUIDE_CTA\[st\.key\]/);
-  assert.match(guide, /showGridAt\(ti >= 0 \? ti : null\);\s*go\('grid'\);/);
+  assert.match(guide, /showNextBlank\(doc\);\s*go\('grid'\);/);
   assert.match(guide, /value=\{cta \?\? undefined\}/);
   // 순서: 히어로 → 마무리 · 돌아보기 → 시작하기 → 오늘 할 일 → 이번 주 → 8개 영역
   const at = (x) => { const i = s.indexOf(x); assert.ok(i >= 0, x); return i; };
-  const order = ['<ColourMap', '{yearPrompt && (', '{ritualWeek && (', '<StartGuide M={M}', '<TodaySection M={M}', '<WeekSection cells', '<AreaLedger M={M}'].map(at);
+  const order = ['<ColourMap', '{yearPrompt && (', '{ritualWeek && (', '<StartGuide M={M}', '<FillLine M={M}', '<TodaySection M={M}', '<WeekSection cells', '<AreaLedger M={M}'].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
@@ -215,9 +215,29 @@ test('8개 영역 — 두 단(왼쪽 1~4 먼저), 단 사이 28, 줄 38(누르�
   assert.match(led, /<DyeMark M=\{M\} area=\{ti\} \/>/);
   assert.match(led, /ROLE\.ledger, \{ flex: 1, minWidth: 0, color: M\.ink \}/);
   assert.match(led, /ROLE\.ledgerFigure, \{ marginLeft: 8, color: M\.ink2 \}\]\}>\{p\.done\}\/8</);
-  assert.match(led, /accessibilityLabel=\{m\.home\.areaRowLabel\(\{ name, line, n: p\.done \}\)\}/);
+  // 아직 쓴 칸이 없는 영역은 '0/8' 대신 '쓰기 ›' — 읽는 말도 같이
+  assert.match(led, /const unwritten = th\.actions\.every\(\(a\) => !a\.text\.trim\(\)\);/);
+  assert.match(led, /accessibilityLabel=\{unwritten \? m\.home\.areaRowWrite\(\{ name, line \}\) : m\.home\.areaRowLabel\(\{ name, line, n: p\.done \}\)\}/);
   assert.match(led, /const AreaRow = memo\(function AreaRow\(/);
   assert.match(s, /const onArea = useCallback\(\(ti: number\) => \{ tap\(\); go\('detail', ti\); \}, \[go\]\);/);
+});
+
+test("'실천 칸 채우기 · n/64' 한 줄 — 8칸을 쓴 뒤부터 64칸을 다 쓸 때까지, 누르면 만다라트 탭의 쓰기 안내로", () => {
+  const { showsFillLine } = require('../src/lib/home');
+  assert.deepEqual([0, 7, 8, 40, 63, 64].map(showsFillLine), [false, false, true, true, true, false]);
+  assert.equal(msg('ko').home.fillLine({ n: 40 }), '실천 칸 채우기 · 40/64');
+  assert.match(dash(), /const onFill = useCallback\(\(\) => \{ tap\(\); showNextBlank\(getDoc\(\)\); go\('grid'\); \}, \[go, getDoc\]\);/);
+  const { gridMemory, showGridAt, showNextBlank, resetGridMemory } = require('../src/screens/gridMemory');
+  const { coachMemory, resetCoachMemory } = require('../src/lib/chartCoach');
+  const area = (n) => ({ title: 'a', actions: Array.from({ length: 8 }, (_, i) => ({ text: i < n ? 'x' : '', done: false })) });
+  showGridAt(2);
+  showNextBlank({ themes: [area(8), area(8), area(3), area(0)] });
+  assert.equal(gridMemory.focus, null);
+  assert.deepEqual(coachMemory.choice, { ti: 2, open: true });
+  resetCoachMemory();
+  showNextBlank({ themes: [area(8)] });
+  assert.equal(coachMemory.choice, null);
+  resetGridMemory();
 });
 
 test('색 · 크기는 토큰 · ROLE · GEO에서 — 홈에 hex · 예전 TYPE · 표시색이 없다', () => {

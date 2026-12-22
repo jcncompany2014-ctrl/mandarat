@@ -16,6 +16,7 @@ export default {
   kindOnce: 'Once',
   kindHabit: 'Habit',
   kindCount: 'Count',
+  kindTarget: 'Target',
   kindMind: 'Mindset',
   appName: 'Mandalart',
   sheetHead: 'Printable PDF',

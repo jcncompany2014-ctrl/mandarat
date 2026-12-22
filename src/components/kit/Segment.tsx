@@ -63,6 +63,7 @@ export function Segment<T extends string>({
   style?: StyleProp<ViewStyle>;
 }) {
   const tiles = variant === 'tiles';
+  const byText = !tiles && options.length > 4;
   const roles = segmentRoles(role);
   const hit = tiles ? 0 : (44 - (SEG.h - SEG.pad * 2)) / 2;
   return (
@@ -101,8 +102,10 @@ export function Segment<T extends string>({
             aria-checked={roles.radio ? on : undefined}
             aria-selected={roles.radio ? undefined : on}
             style={({ pressed }) => ({
-              flex: 1, minWidth: 0, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center',
-              paddingHorizontal: 6,
+              // 받침 위의 다섯 칸은 글자 길이만큼 나눠 갖는다 — 375 폭에서 'Mindset' · '積み上げ'가 잘리지 않게
+              flexGrow: 1, flexShrink: 1, flexBasis: byText ? 'auto' : 0,
+              minWidth: 0, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center',
+              paddingHorizontal: byText ? 2 : 6,
               minHeight: tiles ? SEG.tileH : SEG.h - SEG.pad * 2,
               borderRadius: tiles ? SEG.tileRadius : SEG.cellRadius,
               backgroundColor: face.backgroundColor,

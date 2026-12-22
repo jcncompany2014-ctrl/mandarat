@@ -89,12 +89,19 @@ test('유형마다: 요일 습관은 그 요일에만 오늘, 쌓기 · 마음�
   assert.equal(mind.doc.themes[0].actions[0].kind, 'mind');
   assert.equal(mind.line, ko.pickedAs({ label: k.suggestMind, today: false }));
   // 한 번 하는 일 · 알 수 없는 글 · 걸린 시간을 재는 목표 — 새 칸은 이미 '한 번'이라 설정도 한 줄도 없다
-  for (const text of ['자격증 취득', '엘리베이터 대신 계단', '하프 마라톤 2시간 안에 완주', '몸무게 65kg']) {
+  for (const text of ['자격증 취득', '엘리베이터 대신 계단', '하프 마라톤 2시간 안에 완주']) {
     const r = tap(doc, 0, 0, text, WED, 'ko');
     assert.deepEqual([r.cfg, r.line], [null, ''], text);
     assert.equal(kindOf(r.doc.themes[0].actions[0]), 'once', text);
     assert.equal(r.doc.themes[0].actions[0].kind, undefined, text);
   }
+  // 닿을 수준 · 여러 목표 — 목표치로 바로 적힌다
+  const two = tap(doc, 0, 0, '체지방 9% 미만 • 근육량 31kg 이상', WED, 'ko');
+  assert.deepEqual(two.doc.themes[0].actions[0].targets.map((t) => t.name), ['체지방', '근육량']);
+  assert.equal(two.line, ko.pickedAs({ label: k.suggestTargets({ n: 2 }), today: false }));
+  // 글에 마감이 적힌 한 번 — 마감까지 함께
+  const due = tap(doc, 0, 0, '12월 20일까지 서류 제출', WED, 'ko');
+  assert.deepEqual([kindOf(due.doc.themes[0].actions[0]), due.doc.themes[0].actions[0].due], ['once', '2026-12-20']);
   // 없는 칸
   assert.deepEqual(pickedConfig(doc, 9, 0, '매일 걷기', WED, 'ko'), { cfg: null, line: '' });
 });
@@ -122,12 +129,17 @@ test('편집 창이 새 칸을 저장할 때와 같은 규칙 — 같은 설정�
   });
 });
 
-test('화면: 권하는 글을 누르면 글 · 설정을 함께 적고 한 줄로 알린다, 편집 창은 같은 withSuggestion을 쓴다', () => {
+test('화면: 만다라트 탭의 권하는 글은 예상한 설정째로 적는다(글에서 다시 짐작하지 않는다), 편집 창은 같은 withSuggestion을 쓴다', () => {
+  // 만다라트 탭의 안내(components/plan/ChartCoach)가 권하는 글은 예상한 실천(lib/plan) — 유형 · 일정이 이미 정해져 있어
+  // usePlanFill이 글과 함께 적고 한 줄로 알린다(되돌리기). pickedConfig(글에서 짐작)는 거치지 않는다
   const g = src('src/screens/GridScreen.tsx');
-  const onPick = g.slice(g.indexOf('const onPick = useCallback'), g.indexOf('const onWrite = useCallback'));
-  assert.match(onPick, /const picked = pickedConfig\(getDoc\(\), ti, ai, text, new Date\(\)\);/);
-  assert.match(onPick, /setActionText\(ti, ai, text\);\s*if \(picked\.cfg\) setActionConfig\(ti, ai, picked\.cfg\);\s*if \(picked\.line\) showToast\(picked\.line\);/);
-  assert.match(g, /import \{ pickedConfig \} from '\.\.\/lib\/kindSuggest';/);
+  const coach = src('src/components/plan/ChartCoach.tsx');
+  assert.match(coach, /const onPick = \(s: PlanSuggestion\) => \{ tap\(\); fill\(\[\{ \.\.\.s, ti, ai \}\]\); \};/);
+  assert.match(coach, /const fill = usePlanFill\(\);/);
+  for (const f of [g, coach]) assert.doesNotMatch(f, /pickedConfig|kindSuggest/);
+  const fill = src('src/store/usePlanFill.ts');
+  assert.match(fill, /fillCells\(open\)/);
+  assert.match(fill, /m\.chart\.planFilled\(\{ n: open\.length \}\)/);
   const ed = src('src/overlays/CellEditor.tsx');
   assert.match(ed, /import \{ suggestKind, withSuggestion, type KindSuggestion \} from '\.\.\/lib\/kindSuggest';/);
   assert.doesNotMatch(ed, /function withSuggestion\(/);

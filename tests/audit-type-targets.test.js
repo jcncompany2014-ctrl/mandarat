@@ -317,20 +317,29 @@ test('이번 주 습관(그려 보기): 줄마다 이름 한 줄 + 요일 칸 �
 // ── 3. 처음 표의 권하는 글 ──────────────────────────────────────────────────────
 
 test('처음 표: 권하는 글은 한 줄에 하나씩(kit Row, 칸 편집 창의 줄과 같은 부품) — 옆으로 나눈 낱칸 · 줄여 그리기는 없다', () => {
+  // 처음 표의 안내는 만다라트 탭에서 components/plan/ChartCoach로 옮겨 갔다(권하는 글은 예상한 실천 — tests/chartCoach.test.js)
   const g = src('src/screens/GridScreen.tsx');
-  const first = slice(g, 'const FirstRun = memo(', '// ── 가운데 블록 크게');
-  assert.match(first, /<Row\s+key=\{t\}\s+M=\{M\}\s+bare\s+title=\{t\}\s+divider=\{i > 0\}/);
-  assert.match(first, /onPress=\{\(\) => onPick\(t\)\}/);
-  assert.match(first, /accessibilityLabel=\{m\.chart\.suggestSay\(\{ text: t, n: ai \+ 1 \}\)\}/);
+  const first = src('src/components/plan/ChartCoach.tsx');
+  assert.match(first, /<Row\s+key=\{s\.id\}\s+M=\{M\}\s+bare\s+title=\{s\.text\}\s+divider=\{i > 0\}/);
+  assert.match(first, /onPress=\{\(\) => onPick\(s\)\}/);
+  assert.match(first, /accessibilityLabel=\{m\.chart\.suggestSay\(\{ text: s\.text, n: ai \+ 1 \}\)\}/);
   assert.doesNotMatch(g, /SuggestTile|adjustsFontSizeToFit|pickGap|pickH/);
+  assert.doesNotMatch(first, /SuggestTile|adjustsFontSizeToFit|pickGap|pickH/);
   assert.doesNotMatch(first, /flexDirection: 'row', gap: INVITE/);
-  // 칸 편집 창의 '이런 실천은 어때요'도 같은 줄
-  assert.match(src('src/overlays/CellEditor.tsx'), /<Row key=\{s\} M=\{M\} bare title=\{s\} divider=\{i > 0\}/);
+  // 칸 편집 창의 '이런 실천은 어때요'(권하는 실천은 그 아래 한 줄까지)도 같은 줄
+  assert.match(src('src/overlays/CellEditor.tsx'), /<Row key=\{s\.key\} M=\{M\} bare title=\{s\.text\} meta=\{s\.meta\} divider=\{i > 0\}/);
 });
 
 test('처음 표: 이름을 바꿔 맞는 예시가 없는 영역에는 범용 예시를 권하지 않는다 — 기본 영역은 세 언어 모두 그대로 권한다', () => {
-  const g = src('src/screens/GridScreen.tsx');
-  assert.match(g, /if \(!exampleGroup\(area\)\) return \[\];\s*const have = new Set\(taken\.split\('\\n'\)\.filter\(Boolean\)\);\s*return suggestActions\(area\)/);
+  // 만다라트 탭의 안내는 그 영역의 예상(lib/plan)만 권한다 — 맞는 무리가 없는 이름에는 줄이 없고, 범용 예시(suggestActions)를 쓰지 않는다
+  const { coachOffer } = require('../src/lib/chartCoach');
+  const { blankDoc } = require('../src/data/defaults');
+  const renamed = (title) => { const d = blankDoc(); return { ...d, themes: d.themes.map((t, i) => (i === 0 ? { ...t, title } : t)) }; };
+  for (const t of ['내 이야기', '영역 3', 'Restaurants to try']) assert.deepEqual(coachOffer(renamed(t), 0, 'ko').picks, [], t);
+  assert.equal(coachOffer(renamed('달리기'), 0, 'ko').picks.length, 3);
+  for (const f of ['src/screens/GridScreen.tsx', 'src/components/plan/ChartCoach.tsx', 'src/lib/chartCoach.ts']) {
+    assert.doesNotMatch(src(f), /suggestActions|exampleGroup/, f);
+  }
   for (const l of LANGS) {
     for (const t of seedTitles(l)) {
       assert.ok(exampleGroup(t), `${l} '${t}'`);

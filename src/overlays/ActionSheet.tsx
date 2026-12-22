@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { Text, a11yLangProp } from '../components/AppText';
 import { Button, QuietAction, Sheet, SheetHeader, useSheetDismiss } from '../components/common';
 import { CheckBox, DayBoxes, Field, LinkRow, Row, Section } from '../components/kit';
@@ -13,7 +14,12 @@ import type { M } from '../theme/usePalette';
 import { useUIActions, useUIState } from '../navigation/ui';
 import { useMandarat, dateKey } from '../store/MandaratContext';
 import { autoToday, doneOn, kindOf, perWeekOf, routineWeek, routineWeekCount, scheduleAt, weekDates, ymd } from '../lib/routine';
-import { RATING_TEXT, configOf, countInfo, countWeekAdded, dueInfo, fmtNum, kindLine, ratingHistory, ratingOf } from '../lib/kinds';
+import { RATING_TEXT, configOf, countInfo, countWeekAdded, dateText, dueInfo, fmtNum, kindLine, ratingHistory, ratingOf } from '../lib/kinds';
+import { targetGoalText, targetSpeech, targetsInfo, type TargetInfo } from '../lib/targets';
+import { trendShape } from '../lib/targetTrend';
+import { retargetFor } from '../lib/kindSuggest';
+import { parseReading } from '../lib/amount';
+import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { weekDayActionLabel, weekDayLabel, weekStripSummary, weekdayIndex } from '../lib/marks';
 import { whyAuto } from '../lib/pick';
 import { fmtDateLong, fmtRange, noOrphan } from '../lib/text';
@@ -24,7 +30,7 @@ import {
   sheetSubtitle, sheetWeek, weekDayKey, weekNote, yesterdayButton, type Postpone,
 } from '../lib/actionSheet';
 import { useMsg } from '../i18n/react';
-import { check as checkHaptic, uncheck as uncheckHaptic, success } from '../lib/haptics';
+import { check as checkHaptic, uncheck as uncheckHaptic, success, tap, warn } from '../lib/haptics';
 import { TID } from '../lib/testIds';
 import type { Action, Theme } from '../types';
 
@@ -33,6 +39,7 @@ import type { Action, Theme } from '../types';
  * 머리(위치 표 + '건강 / 실천 1/8' + 닫기) · 칸의 글(제목 26/36) + 정한 것 한 줄 · 오늘 했어요 체크 줄 ·
  * 이번 주(범위, '0/3회 남은 날 5일', 요일 일곱 칸) · 이 칸 달성하기 · 25분 집중하기 › · 칸 편집하기 › · 메모.
  * 쌓기는 체크 줄 자리에 빼기 · 더하기, 이번 주 자리에 쌓은 양과 막대. 마음가짐은 점수 낱칸(Segment tiles)과 지난 8주.
+ * 목표치는 목표마다 한 묶음(이름 · 목표, 지금 값과 남은 만큼, 지난 값 그림, 적는 칸) — 한 칸에 둘을 적으면 둘 다 따로 적는다.
  * 한 번은 다 했어요 줄과 마감. 체크는 모두 앞쪽 24 상자 칸에, 오른쪽에는 꺾쇠만.
  */
 
@@ -50,6 +57,8 @@ const MEMO_IDLE = 600;
 /** 메모 글자 수 상한 */
 const MEMO_MAX = 300;
 const MIND_WEEKS = 8;
+/** 목표치의 지난 값 그림 — 높이 56(점이 잘리지 않게 안쪽 5), 꺾은선 2, 끝 점 3.5, 목표선은 점선 */
+const TREND = { h: 56, pad: 5, line: 2, dot: 3.5, dash: '3 4', gap: 6 } as const;
 /** 마감 미루기 글자 동작의 차례 — 내일로 · 다음 주로(.s-quiets 사이 14) */
 const POSTPONES: readonly Postpone[] = ['tomorrow', 'nextWeek'];
 const QUIETS_GAP = 14;
@@ -158,6 +167,7 @@ function ActionSheetBody({ ti, ai }: { ti: number; ai: number }) {
 
       {kind === 'habit' && <HabitBlock M={M} th={th} ti={ti} ai={ai} />}
       {kind === 'count' && <CountBlock M={M} a={a} ti={ti} ai={ai} />}
+      {kind === 'target' && <TargetBlock M={M} a={a} ti={ti} ai={ai} />}
       {kind === 'once' && <OnceBlock M={M} a={a} ti={ti} ai={ai} />}
       {kind === 'mind' && <MindBlock M={M} a={a} ti={ti} ai={ai} />}
 
@@ -306,6 +316,32 @@ function HabitBlock({ M, th, ti, ai }: BlockProps & { th: Theme }) {
 
 // ── 쌓기 ─────────────────────────────────────────────────────────────────────
 
+/** 빼기 · 더하기 한 줄 — 쌓기와 목표치의 더하는 목표가 같이 쓴다 */
+function StepButtons({ M, step, unit, empty, onAdd, top, testID }: {
+  M: M; step: number; unit: string; empty: boolean; onAdd: (delta: number) => void; top: number; testID?: string;
+}) {
+  const m = useMsg();
+  return (
+    <View style={{ flexDirection: 'row', gap: STEP.gap, marginTop: top }}>
+      <Pressable
+        onPress={() => onAdd(-step)}
+        disabled={empty}
+        accessibilityRole="button"
+        accessibilityLabel={m.sheet.countMinus({ n: step, unit })}
+        {...a11yLangProp()}
+        accessibilityState={{ disabled: empty }}
+        style={({ pressed }) => ({
+          width: STEP.size, height: STEP.size, borderRadius: STEP.size / 2, backgroundColor: M.tile,
+          alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Icon name="minus" size={STEP.glyph} color={empty ? M.print : M.ink} />
+      </Pressable>
+      <Button M={M} label={m.sheet.countPlus({ n: step, unit })} onPress={() => onAdd(step)} style={{ flex: 1 }} testID={testID} />
+    </View>
+  );
+}
+
 /** 쌓기 — 체크 줄 자리에 빼기 · 더하기, 이번 주 자리에 지금까지(숫자 · 남은 양 · 막대, 이번 주 더한 만큼) */
 function CountBlock({ M, a, ti, ai }: BlockProps & { a: Action }) {
   const { doc, addCount } = useMandarat();
@@ -331,23 +367,7 @@ function CountBlock({ M, a, ti, ai }: BlockProps & { a: Action }) {
   const empty = c.count <= 0;
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: STEP.gap, marginTop: SP.first }}>
-        <Pressable
-          onPress={() => add(-c.step)}
-          disabled={empty}
-          accessibilityRole="button"
-          accessibilityLabel={m.sheet.countMinus({ n: c.step, unit: c.unit })}
-          {...a11yLangProp()}
-          accessibilityState={{ disabled: empty }}
-          style={({ pressed }) => ({
-            width: STEP.size, height: STEP.size, borderRadius: STEP.size / 2, backgroundColor: M.tile,
-            alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1,
-          })}
-        >
-          <Icon name="minus" size={STEP.glyph} color={empty ? M.print : M.ink} />
-        </Pressable>
-        <Button M={M} label={m.sheet.countPlus({ n: c.step, unit: c.unit })} onPress={() => add(c.step)} style={{ flex: 1 }} testID={TID.sheetCheck} />
-      </View>
+      <StepButtons M={M} step={c.step} unit={c.unit} empty={empty} onAdd={add} top={SP.first} testID={TID.sheetCheck} />
       <Group M={M} label={m.sheet.countSoFar} note={m.sheet.countWeek({ n: weekAdded, unit: c.unit })}>
         <View accessible accessibilityLabel={m.sheet.countA11y({ said, pct: c.pct })} {...a11yLangProp()}>
           <Say
@@ -359,6 +379,210 @@ function CountBlock({ M, a, ti, ai }: BlockProps & { a: Action }) {
           <CountBar M={M} pct={c.pct} area={ti} />
         </View>
       </Group>
+    </View>
+  );
+}
+
+// ── 목표치 ────────────────────────────────────────────────────────────────────
+
+/**
+ * 목표치 — 목표마다 한 묶음, 적은 차례대로. 하는 목표(앱 출시)는 체크 줄 하나로, 잇달아 있으면 한 묶음처럼 붙여 놓는다.
+ * 모두 닿으면 칸이 달성되고, 다시 멀어지면 풀린다(targets.ts).
+ */
+function TargetBlock({ M, a, ti, ai }: BlockProps & { a: Action }) {
+  const { getDoc, readTarget, addTarget, checkTarget } = useMandarat();
+  const { showToast } = useUIActions();
+  const m = useMsg();
+  const today = dateKey(new Date());
+  const info = targetsInfo(a, today);
+
+  /** 바꾼 뒤 — 새로 닿았으면 이정표(촉감 + 알림), 아니면 plain. 지금 값을 한 번 읽어 준다 */
+  const settle = (id: string, plain: string | null, undo?: () => void) => {
+    const next = targetsInfo(getDoc().themes[ti].actions[ai], today);
+    const was = info.items.find((x) => x.t.id === id);
+    const now = next.items.find((x) => x.t.id === id);
+    const action = undo ? { label: m.common.undo, onPress: undo } : undefined;
+    if (now?.met && !was?.met) {
+      success();
+      showToast(next.all ? m.sheet.targetsHit({ n: next.total }) : m.sheet.targetHit({ name: now.t.name }), action);
+    } else if (plain) showToast(plain, action);
+    if (now) announce(targetSpeech(now));
+  };
+
+  return (
+    <View>
+      {info.items.map((x, i) => {
+        const { t } = x;
+        const name = t.name || (info.total > 1 ? m.sheet.targetN({ n: i + 1 }) : '');
+        if (t.mode === 'check') {
+          const joined = i > 0 && info.items[i - 1].t.mode === 'check';
+          return (
+            <View key={t.id} style={{ marginTop: joined ? 0 : i === 0 ? SP.first : SP.group }}>
+              <CheckRow
+                M={M}
+                ti={ti}
+                state={x.met ? 'done' : 'open'}
+                title={name || m.sheet.onceDone}
+                label={name || m.sheet.onceDone}
+                hint={m.sheet.checkHint}
+                divider={joined}
+                testID={i === 0 ? TID.sheetCheck : undefined}
+                onPress={() => {
+                  if (x.met) uncheckHaptic(); else checkHaptic();
+                  checkTarget(ti, ai, t.id);
+                  settle(t.id, null);
+                }}
+              />
+            </View>
+          );
+        }
+        const goal = m.kinds.targetPlan({ goal: targetGoalText(t) });
+        return (
+          <Group key={t.id} M={M} label={name || goal} note={name ? goal : undefined} top={i === 0 ? SP.first : SP.group}>
+            {t.mode === 'sum' ? (
+              <TargetSum
+                M={M}
+                x={x}
+                ti={ti}
+                testID={i === 0 ? TID.sheetCheck : undefined}
+                onAdd={(d) => {
+                  if (d > 0) checkHaptic(); else uncheckHaptic();
+                  addTarget(ti, ai, t.id, d);
+                  settle(t.id, null);
+                }}
+              />
+            ) : (
+              <TargetLevel
+                M={M}
+                x={x}
+                ti={ti}
+                name={name || a.text}
+                testID={i === 0 ? TID.sheetCheck : undefined}
+                onLog={(v) => {
+                  const before = x.today ?? null;
+                  checkHaptic();
+                  readTarget(ti, ai, t.id, v);
+                  settle(t.id, m.sheet.targetLogged({ name: t.name, amount: m.kinds.amount({ n: v, unit: t.unit ?? '' }) }), () => readTarget(ti, ai, t.id, before));
+                }}
+                onClear={() => {
+                  const before = x.today;
+                  uncheckHaptic();
+                  readTarget(ti, ai, t.id, null);
+                  settle(t.id, m.sheet.targetCleared, before === undefined ? undefined : () => readTarget(ti, ai, t.id, before));
+                }}
+              />
+            )}
+          </Group>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 더하는 목표 — 지금까지 / 목표 · 남은 만큼, 막대, 빼기 · 더하기(쌓기와 같은 단추) */
+function TargetSum({ M, x, ti, onAdd, testID }: { M: M; x: TargetInfo; ti: number; onAdd: (delta: number) => void; testID?: string }) {
+  const m = useMsg();
+  const { t } = x;
+  const unit = t.unit ?? '';
+  const step = t.step ?? 1;
+  const cur = x.cur ?? 0;
+  return (
+    <View>
+      <View accessible accessibilityLabel={m.sheet.countA11y({ said: targetSpeech(x), pct: x.pct })} {...a11yLangProp()}>
+        <Say
+          M={M}
+          figure={m.sheet.countFigure({ count: fmtNum(cur), goal: fmtNum(t.goal) })}
+          unit={unit}
+          note={x.met ? m.sheet.countReached : m.sheet.countLeft({ n: x.left, unit })}
+        />
+        <CountBar M={M} pct={x.pct} area={ti} />
+      </View>
+      <StepButtons M={M} step={step} unit={unit} empty={cur <= (t.base ?? 0)} onAdd={onAdd} top={SP.first} testID={testID} />
+    </View>
+  );
+}
+
+/** 재는 목표 — 지금 값 · 남은 만큼, 지난 값 그림(두 번부터), 오늘 잰 값을 적는 칸. 오늘 다시 적으면 오늘 것이 바뀐다 */
+function TargetLevel({ M, x, ti, name, onLog, onClear, testID }: {
+  M: M; x: TargetInfo; ti: number; name: string; onLog: (v: number) => void; onClear: () => void; testID?: string;
+}) {
+  const m = useMsg();
+  const [text, setText] = useState('');
+  const [bad, setBad] = useState(false);
+  const { t, cur, last } = x;
+  const unit = t.unit ?? '';
+  const say = (n: number) => m.kinds.amount({ n, unit });
+
+  const log = () => {
+    const v = parseReading(text);
+    if (v === undefined) {
+      warn();
+      setBad(true);
+      announce(m.sheet.targetNumbers);
+      return;
+    }
+    setText('');
+    setBad(false);
+    onLog(v);
+  };
+
+  const state = x.met ? m.sheet.countReached : m.sheet.countLeft({ n: x.left, unit });
+  // 그림이 없을 때만 언제 잰 값인지 적는다 — 그림에는 마지막 날이 아래에 적혀 있다
+  const when = last && x.today === undefined && x.points.length < 2 ? m.sheet.targetWhen({ date: dateText(last) }) : '';
+  return (
+    <View>
+      {cur !== undefined && (
+        <View accessible accessibilityLabel={[targetSpeech(x), state, when].filter(Boolean).join(m.core.listSep)} {...a11yLangProp()}>
+          <Say M={M} figure={fmtNum(cur)} unit={unit} note={[state, when].filter(Boolean).join(m.core.dot)} />
+        </View>
+      )}
+      <TargetTrend M={M} x={x} ti={ti} speech={x.first !== undefined && cur !== undefined ? m.sheet.targetTrend({ n: x.points.length, first: say(x.first), last: say(cur) }) : ''} />
+      <Field
+        M={M}
+        variant="small"
+        value={text}
+        onChangeText={(v) => { setText(v); setBad(false); }}
+        // 목표가 음수인 값(수익률 · 디옵터)은 숫자 키패드에 빼기가 없다
+        keyboardType={t.goal < 0 || (cur ?? 0) < 0 ? 'numbers-and-punctuation' : 'decimal-pad'}
+        placeholder={unit ? `${m.sheet.targetPlaceholder}${m.core.dot}${unit}` : m.sheet.targetPlaceholder}
+        accessibilityLabel={m.sheet.targetInputA11y({ name, unit })}
+        accessibilityHint={bad ? m.sheet.targetNumbers : undefined}
+        maxLength={12}
+        returnKeyType="done"
+        onSubmitEditing={text.trim() ? log : undefined}
+        inputStyle={NUM}
+        testID={testID}
+        button={{ label: m.sheet.targetLog, onPress: log, disabled: !text.trim(), accessibilityLabel: m.sheet.targetLogA11y({ name }), testID: testID ? TID.sheetLog : undefined }}
+      />
+      {bad && <Text style={[ROLE.noteSheet, { color: M.ink, marginTop: SP.groupHead }]} accessibilityLiveRegion="polite">{m.sheet.targetNumbers}</Text>}
+      {x.today !== undefined && (
+        <QuietAction M={M} label={m.sheet.targetClear} accessibilityLabel={m.sheet.targetClearA11y({ name })} onPress={onClear} style={{ alignSelf: 'flex-start' }} />
+      )}
+    </View>
+  );
+}
+
+/** 지난 값 그림 — 영역 색 꺾은선과 마지막 값의 점, 목표 높이에 점선 하나. 아래에 처음 · 마지막 날. 두 번 재기 전에는 그리지 않는다 */
+function TargetTrend({ M, x, ti, speech }: { M: M; x: TargetInfo; ti: number; speech: string }) {
+  const [w, setW] = useState(0);
+  if (x.points.length < 2) return null;
+  const s = trendShape(x.points, x.t.goal, w, TREND.h, TREND.pad);
+  const end = s?.dots[s.dots.length - 1];
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={speech} {...a11yLangProp()} style={{ marginBottom: SP.first }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
+      <View style={{ height: TREND.h }}>
+        {s && end && (
+          <Svg width={w} height={TREND.h}>
+            <Line x1={0} x2={w} y1={s.goalY} y2={s.goalY} stroke={M.printMid} strokeWidth={1} strokeDasharray={TREND.dash} />
+            <Polyline points={s.dots.map((d) => `${d.x},${d.y}`).join(' ')} fill="none" stroke={M.dye[ti]} strokeWidth={TREND.line} strokeLinejoin="round" strokeLinecap="round" />
+            <Circle cx={end.x} cy={end.y} r={TREND.dot} fill={M.dye[ti]} />
+          </Svg>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: TREND.gap }}>
+        <Text style={[ROLE.label, { color: M.print }]}>{dateText(x.points[0].day)}</Text>
+        <Text style={[ROLE.label, { color: M.ink }]}>{dateText(x.points[x.points.length - 1].day)}</Text>
+      </View>
     </View>
   );
 }
@@ -467,18 +691,21 @@ function MindBlock({ M, a, ti, ai }: BlockProps & { a: Action }) {
 
 /**
  * 아래 줄 묶음(.a-list, 위 24) — 체크 줄 먼저, 여는 줄(꺾쇠) 나중:
- * 마감 정하기 ›(마감 없는 한 번) · 오늘 할 일에 담기(저절로 담기지 않을 때, 고름 칸) · 이 칸 달성하기(습관 · 마음가짐) ·
+ * 목표 2개로 나눠 적기 ›(글과 다르게 쌓기로 읽힌 칸 — 한 번 누르면 목표치로, 되돌릴 수 있다) · 마감 정하기 ›(마감 없는 한 번) · 오늘 할 일에 담기(저절로 담기지 않을 때, 고름 칸) · 이 칸 달성하기(습관 · 마음가짐) ·
  * 25분 집중하기 ›(마음가짐 빼고) · 칸 편집하기 ›. 줄 사이 머리카락 선은 글이 시작하는 x 38부터.
  */
 function SheetRows({ M, a, ti, ai, auto, onEdit }: BlockProps & { a: Action; auto: boolean; onEdit: () => void }) {
-  const { toggleToday, inToday, toggleDone } = useMandarat();
+  const { doc, toggleToday, inToday, toggleDone, setActionConfig } = useMandarat();
   const { showToast, startFocus } = useUIActions();
+  const undoable = useSnapshotUndo();
   const m = useMsg();
   const kind = kindOf(a);
   const key = `${ti}-${ai}`;
   const onToday = inToday(key);
   const daily = kind !== 'mind';
-  const achievable = kind === 'habit' || kind === 'mind';
+  // 목표치는 모두 닿으면 스스로 달성된다 — 그 전에 달성해 둔 칸만 풀 수 있게 보인다
+  const achievable = kind === 'habit' || kind === 'mind' || (kind === 'target' && a.done && !targetsInfo(a).all);
+  const better = retargetFor(a);
 
   const handleToday = () => {
     if (onToday) uncheckHaptic(); else checkHaptic();
@@ -486,7 +713,21 @@ function SheetRows({ M, a, ti, ai, auto, onEdit }: BlockProps & { a: Action; aut
     showToast(onToday ? m.sheet.todayRemoved : m.sheet.todayAdded, { label: m.common.undo, onPress: () => toggleToday(key) });
   };
 
+  const retarget = () => {
+    if (!better) return;
+    tap();
+    const snapshot = doc;
+    setActionConfig(ti, ai, better.cfg);
+    undoable(m.sheet.retargeted({ n: better.targets.length }), snapshot);
+  };
+
   const rows: ((divider: boolean) => React.ReactElement)[] = [];
+  if (better) {
+    const list = better.targets.map((t) => [t.name, targetGoalText(t)].filter(Boolean).join(' ')).join(m.core.dot);
+    rows.push((divider) => (
+      <LinkRow key="retarget" M={M} glyph="chart" title={m.sheet.retarget({ n: better.targets.length })} meta={list} onPress={retarget} testID={TID.sheetRetarget} divider={divider} />
+    ));
+  }
   if (kind === 'once' && !a.due) {
     rows.push((divider) => (
       <LinkRow key="due" M={M} glyph="calendar" title={m.sheet.setDueRow} meta={m.sheet.noDue} accessibilityLabel={m.sheet.noDueA11y} onPress={onEdit} divider={divider} />

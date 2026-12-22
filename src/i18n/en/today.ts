@@ -2,6 +2,7 @@
 import type ko from '../ko/today';
 import type { Like } from '../types';
 import { plural } from './plural';
+import fmt from './fmt';
 
 export default {
   viewsLabel: 'View',
@@ -128,4 +129,10 @@ export default {
   guideFill: ({ n }) => `Fill in ${n} action ${plural(n, 'square', 'squares')}`,
   guideToday: 'Pick for Today',
   guideCheck: 'Do one',
+
+  tryTitle: 'Try today',
+  tryBy: ({ d, y }) => `by ${fmt.monthDay({ d })}${y ? `, ${y}` : ''}`,
+  trySay: ({ text, area, meta }) => `${text}, ${area}, ${meta}, add to Today`,
+  mindMore: ({ n }) => `Show ${n} more`,
+  mindLess: 'Show fewer',
 } satisfies Like<typeof ko>;

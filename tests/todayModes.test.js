@@ -100,3 +100,16 @@ test('보기 글에 쓰지 않는 말이 없다', () => {
   ];
   for (const t of texts) for (const w of BANNED_COPY) assert.ok(!t.includes(w), `${t} ⊃ ${w}`);
 });
+
+test('이번 주 마음가짐: 다섯 개부터 셋만 먼저 — 아직 매기지 않은 것부터, 적으면 모두', () => {
+  const { mindLead, MIND_FOLD } = require('../src/lib/todayModes');
+  const list = (scores) => scores.map((score, i) => ({ key: `0-${i}`, score }));
+  assert.deepEqual(MIND_FOLD, { from: 5, show: 3 });
+  assert.deepEqual(mindLead(list([0, 0, 0, 0])), ['0-0', '0-1', '0-2', '0-3']);
+  assert.deepEqual(mindLead(list([0, 0, 0, 0, 0])), ['0-0', '0-1', '0-2']);
+  assert.deepEqual(mindLead(list([4, 0, 5, 0, 0, 0])), ['0-1', '0-3', '0-4']);
+  assert.deepEqual(mindLead(list([4, 3, 5, 2, 0])), ['0-4', '0-0', '0-1']);
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src/screens/TodayModes.tsx'), 'utf8');
+  assert.match(src, /if \(lead\.sig !== sig\) setLead\(\{ sig, keys: mindLead\(items\) \}\);/);
+  assert.match(src, /testID=\{TID\.mindMore\}/);
+});

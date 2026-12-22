@@ -1,0 +1,103 @@
+// Predicted actions (en): people. Shapes are in src/data/plan/groups/people.ts.
+// Warm but concrete (a call, a meal, a letter). Nothing here assumes a partner, children or living parents
+// outside the Partner and Parenting groups. “People” alone is left to the network group (the career template’s area).
+import type { PeopleId, PlanGroupText } from '../../../data/plan/types';
+
+export const TEXT: Record<PeopleId, PlanGroupText> = {
+  people: {
+    name: 'Relationships',
+    keys: ['relationship', 'family & friends', 'family and friends', 'friends & family', 'friends and family', 'loved ones', 'connection', 'social life', 'social', 'communication'],
+    items: {
+      reach: 'Reach out first 3 times a week',
+      old: 'Reconnect with someone I miss',
+      meals: { text: 'Share 12 meals with loved ones', unit: 'meals' },
+      call: 'Call someone on Saturday',
+      letter: 'Handwrite a thank-you letter',
+      listen: 'Listen before I speak',
+      phone: 'Phone away when we meet',
+      visit: 'Visit someone far away',
+      thanks: 'Thank someone once a week',
+      meetup: 'Try a new group or meetup',
+    },
+  },
+  family: {
+    name: 'Family',
+    keys: ['family', 'parents', 'siblings', 'relatives', 'grandparents', 'mom', 'dad', 'mother', 'father', 'brother', 'sister', 'folks'],
+    items: {
+      kind: 'A kind word to family every day',
+      dates: 'Save my family’s birthdays',
+      days: { text: 'Spend 12 days with my family', unit: 'days' },
+      call: 'Call family on Sunday evening',
+      photo: 'Take a family photo',
+      words: 'The closer we are, the kinder',
+      ask: 'Ask instead of nagging',
+      trip: 'Take a family trip',
+      share: 'Send family a photo once a week',
+      cook: 'Cook a meal for my family',
+    },
+  },
+  friends: {
+    name: 'Friends',
+    keys: ['friend', 'friendship', 'buddy', 'buddies', 'pals', 'mates'],
+    items: {
+      text: 'Text a friend twice a week',
+      plan: 'Make plans with a friend I miss',
+      meet: { text: 'See friends 12 times', unit: 'times' },
+      call: 'Call a friend Thursday evening',
+      daytrip: 'Take a day trip with a friend',
+      now: 'Think of them, text them',
+      newfriends: { text: 'Make 3 new friends', unit: 'friends' },
+      trip: 'Go away overnight with friends',
+      eat: 'Eat with a friend once a week',
+      bdays: 'Save my friends’ birthdays',
+    },
+  },
+  partner: {
+    name: 'Partner',
+    keys: ['partner', 'marriage', 'spouse', 'couple', 'dating', 'romance', 'husband', 'wife', 'boyfriend', 'girlfriend', 'love life', 'date night'],
+    items: {
+      talk: 'Talk for 10 minutes every day',
+      list: 'List things to do together',
+      dates: { text: 'Go on 12 dates', unit: 'dates' },
+      dinner: 'Dinner together on Friday',
+      first: 'Try something new together',
+      thanks: 'Say thanks out loud',
+      night: 'Goodnight, even after a fight',
+      trip: 'Take a trip for two',
+      walk: 'Walk together twice a week',
+      letter: 'Write each other a letter',
+    },
+  },
+  parenting: {
+    name: 'Parenting',
+    keys: ['parenting', 'kid', 'child', 'children', 'baby', 'son', 'daughter', 'toddler', 'parent', 'parenthood', 'motherhood', 'fatherhood'],
+    items: {
+      focus: 'Give my child 15 focused minutes',
+      likes: 'List what my child loves',
+      outings: { text: 'Take my child on 24 outings', unit: 'outings' },
+      choice: 'Let my child pick on Saturday',
+      letter: 'Write my child a letter to keep',
+      praise: 'Praise effort, not results',
+      breath: 'Breathe first when I’m angry',
+      album: 'Make a photo book of the year',
+      walk: 'Walk with my child twice a week',
+      wish: 'Make a wish list with my child',
+    },
+  },
+  community: {
+    name: 'Community',
+    keys: ['community', 'volunteer', 'volunteering', 'club', 'neighbor', 'neighbour', 'neighborhood', 'neighbourhood', 'giving back', 'meetup', 'charity'],
+    items: {
+      hello: 'Say hello first 3 times a week',
+      join: 'Find a group and sign up',
+      hours: { text: 'Volunteer 20 hours this year', unit: 'hours' },
+      meet: 'Go to my group on Thursday',
+      first: 'Do my first volunteer shift',
+      give: 'Give before I get',
+      names: { text: 'Learn 10 new people’s names', unit: 'names' },
+      host: 'Host a gathering of my own',
+      litter: 'Pick up litter once a week',
+      food: 'Share food with a neighbor',
+    },
+  },
+};

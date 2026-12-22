@@ -72,9 +72,9 @@ test('en — units with a space, plural counts, speakable forms', () => {
 });
 
 test('유형 이름 · 설명 · 마감 빠른 선택 · 점수 글 · 연도가 다른 날', () => {
-  assert.deepEqual(K.kindLabels('ko'), { once: '한 번', habit: '습관', count: '쌓기', mind: '마음가짐' });
-  assert.deepEqual(K.kindLabels('ja'), { once: '単発', habit: '習慣', count: '積み上げ', mind: '心がけ' });
-  assert.deepEqual(K.kindLabels('en'), { once: 'Once', habit: 'Habit', count: 'Count', mind: 'Mindset' });
+  assert.deepEqual(K.kindLabels('ko'), { once: '한 번', habit: '습관', count: '쌓기', target: '목표치', mind: '마음가짐' });
+  assert.deepEqual(K.kindLabels('ja'), { once: '単発', habit: '習慣', count: '積み上げ', target: '目標値', mind: '心がけ' });
+  assert.deepEqual(K.kindLabels('en'), { once: 'Once', habit: 'Habit', count: 'Count', target: 'Target', mind: 'Mindset' });
   assert.equal(K.kindHints('ko').habit, '정한 요일마다 ‘오늘’에 담겨요. 주 N회로 정하면 횟수를 채울 때까지 매일 담겨요.');
   assert.equal(K.kindHints('ko').count, '숫자를 쌓아 가는 실천이에요. 목표 수에 닿으면 칸이 달성돼요.');
   assert.deepEqual(K.duePresets(WED, 'ja').map((p) => p.label), ['今週中', '今月中', '3か月後', '年内']);
@@ -96,7 +96,7 @@ test('살아 있는 보기 — KIND_LABEL · KIND_HINT · RATING_TEXT는 지금 
     assert.equal(K.KIND_HINT.mind, msg('ja').kinds.hintMind);
     assert.equal(K.RATING_TEXT[4], 'よく守れました');
     setLang('en');
-    assert.deepEqual(Object.keys(K.KIND_LABEL), ['once', 'habit', 'count', 'mind']);
+    assert.deepEqual(Object.keys(K.KIND_LABEL), ['once', 'habit', 'count', 'target', 'mind']);
     assert.equal(K.RATING_TEXT.length, 6);
     assert.equal(K.kindLine(docWith(), 0, 1, WED).plan, '3x a week', '기본은 지금 언어');
   } finally {

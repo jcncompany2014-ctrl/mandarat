@@ -1,5 +1,6 @@
 // 'chart' namespace — filled by X-E (docs/v2/plan.md Appendix B).
 import type ko from '../ko/chart';
+import { plural } from './plural';
 import type { Like } from '../types';
 
 const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
@@ -10,6 +11,16 @@ export default {
   areaN: ({ n }) => `Area ${n}`,
   done: 'Achieved',
   fillAction: ({ n }) => `Write action ${n}`,
+  areaPlanTitle: 'Suggested actions',
+  // The kind names are written for mid-sentence ('a habit, 3 times a week'), so the line starts them with a capital
+  areaPlanMeta: ({ label, d, y }) => {
+    const kind = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+    return d ? `${kind} · by ${MON[d.getMonth()]} ${d.getDate()}${y ? `, ${y}` : ''}` : kind;
+  },
+  areaPlanMore: 'Show more',
+  areaPlanMoreSay: ({ n }) => `Show ${n} more suggested ${plural(n, 'action', 'actions')}`,
+  areaPlanFill: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} at once`,
+  areaPlanFillRow: 'Fill with suggested actions',
   sep: ', ',
   coreGoal: 'Core goal',
   goalPrompt: 'Set your core goal',
@@ -79,4 +90,24 @@ export default {
   sketchSay: ({ goal, areas }) => `Mandalart chart, center square ${goal}, areas ${areas}`,
   sketchEmpty: 'empty',
   pickedAs: ({ label, today }) => `Saved as ${label}${today ? ' · on Today’s list' : ''}`,
+  planFilled: ({ n }) => `Wrote ${n} ${plural(n, 'square', 'squares')}`,
+
+  fillArea: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} at once`,
+  fillAreaSay: ({ area, n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} in ${area} with suggested actions`,
+  folioCells: ({ n }) => `${n}`,
+  folioDoneSay: ({ n }) => `${n} achieved`,
+  coachBlanks: ({ n }) => `${n} empty`,
+  coachFrom: ({ area }) => `continue with ${area}`,
+  coachOpenHint: 'Expands below',
+  coachCloseHint: 'Collapses',
+  fillAll: 'Fill all empty squares',
+  fillAllHint: 'Shows what would be written first',
+  fillSheetBody: ({ n }) => `Writes suggested actions in ${n} empty ${plural(n, 'square', 'squares')}. You can edit or clear any square afterwards.`,
+  fillSheetCells: ({ n }) => `${n} ${plural(n, 'square', 'squares')}`,
+  fillSheetMore: ({ n }) => `and ${n} more`,
+  fillSheetAreaSay: ({ area, n, text }) => `${area}, ${n} ${plural(n, 'square', 'squares')}, ${text}`,
+  fillOwn: 'Areas to write yourself',
+  fillConfirm: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')}`,
+  nextAreaGo: 'Next area',
+  nextAreaToastSay: ({ message }) => `${message}. You can go on to the next area`,
 } satisfies Like<typeof ko>;

@@ -18,6 +18,8 @@ import type { MandaratDoc } from '../types';
 import { tap } from '../lib/haptics';
 import { kindOf, ymd } from '../lib/routine';
 import { cleanNum, countInfo, countPace, countText, countWeekAdded, dateText, kindLine, ratingHistory, ratingOf } from '../lib/kinds';
+import { targetGoalText, targetNowText, targetSpeech, targetsInfo } from '../lib/targets';
+import { CountBar } from '../components/KindBits';
 import { fmtDateLong, fmtDateShort, fmtDateSpeech, noOrphan } from '../lib/text';
 import { chartRange, chartRangeLabel, yearLabel } from '../lib/archive';
 import { headerMeta } from '../lib/home';
@@ -408,7 +410,7 @@ const TenScope = memo(function TenScope({ M, doc, map, width, hasData, day, onCe
 
 // ── 올해 ─────────────────────────────────────────────────────────────────────
 
-/** 올해 — 한 해 돌아보기 · 보관함, 숫자 목표, 마음가짐, 회고(기분 줄 · 한 줄), 돌아본 주 */
+/** 올해 — 한 해 돌아보기 · 보관함, 숫자 목표, 목표치, 마음가짐, 회고(기분 줄 · 한 줄), 돌아본 주 */
 const YearScope = memo(function YearScope({ M, m, doc, day, onYear, onAction, onReview }: {
   M: M;
   m: Messages;
@@ -429,6 +431,8 @@ const YearScope = memo(function YearScope({ M, m, doc, day, onYear, onAction, on
       {/* 숫자 목표 · 마음가짐 */}
       {hasKind(doc, 'count') && <Section M={M} label={m.stats.secCount} note={m.stats.countRight} style={{ marginTop: SECTION_GAP }} />}
       <CountLedger M={M} doc={doc} onOpen={onAction} />
+      {hasKind(doc, 'target') && <Section M={M} label={m.stats.secTarget} note={m.stats.targetRight} style={{ marginTop: SECTION_GAP }} />}
+      <TargetLedger M={M} doc={doc} onOpen={onAction} />
       {hasKind(doc, 'mind') && <Section M={M} label={m.stats.secMind} note={m.stats.last8w} style={{ marginTop: SECTION_GAP }} />}
       <MindLedger M={M} doc={doc} onOpen={onAction} />
 
@@ -486,7 +490,7 @@ function YearSection({ M, m, doc, now, onOpen }: {
   );
 }
 
-function hasKind(doc: MandaratDoc, kind: 'count' | 'mind'): boolean {
+function hasKind(doc: MandaratDoc, kind: 'count' | 'target' | 'mind'): boolean {
   return doc.themes.some((th) => th.actions.some((a) => a.text.trim() && kindOf(a) === kind));
 }
 
@@ -618,6 +622,52 @@ function CountLedger({ M, doc, onOpen }: { M: M; doc: MandaratDoc; onOpen: (ti: 
             {!!paceText && (
               <Text style={[ROLE.meta, { color: M.ink2, marginTop: 4, paddingLeft: 16 }]} numberOfLines={1}>{paceText}</Text>
             )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * 목표치 — 목표마다 한 줄(한 칸의 여러 목표는 이어서). 아직 닿지 않은 것 먼저가 아니라 칸의 차례 그대로 — 같은 칸의 목표가 흩어지지 않게.
+ * 이름(목표가 하나면 칸의 글) · 지금 값, 진행 줄(처음 잰 값에서 목표까지 온 만큼) · 목표. 누르면 그 칸.
+ */
+function TargetLedger({ M, doc, onOpen }: { M: M; doc: MandaratDoc; onOpen: (ti: number, ai: number) => void }) {
+  const m = useMsg();
+  const l = useLang();
+  const rows = doc.themes.flatMap((th, ti) => th.actions.flatMap((a, ai) => (
+    a.text.trim() && kindOf(a) === 'target' ? targetsInfo(a).items.map((x, i, all) => ({ x, ti, ai, th, first: i === 0, name: all.length > 1 && x.t.name ? x.t.name : a.text.trim() })) : []
+  )));
+  if (rows.length === 0) return null;
+  return (
+    <View>
+      {rows.map(({ x, ti, ai, th, first, name }, i) => {
+        const area = th.title.trim() || m.chart.areaN({ n: ti + 1 });
+        const goal = targetGoalText(x.t, l);
+        return (
+          <Pressable
+            key={`${ti}-${ai}-${x.t.id}`}
+            onPress={() => onOpen(ti, ai)}
+            accessibilityRole="button"
+            accessibilityLabel={[area, x.t.name ? '' : name, targetSpeech(x, l), x.met ? m.stats.goalReached : `${x.pct}%`].filter(Boolean).join(m.core.listSep)}
+            {...a11yLangProp()}
+            style={({ pressed }) => [{ paddingVertical: 12 }, pressed ? pressedRow(M) : null]}
+          >
+            {i > 0 && first && <RowDivider M={M} inset={0} />}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <DyeMark M={M} area={ti} style={{ marginRight: 0 }} />
+              <Text style={[ROLE.rowTitle, { flex: 1, color: M.ink }]} numberOfLines={1}>{name}</Text>
+              <Text style={[ROLE.rowRight, { minWidth: 96, textAlign: 'right', color: x.last || x.t.base ? M.ink : M.print }]} numberOfLines={1}>
+                {targetNowText(x, l) || m.kinds.targetNotYet}
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, paddingLeft: 16 }}>
+              <View style={{ flex: 1 }}><CountBar M={M} pct={x.pct} area={ti} /></View>
+              <Text style={[ROLE.meta, { minWidth: 96, textAlign: 'right', color: M.ink2 }]} numberOfLines={1}>
+                {x.met ? m.stats.goalReached : goal}
+              </Text>
+            </View>
           </Pressable>
         );
       })}

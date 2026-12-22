@@ -294,8 +294,8 @@ test('en: 단위는 사용자가 적은 말이라 세지 않는다 — n = 1 · 
   assert.equal(en.ritual.addedValue({ n: 3, unit: '' }), '+3');
   assert.equal(en.ritual.addedSay({ n: 3, unit: '' }), '3 added');
   // 어떤 말에도 '1 books'가 없다 — 빼는 것: 수와 단위를 그대로 잇는 fmt.count(영어 글은 이제 쓰지 않는다),
-  // 합계 뒤의 단위('1/1 books' · '1 of 1 books'), 사용자가 적은 글에서 수와 단위를 함께 읽은 제안 이름(suggestCount)
-  const RAW = /^(fmt\.count|kinds\.(countText|countSpeech|suggestCount))\(/;
+  // 합계 뒤의 단위('1/1 books' · '1 of 1 books'), 사용자가 적은 글에서 수와 단위를 함께 읽은 제안 이름(suggestCount), 이미 지은 수의 글을 받는 목표(targetGoal)
+  const RAW = /^(fmt\.count|kinds\.(countText|countSpeech|suggestCount|targetGoal))\(/;
   for (const [key, text] of everyLine('en')) {
     if (!RAW.test(key)) assert.doesNotMatch(text, /\b1 books\b/, key);
   }

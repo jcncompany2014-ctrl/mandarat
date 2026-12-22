@@ -61,11 +61,12 @@ test('세 가지 새 표가 startNewChart에 그대로 간다', () => {
   const s = src('src/overlays/YearClose.tsx');
   assert.match(s, /export const MODES: readonly NewChartMode\[\] = \['continue', 'areas', 'blank'\];/);
   assert.match(s, /\{MODES\.map\(\(x, i\) =>/);
-  assert.match(s, /onMode=\{\(x\) => \{ tap\(\); setMode\(x\); \}\}/);
+  assert.match(s, /onMode=\{\(x\) => \{ tap\(\); setMode\(x\); plan\.settle\(blankGoal\(x\)\); \}\}/);
   // 시작: 스냅숏 → startNewChart(mode, { goal, note }) → 실패면 열어 둔 채 괘선 알림, 성공이면 닫고 되돌리기
+  // (빈 표이고 새 목표에 맞는 묶음이 있으면 그 여덟 영역 themes도 함께 — tests/planOnboarding)
   const start = s.slice(s.indexOf('const start = () => {'), s.indexOf('const onNext'));
-  assert.ok(start.indexOf('const snapshot = getDoc();') < start.indexOf('startNewChart(mode, { goal, note })'));
-  assert.match(start, /if \(!startNewChart\(mode, \{ goal, note \}\)\) \{[\s\S]*setBlocked\(true\);[\s\S]*return;\s*\}/);
+  assert.ok(start.indexOf('const snapshot = getDoc();') < start.indexOf('startNewChart(mode, { goal, note'));
+  assert.match(start, /if \(!startNewChart\(mode, \{ goal, note, \.\.\.\(pack \? \{ themes: planThemes\(pack\) \} : \{\}\) \}\)\) \{[\s\S]*setBlocked\(true\);[\s\S]*return;\s*\}/);
   assert.ok(start.indexOf('closeYearClose();') < start.indexOf('offerUndo(m.year.started, snapshot);'));
   assert.match(s, /\{blocked && \([\s\S]*<RuledNotice M=\{M\} title=\{m\.year\.sameDay\} \/>/);
 

@@ -14,6 +14,7 @@ import type { TodayExtra } from '../types';
  * 오늘 줄의 체크 — 홈과 오늘(목록·보드)이 함께 쓴다. 화면은 이 함수들만 부르고, 촉감·토스트·읽어 주기는 여기서 맡는다.
  *
  * - toggle(it): 실천 줄의 체크. 습관은 오늘 기록, 쌓기는 한 번(step) 더하기 / 이미 더했으면 오늘 더한 것 빼기, 한 번은 칸 달성.
+ *   목표치는 체크로 적을 것이 없다 — 값을 적는 실천 시트를 연다(기록은 시트에서 남는다).
  *   촉감은 check() / uncheck() 하나뿐(하루 마감의 success()는 Root가 울린다).
  *   쌓기를 풀면 '오늘 더한 3권을 뺐어요' + 되돌리기, 이번 체크로 목표에 닿으면 '12권 목표에 닿았어요'.
  *   했는지는 줄(it.done)이 아니라 누르는 순간의 문서와 오늘 날짜로 다시 본다 — 자정을 넘긴 직후 어제 그린 줄을 눌러도
@@ -36,7 +37,7 @@ export interface TodayCheck {
 
 export function useTodayCheck(): TodayCheck {
   const { getDoc, checkToday, addCount, toggleExtra: flipExtra, removeExtra: dropExtra, restoreExtra } = useActions();
-  const { showToast } = useUIActions();
+  const { showToast, openAction } = useUIActions();
 
   return useMemo<TodayCheck>(() => {
     const textOf = (it: TodayItem) => getDoc().themes[it.ti]?.actions[it.ai]?.text ?? '';
@@ -50,6 +51,11 @@ export function useTodayCheck(): TodayCheck {
       const doc = getDoc();
       const a = doc.themes[it.ti]?.actions[it.ai];
       if (!a) return;
+      if (kindOf(a) === 'target') {
+        tap();
+        openAction(it.ti, it.ai);
+        return;
+      }
       const tk = dateKey();
       const done = doneToday(doc, a, it.key, tk);
       if (done) uncheckHaptic();
@@ -112,5 +118,5 @@ export function useTodayCheck(): TodayCheck {
 
     return { toggle, toggleExtra, removeExtra, addStep, checkLabel };
     // 저장소·화면의 함수들은 고정돼 있다 — 처음 한 번만 만든다
-  }, [getDoc, checkToday, addCount, flipExtra, dropExtra, restoreExtra, showToast]);
+  }, [getDoc, checkToday, addCount, flipExtra, dropExtra, restoreExtra, showToast, openAction]);
 }

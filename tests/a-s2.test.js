@@ -107,12 +107,15 @@ test('만다라트 탭: 지도는 색 지도 L2(TID.gridTable 안), 블록 단�
   assert.match(f, /accessibilityHint=\{m\.chart\.mapBlockHint\}/);
   const g = src('src/screens/GridScreen.tsx');
   assert.match(g, /testID: TID\.gridShare/);
-  // 쓴 칸이 8칸 전이면 처음 화면 — 머리 동작은 목표 고치기, 권하는 글은 그 칸에 바로, 직접 쓰기는 차례로 쓰기
-  assert.match(g, /const start = written < GUIDE_FILL_TARGET;/);
+  // 쓴 칸이 8칸 전이면 처음 화면 — 머리 동작은 목표 고치기, 권하는 글은 그 칸에 바로, 직접 쓰기는 차례로 쓰기.
+  // 처음 화면의 안내는 components/plan/ChartCoach(예상한 실천 — tests/chartCoach.test.js), 8칸의 기준은 lib/chartCoach
+  assert.match(g, /const start = coach\.view\.mode === 'first';/);
+  assert.match(src('src/lib/chartCoach.ts'), /mode: counts\.written < GUIDE_FILL_TARGET \? 'first' : 'fold'/);
   assert.match(g, /\{ glyph: 'pencil', onPress: editGoal, label: m\.chart\.editGoal \}/);
-  assert.match(g, /setActionText\(ti, ai, text\)/);
-  assert.match(g, /openEditor\(\{ kind: 'action', ti, ai, seq: true \}\)/);
-  assert.match(g, /suggestActions\(area\)/);
+  const coach = src('src/components/plan/ChartCoach.tsx');
+  assert.match(coach, /fill\(\[\{ \.\.\.s, ti, ai \}\]\)/);
+  assert.match(coach, /openEditor\(\{ kind: 'action', ti, ai, seq: true \}\)/);
+  assert.match(coach, /coachOffer\(doc, ti\)/);
   // 크게 본 블록은 기억에 남는다 · 옆으로 밀기 · 안드로이드 뒤로 가기 · 두 손가락 Z로 지도에
   assert.match(g, /gridMemory\.focus = f;/);
   assert.match(g, /swipeStep\(g\.dx, g\.vx\)/);

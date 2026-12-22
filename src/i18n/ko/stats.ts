@@ -51,6 +51,9 @@ export default {
   habitMissed: ({ n }: { n: number }) => `${n}번 놓침`,
   habitLeft: ({ n }: { n: number }) => `${n}번 남음`,
   mindRatedOf: ({ total, done }: { total: number; done: number }) => `${total}개 중 ${done}개 매겼어요`,
+  /** 이번 주에 잰 값 — n번 적고 그중 목표에 닿아 있는 것 */
+  targetLogged: ({ n }: { n: number }) => `${n}번 적음`,
+  targetMet: ({ total, done }: { total: number; done: number }) => `목표 ${total}개 중 ${done}개에 닿았어요`,
   mindNotYet: '이번 주는 아직 매기지 않았어요',
   soFar: '지금까지',
 
@@ -83,6 +86,9 @@ export default {
   // ── 쌓기 · 마음가짐 ──
   secCount: '쌓기',
   countRight: '지금까지 / 목표',
+  /** 목표치 묶음 — 재서 적는 값 · 한 칸의 여러 목표 */
+  secTarget: '목표치',
+  targetRight: '지금 / 목표',
   secMind: '마음가짐',
   last8w: '최근 8주',
   /** 이 속도면 언제 닿는지 — date는 적은 날짜 */

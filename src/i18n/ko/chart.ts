@@ -14,6 +14,22 @@ export default {
   done: '달성',
   /** 빈 실천 칸 — '실천 3 채우기' */
   fillAction: ({ n }: { n: number }) => `실천 ${n} 채우기`,
+  // ── 영역 화면의 권하는 실천 — 이 영역의 빈칸에 적을 만한 실천(src/lib/planArea.ts · src/components/plan/PlanArea.tsx) ──
+  /** 구역 이름 */
+  areaPlanTitle: '권하는 실천',
+  /**
+   * 권하는 실천 한 줄의 정보 — 그 칸이 무엇이 되는지: '주 3회 습관' · '300km 쌓기' · '마음가짐' · '한 번 · 10월 21일까지'.
+   * label은 kinds.suggest*의 이름(한 번은 kinds.labelOnce), d는 한 번의 마감(없으면 null), y는 마감이 올해가 아닐 때 그 해(올해면 0)
+   */
+  areaPlanMeta: ({ label, d, y }: { label: string; d: Date | null; y: number }) =>
+    (d ? `${label} · ${y ? `${y}년 ` : ''}${d.getMonth() + 1}월 ${d.getDate()}일까지` : label),
+  areaPlanMore: '더 보기',
+  /** '더 보기'를 읽는 말 — '권하는 실천 7개 더 보기' */
+  areaPlanMoreSay: ({ n }: { n: number }) => `권하는 실천 ${n}개 더 보기`,
+  /** 빈칸마다 하나씩 한 번에 — '빈칸 7개 한 번에 채우기' */
+  areaPlanFill: ({ n }: { n: number }) => `빈칸 ${n}개 한 번에 채우기`,
+  /** ··· 시트의 줄 — 정보 줄에는 채울 칸 수(home.areaBlank '빈칸 7개') */
+  areaPlanFillRow: '권하는 실천으로 채우기',
   /** 화면 읽기의 말 사이 */
   sep: ', ',
   coreGoal: '핵심 목표',
@@ -110,4 +126,38 @@ export default {
    * label은 kinds.suggest*의 이름('매일 습관' · '12권 쌓기' · '마음가짐'), today는 그 칸이 지금 오늘 할 일에 담겼는지
    */
   pickedAs: ({ label, today }: { label: string; today: boolean }) => `${josa(label, '으로/로')} 담았어요${today ? ' · ‘오늘’에 보여요' : ''}`,
+  /** 예상한 실천으로 빈칸을 채운 뒤의 알림(되돌리기와 함께) — '채웠어요'는 달성과 헷갈려 쓰지 않는다 */
+  planFilled: ({ n }: { n: number }) => `빈칸 ${n}개에 실천을 적었어요`,
+
+  // ── 64칸까지 이어 쓰기 — 만다라트 탭의 쓰기 안내(src/components/plan/ChartCoach · ChartFillSheet) ──
+  /** 권하는 줄 아래 — 이 영역의 남은 빈칸을 한 번에: '빈칸 7개 한 번에 채우기' */
+  fillArea: ({ n }: { n: number }) => `빈칸 ${n}개 한 번에 채우기`,
+  fillAreaSay: ({ area, n }: { area: string; n: number }) => `${area}의 빈칸 ${n}개를 권하는 실천으로 한 번에 채우기`,
+  /** 지도 위 줄, 달성한 칸이 생긴 뒤 — '쓴 칸 40/64 · 달성 6칸'의 '6칸' */
+  folioCells: ({ n }: { n: number }) => `${n}칸`,
+  /** 그 줄을 읽는 말의 뒤쪽 — '64칸 중 40칸 썼어요, 6칸 달성' */
+  folioDoneSay: ({ n }: { n: number }) => `${n}칸 달성`,
+  /** 지도 아래 접힌 한 줄 — '빈칸 56개' · '커리어부터 이어 쓰기' */
+  coachBlanks: ({ n }: { n: number }) => `빈칸 ${n}개`,
+  coachFrom: ({ area }: { area: string }) => `${area}부터 이어 쓰기`,
+  /** 그 줄의 화면 읽기 도움말 — 접혀 있을 때 · 펼쳐 있을 때 */
+  coachOpenHint: '아래에 펼쳐요',
+  coachCloseHint: '접어요',
+  /** 표의 남은 빈칸을 모두 — 누르면 무엇을 적을지 먼저 보여 준다(미리 보기 시트의 제목이기도 하다) */
+  fillAll: '남은 빈칸 모두 채우기',
+  fillAllHint: '적을 실천을 먼저 보여 줘요',
+  /** 미리 보기 시트 — 제목 아래 한 줄 */
+  fillSheetBody: ({ n }: { n: number }) => `권하는 실천을 빈칸 ${n}개에 적어요. 적은 뒤에 칸마다 고치거나 비울 수 있어요.`,
+  /** 영역 줄 오른쪽 — '7칸' */
+  fillSheetCells: ({ n }: { n: number }) => `${n}칸`,
+  /** 먼저 적을 두 줄 밖에 더 있을 때 — '외 5개' */
+  fillSheetMore: ({ n }: { n: number }) => `외 ${n}개`,
+  /** 영역 줄을 읽는 말 — '커리어, 7칸, 이력서 갱신, 사이드 프로젝트, 외 5개' */
+  fillSheetAreaSay: ({ area, n, text }: { area: string; n: number; text: string }) => `${area}, ${n}칸, ${text}`,
+  /** 권할 것이 없는 영역(이름을 바꾼 영역) */
+  fillOwn: '직접 쓸 영역',
+  fillConfirm: ({ n }: { n: number }) => `빈칸 ${n}개 채우기`,
+  /** 영역의 여덟째 칸까지 쓴 뒤의 알림에 붙는 동작 · 그 알림을 화면 읽기가 읽는 말 */
+  nextAreaGo: '다음 영역 쓰기',
+  nextAreaToastSay: ({ message }: { message: string }) => `${message}. 다음 영역을 이어 쓸 수 있어요`,
 } satisfies Namespace;

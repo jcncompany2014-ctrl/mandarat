@@ -43,11 +43,16 @@ export const TID = {
   editorClose: 'editor-close',
   editorKind: (k: string) => `editor-kind-${k}`,
   editorRemind: 'editor-remind',
+  /** 목표치 — 목표 한 줄(차례 0~3) */
+  editorTarget: (i: number) => `editor-target-${i}`,
 
   // 실천 시트
   sheetCheck: 'sheet-check',
   sheetFocus: 'sheet-focus',
   sheetEdit: 'sheet-edit',
+  /** 목표치 — 첫 목표의 '적기' · 잘못 읽힌 칸을 목표치로 바꾸는 줄 */
+  sheetLog: 'sheet-log',
+  sheetRetarget: 'sheet-retarget',
 
   // 종이 시트 공통 — 손잡이 · SheetHead와 실천·오늘 고르기·빠른 추가·공유 시트의 닫기(×)
   sheetHandle: 'sheet-handle',
@@ -131,4 +136,24 @@ export const TID = {
   // 아이패드
   spreadLeft: 'spread-left',
   spreadRight: 'spread-right',
+
+  // 예상 실천(빈칸 채우기) — src/lib/plan.ts
+  planRow: (i: number) => `plan-row-${i}`,
+  planFillArea: 'plan-fill-area',
+  planFillAll: 'plan-fill-all',
+  planFillConfirm: 'plan-fill-confirm',
+  planMore: 'plan-more',
+  onbPredicted: 'onb-predicted',
+  onbPredictedOff: 'onb-predicted-off',
+  todayTry: (i: number) => `today-try-${i}`,
+  todayTryAdd: (i: number) => `today-try-add-${i}`,
+
+  // 오늘 화면의 이번 주 마음가짐 — 나머지 펴기 · 접기
+  mindMore: 'mind-more',
+
+  // 홈의 '실천 칸 채우기 · n/64' 한 줄
+  homeFill: 'home-fill',
+
+  // 만다라트 탭의 쓰기 안내 — 접힌 한 줄(누르면 펼친다)
+  planCoach: 'plan-coach',
 } as const;

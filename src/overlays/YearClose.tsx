@@ -9,6 +9,7 @@ import { Button, RuledNotice } from '../components/common';
 import { ChoiceRow, Field, Figure, PageHead, Row, Section } from '../components/kit';
 import { ColourMap } from '../components/chart';
 import { YearLedger, YearLedgerHead } from '../components/YearLedger';
+import { PlanAreasLink, usePlanAreas } from '../components/plan/PlanOnboarding';
 import { DUR, EASE } from '../theme/motion';
 import { PRETENDARD } from '../theme/fonts';
 import { GEO } from '../theme/tokens';
@@ -19,6 +20,8 @@ import { useActions, useDoc } from '../store/MandaratContext';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { chartRange, chartRangeLabel, yearLabel, type NewChartMode } from '../lib/archive';
 import { yearCalendar, yearDigest } from '../lib/yearReview';
+import { planThemes } from '../lib/plan';
+import type { GoalAreas } from '../lib/planOnboarding';
 import { ARCHIVE_NOTE_MAX } from '../data/defaults';
 import { TID } from '../lib/testIds';
 import { tap, warn } from '../lib/haptics';
@@ -36,6 +39,8 @@ const SHELF_CELL = 16;
 
 /** 새 표 고르기 — 위에서부터 '실천은 그대로' · '영역만' · '빈 표' (archive.startNewChart의 mode) */
 export const MODES: readonly NewChartMode[] = ['continue', 'areas', 'blank'];
+/** 빈 표의 기본 영역은 이 쪽에서 보이지 않는다 — 목표에 맞는 영역만 적는다(usePlanAreas의 기본 이름 자리) */
+const NO_AREAS: readonly string[] = [];
 
 function modeText(m: Messages, mode: NewChartMode): { title: string; sub: string } {
   if (mode === 'continue') return { title: m.year.modeContinue, sub: m.year.modeContinueSub };
@@ -51,7 +56,7 @@ function pageTitle(m: Messages, page: Page): string {
  * 한 해 마무리 — 지금 표를 보관함에 담고 새 표를 시작하는 세 쪽(설정 › 한 해 · 홈의 12월 안내에서 연다).
  * 탭 막대 없이 화면 전체를 덮는 종이 한 장, 한 주 돌아보기와 같은 머리(PageHead).
  * 1 한 해 돌아보기: 다 채운 표 한 장(year.png) — 색 지도 · 네 숫자 · 달마다 장부 · 한 줄 메모
- * 2 새 표: 무엇을 남길지(고르기 줄 셋)와 새 핵심 목표
+ * 2 새 표: 무엇을 남길지(고르기 줄 셋)와 새 핵심 목표 — 빈 표를 고르면 그 목표에 맞는 여덟 영역을 권한다(처음 화면과 같은 규칙)
  * 3 마무리: 보관함에 들어갈 표(작은 지도)와 '지금 표는 보관함에 그대로 남아요' → 새 표 시작하기
  * 축하는 없다. 시작하면 닫고 '되돌리기' 토스트 하나(useSnapshotUndo).
  */
@@ -79,6 +84,9 @@ function ClosePages() {
   const [note, setNote] = useState('');
   // 오늘 시작한 표 — startNewChart가 false를 돌려주면 닫지 않고 알림 한 장을 보인다
   const [blocked, setBlocked] = useState(false);
+  // 빈 표로 시작할 때만 — 새 표의 목표(비워 두면 지금 목표)에 맞는 여덟 영역. '기본 영역으로' 돌려놓을 수 있다
+  const blankGoal = (x: NewChartMode) => (x === 'blank' ? goal.trim() || doc.centerGoal.trim() : '');
+  const plan = usePlanAreas(blankGoal(mode), null, NO_AREAS, mode === 'blank');
 
   // 여는 순간의 기간으로 센다(돌아보는 사이 숫자가 바뀌지 않게)
   const [now] = useState(() => new Date());
@@ -104,7 +112,8 @@ function ClosePages() {
 
   const start = () => {
     const snapshot = getDoc();
-    if (!startNewChart(mode, { goal, note })) {
+    const pack = plan.packFor(blankGoal(mode));
+    if (!startNewChart(mode, { goal, note, ...(pack ? { themes: planThemes(pack) } : {}) })) {
       warn();
       setBlocked(true);
       announce(m.year.sameDay);
@@ -181,9 +190,12 @@ function ClosePages() {
           <Animated.View style={slide}>
             {page === 'review' && <ReviewPage M={M} m={m} doc={doc} from={from} to={to} note={note} onNote={setNote} />}
             {page === 'new' && (
-              <NewPage M={M} m={m} doc={doc} mode={mode} onMode={(x) => { tap(); setMode(x); }} goal={goal} onGoal={setGoal} />
+              <NewPage
+                M={M} m={m} doc={doc} mode={mode} onMode={(x) => { tap(); setMode(x); plan.settle(blankGoal(x)); }} goal={goal} onGoal={setGoal}
+                fit={plan.view} onSwap={plan.swap}
+              />
             )}
-            {page === 'start' && <StartPage M={M} m={m} doc={doc} mode={mode} blocked={blocked} />}
+            {page === 'start' && <StartPage M={M} m={m} doc={doc} mode={mode} blocked={blocked} fitted={plan.view.from === 'goal'} />}
           </Animated.View>
         </ScrollView>
 
@@ -284,9 +296,10 @@ function ReviewPage({ M, m, doc, from, to, note, onNote }: {
   );
 }
 
-/** 2쪽 — 무엇을 남길지(고르기 줄 셋)와 새 핵심 목표 */
-function NewPage({ M, m, doc, mode, onMode, goal, onGoal }: {
+/** 2쪽 — 무엇을 남길지(고르기 줄 셋)와 새 핵심 목표. 빈 표이고 목표에 맞는 영역이 있으면 그 여덟 이름 한 줄과 바꾸는 글 링크 */
+function NewPage({ M, m, doc, mode, onMode, goal, onGoal, fit, onSwap }: {
   M: Palette; m: Messages; doc: MandaratDoc; mode: NewChartMode; onMode: (x: NewChartMode) => void; goal: string; onGoal: (t: string) => void;
+  fit: GoalAreas; onSwap: () => void;
 }) {
   return (
     <View>
@@ -313,14 +326,26 @@ function NewPage({ M, m, doc, mode, onMode, goal, onGoal }: {
           style={{ marginTop: 8 }}
         />
         <Text style={{ ...ROLE.note, color: M.print, marginTop: 8 }}>{m.year.goalHint}</Text>
+        {fit.swap && (
+          <View style={{ marginTop: 16, alignItems: 'flex-start', gap: 8 }}>
+            <Text style={{ ...ROLE.note, color: M.print }}>
+              {fit.swap === 'default' ? m.onboarding.goalAreasSay({ areas: fit.names.join(m.chart.sep) }) : m.onboarding.defaultAreas}
+            </Text>
+            <PlanAreasLink M={M} swap={fit.swap} onPress={onSwap} />
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
 /** 3쪽 — 마무리의 한 장면: 보관함에 들어갈 표(작은 지도) · 한 문장 · 고른 새 표 */
-function StartPage({ M, m, doc, mode, blocked }: { M: Palette; m: Messages; doc: MandaratDoc; mode: NewChartMode; blocked: boolean }) {
-  const t = modeText(m, mode);
+function StartPage({ M, m, doc, mode, blocked, fitted }: {
+  M: Palette; m: Messages; doc: MandaratDoc; mode: NewChartMode; blocked: boolean;
+  /** 빈 표를 새 목표에 맞는 여덟 영역으로 여는가 */
+  fitted: boolean;
+}) {
+  const t = fitted ? { title: m.year.modeBlank, sub: m.year.blankFitted } : modeText(m, mode);
   return (
     <View>
       <View style={{ marginTop: 18, alignSelf: 'flex-start' }}>

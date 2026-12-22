@@ -101,9 +101,10 @@ The plan cites the "icloud memo" §4–§7 for the meta fields, the register map
 | | `s/reminders/review` | `true` | optional |
 | R3 themes | `t/<ti>/title`, `t/<ti>/color`, `t/<ti>/icon` | text | required |
 | R3 cells | `c/<k>/text`, `c/<k>/note`, `c/<k>/done` | text / bool | required |
-| | `c/<k>/cfg` | JSON object holding the present `CFG_KEYS` (`kind`, `days`, `perWeek`, `since`, `habitUntil`, `schedule`, `goal`, `unit`, `step`, `due`, `remindAt`) | required group |
+| | `c/<k>/cfg` | JSON object holding the present `CFG_KEYS` (`kind`, `days`, `perWeek`, `since`, `habitUntil`, `schedule`, `goal`, `unit`, `step`, `targets`, `due`, `remindAt`) | required group |
 | | `c/<k>/n` count | counter | optional |
 | | `c/<k>/log/<day>` | counter | element |
+| | `c/<k>/t/<id>/<day>` value logged for one goal of a target square (`tlog`) | number | element; last writer wins per goal and day |
 | | `c/<k>/r/<monday>` rating | int | element |
 | R4 today | `tk/<k>` | `true` | element |
 | | `x/<id>` | `{ ti, text }` | element |
@@ -115,7 +116,7 @@ The plan cites the "icloud memo" §4–§7 for the meta fields, the register map
 | R6 archives | `ar/<id>` | `ArchivedChart` | element |
 
 - **Not projected** (`LOCAL_FIELDS`): `version`, which is constant, and `todayDate`. `todayDate` is the device's own rollover state, and the store applies M3 rollover with the device date. If it were synced, two devices on either side of midnight would ping-pong it.
-- `isElementPath(p)` is true for `tk/`, `x/`, `d/`, `m/`, `cd/`, `rv/`, `ar/`, `c/<k>/log/…` and `c/<k>/r/…`. These are the only paths whose tombstones GC may drop.
+- `isElementPath(p)` is true for `tk/`, `x/`, `d/`, `m/`, `cd/`, `rv/`, `ar/`, `c/<k>/log/…`, `c/<k>/t/…` and `c/<k>/r/…`. These are the only paths whose tombstones GC may drop.
 - `isCounterPath(p)` is true for `fm`, `c/<k>/n` and `c/<k>/log/<day>`.
 
 ### 3.2 Counters (PN)

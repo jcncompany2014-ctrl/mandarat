@@ -186,6 +186,7 @@ function samplesOf(doc) {
     Theme: doc.themes,
     Action: actions,
     HabitSchedule: actions.flatMap((a) => a.schedule ?? []),
+    Target: actions.flatMap((a) => a.targets ?? []),
     TodayExtra: doc.todayExtra,
     WeekReviewEntry: reviews,
     ArchivedChart: doc.archives ?? [],
@@ -216,8 +217,8 @@ test('투영 범위: 모든 필드를 채운 문서가 빈 local에서 그대로
   assert.deepEqual([...LOCAL_FIELDS].sort(), ['todayDate', 'version']);
   // 칸 필드는 글·메모·달성·설정 묶음·쌓기 수·그날 수·점수로 모두 나뉜다
   const action = full.themes[2].actions[0];
-  const covered = new Set(['text', 'note', 'done', 'count', 'log', 'ratings', ...CFG_KEYS]);
-  for (const k of Object.keys(action)) assert.ok(covered.has(k), `Action.${k}가 어느 레지스터에도 없다`);
+  const covered = new Set(['text', 'note', 'done', 'count', 'log', 'tlog', 'ratings', ...CFG_KEYS]);
+  for (const a of [action, full.themes[2].actions[1]]) for (const k of Object.keys(a)) assert.ok(covered.has(k), `Action.${k}가 어느 레지스터에도 없다`);
 });
 
 test('투영 범위: 각 필드를 바꾸면 레지스터가 바뀐다(하나도 빠짐없이 경로가 있다)', () => {
@@ -255,12 +256,13 @@ test('투영 범위: 각 필드를 바꾸면 레지스터가 바뀐다(하나도
     morning: (d) => { d.settings.reminders.morning = '08:00'; },
     evening: (d) => { d.settings.reminders.evening = '22:00'; },
     review: (d) => { delete d.settings.reminders.review; },
-    ...Object.fromEntries(['text', 'note', 'done', ...CFG_KEYS, 'count', 'log', 'ratings'].map((k) => [`action.${k}`, (d) => {
-      const a = d.themes[2].actions[0];
+    ...Object.fromEntries(['text', 'note', 'done', ...CFG_KEYS, 'count', 'log', 'tlog', 'ratings'].map((k) => [`action.${k}`, (d) => {
+      const a = d.themes[2].actions[k === 'targets' || k === 'tlog' ? 1 : 0];
       a[k] = {
         text: 'x', note: 'x', done: false, kind: 'habit', days: [2], perWeek: 3, since: '2026-08-04', habitUntil: '2026-09-02',
         schedule: [{ from: '2026-08-03', days: [1] }, { from: '2026-08-10', days: [2] }], goal: 13, unit: 'km', step: 2, due: '2026-12-30',
         remindAt: '08:00', count: 8, log: { '2026-09-01': 2 }, ratings: { '2026-08-31': 5 },
+        targets: [{ id: 't1', name: '체지방', mode: 'level', goal: 10, unit: '%', op: 'lt' }], tlog: { t1: { '2026-09-01': 14 } },
       }[k];
     }])),
   };
@@ -274,7 +276,7 @@ const SHAPES = [
   'ob', 'cg', 'ce', 'as', 'fm', 'cs', 'fs',
   's/mood', 's/accent', 's/mgmt', 's/cellShape', 's/lastBackupAt', 's/reminders/morning', 's/reminders/evening', 's/reminders/review', 's/paper',
   't/<ti>/title', 't/<ti>/color', 't/<ti>/icon',
-  'c/<k>/text', 'c/<k>/note', 'c/<k>/done', 'c/<k>/cfg', 'c/<k>/n', 'c/<k>/log/<day>', 'c/<k>/r/<wk>',
+  'c/<k>/text', 'c/<k>/note', 'c/<k>/done', 'c/<k>/cfg', 'c/<k>/n', 'c/<k>/log/<day>', 'c/<k>/t/<id>/<day>', 'c/<k>/r/<wk>',
   'tk/<k>', 'x/<id>', 'x/<id>/done',
   'd/<day>/<key>', 'm/<day>/mood', 'm/<day>/refl', 'cd/<day>', 'rv/<wk>', 'ar/<id>',
 ];
@@ -283,7 +285,7 @@ function shapeOf(p) {
   const s = p.split('/');
   switch (s[0]) {
     case 't': return `t/<ti>/${s[2]}`;
-    case 'c': return s.length === 4 ? `c/<k>/${s[2]}/${s[2] === 'log' ? '<day>' : '<wk>'}` : `c/<k>/${s[2]}`;
+    case 'c': return s.length === 5 ? `c/<k>/${s[2]}/<id>/<day>` : s.length === 4 ? `c/<k>/${s[2]}/${s[2] === 'log' ? '<day>' : '<wk>'}` : `c/<k>/${s[2]}`;
     case 'tk': return 'tk/<k>';
     case 'x': return s.length === 3 ? `x/<id>/${s[2]}` : 'x/<id>';
     case 'd': return 'd/<day>/<key>';
@@ -323,7 +325,7 @@ test('경로 조각: "/"와 "%"가 든 조각도 감싸서 되돌린다', () => 
 test('원소·카운터 경로 구분 — 카운터 값은 바탕 + 몫이고, 그 밖의 값은 카운터 모양이 아니다', () => {
   const full = fullDoc();
   const regs = project(full, fuzzParts(rng(1), full));
-  const elem = (p) => ['tk', 'x', 'd', 'm', 'cd', 'rv', 'ar'].includes(p.split('/')[0]) || /^c\/[^/]+\/(log|r)\//.test(p);
+  const elem = (p) => ['tk', 'x', 'd', 'm', 'cd', 'rv', 'ar'].includes(p.split('/')[0]) || /^c\/[^/]+\/(log|r|t)\//.test(p);
   for (const [p, v] of regs) {
     assert.equal(isElementPath(p), elem(p), p);
     if (isCounterPath(p)) {

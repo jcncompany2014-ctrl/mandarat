@@ -82,6 +82,8 @@ export default {
   noteHabitDays: '정한 요일마다 ‘오늘’에 담겨요',
   noteHabitWeek: '횟수를 채울 때까지 매일 ‘오늘’에 담겨요',
   noteCount: '목표 수에 닿으면 칸이 달성돼요',
+  noteTarget: '재서 적는 값이에요. 목표에 닿으면 칸이 달성돼요',
+  noteTargets: '목표마다 따로 적고, 모두 닿으면 칸이 달성돼요',
   noteMind: '한 주에 한 번 1~5점으로 돌아봐요',
 
   // ── 습관 ──
@@ -112,6 +114,35 @@ export default {
   tooBig: '숫자는 10억까지 적을 수 있어요',
   stepNumbers: '한 번에 더할 양에는 숫자만 적어 주세요',
   sofarNumbers: '지금까지에는 숫자만 적어 주세요',
+
+  // ── 목표치 — 목표마다 이름 · 수 · 단위 · 방향 ──
+  targetN: ({ n }: { n: number }) => `목표 ${n}`,
+  targetName: '이름',
+  targetNamePlaceholder: '예) 체지방',
+  /** 적는 방법 — 잴 때마다 지금 값 · 한 만큼 더하기 · 해내면 끝 */
+  targetHow: '적는 방법',
+  modeLevel: '재기',
+  modeSum: '더하기',
+  modeCheck: '한 번',
+  /** 목표의 방향 */
+  targetOp: '방향',
+  opGe: '이상',
+  opGt: '초과',
+  opLe: '이하',
+  opLt: '미만',
+  /** 늘려서든 줄여서든 그 수까지 */
+  opTo: '까지',
+  targetAdd: '목표 하나 더',
+  targetAddA11y: '이 칸에 목표 하나 더 두기',
+  targetRemove: '빼기',
+  targetRemoveA11y: ({ name }: { name: string }) => `${name} 빼기`,
+  needTargetName: '목표가 여럿이면 이름을 적어 주세요',
+  /** 글에 습관과 다른 일이 섞여 있을 때 — 한 칸의 습관은 하나라 빈칸에 나눠 적는다 */
+  splitAsk: ({ n }: { n: number }) => `할 일이 ${n}가지예요`,
+  splitTake: '빈칸에 나눠 적기',
+  splitDone: ({ n }: { n: number }) => `칸 ${n}개에 나눠 적었어요`,
+  /** 글에서 읽은 마감 — 날짜 줄 바로 아래 */
+  dueRead: '글에 적힌 대로 정했어요',
 
   // ── 마감 ──
   due: '마감',
@@ -166,4 +197,10 @@ export default {
   pageSpeech: ({ n, total }: { n: number; total: number }) => `${total}쪽 중 ${n}쪽`,
   /** 습관 장부 한 줄 — '7번 중 5번' */
   ledgerHabitSpeech: ({ done, total }: { done: number; total: number }) => `${total}번 중 ${done}번`,
+
+  // ── 권하는 실천 — 이름이 맞는 무리가 있는 영역의 빈 칸 아래 고르기 줄(src/lib/planArea.ts) ──
+  /** 무리 이름 — 영역 화면의 구역(chart.areaPlanTitle)과 같은 말 */
+  planTitle: '권하는 실천',
+  /** 줄의 힌트 — 글만 넣는 예시(helpHint)와 달리 유형 고르기까지 함께 맞춘다 */
+  planHint: '누르면 내용과 유형을 함께 적어요',
 } satisfies Namespace;

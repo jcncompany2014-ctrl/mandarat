@@ -9,6 +9,7 @@
 // 결과 문서의 기기마다의 필드(todayDate)와 목록 순서는 L에서 온다.
 import type { MandaratDoc } from '../types';
 import { extraLogKey, kindOf } from './routine';
+import { targetDays } from './targets';
 import type { Parts, PNPart, SyncMeta } from './syncMeta';
 import { eff, maxStamp, type Stamp } from './syncStamp';
 import { assemble, canon, partsSum, project, rank, type Json } from './syncProject';
@@ -296,7 +297,7 @@ export function mergeAll(local: Replica | null, remotes: readonly (Replica | New
 
 /**
  * 합친 문서를 앱이 쓰는 모양으로 맞춘다. 더하기만 한다(어느 기기의 기록도 지우지 않는다).
- * - M1 쌓기 칸: 그날 더한 수가 있는 날은 그날 기록(dayLog)에도 그 칸이 있다.
+ * - M1 쌓기 · 목표치 칸: 그날 더한 수나 적은 값이 있는 날은 그날 기록(dayLog)에도 그 칸이 있다.
  * - M2 직접 추가한 할 일: 오늘(todayDate) 기록에 있으면 한 것, 한 것인데 어느 날에도 기록이 없으면 오늘 기록에 넣는다.
  *   다른 날에 이미 기록된 할 일은 그날 한 것이다(어제 끝낸 할 일을 다른 기기가 오늘 먼저 받은 경우) — 오늘 기록에 또 넣지 않는다.
  *   그런 할 일을 오늘 목록에서 빼는 것은 하루 정리(M3)가 한다.
@@ -313,6 +314,10 @@ export function materialize(doc: MandaratDoc): MandaratDoc {
   };
   // M1
   doc.themes.forEach((t, ti) => t.actions.forEach((a, ai) => {
+    if (kindOf(a) === 'target') {
+      for (const day of targetDays(a)) addKey(day, `${ti}-${ai}`);
+      return;
+    }
     if (!a.log || kindOf(a) !== 'count') return;
     for (const day of Object.keys(a.log)) if (a.log[day] > 0) addKey(day, `${ti}-${ai}`);
   }));

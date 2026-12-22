@@ -33,9 +33,10 @@ test('요일 → 그 요일 습관', () => {
 test('요일처럼 보여도 요일이 아닌 말은 건너뛴다', () => {
   assert.notEqual(pick('가족 화목'), 'habit:24');
   assert.equal(pick('일일 계획 세우기'), null);
-  assert.equal(pick('월 1회 새로운 시도'), null, '한 달 단위는 고르지 않는다');
-  assert.equal(pick('적금 월 50만 원'), null);
-  assert.equal(pick('한 달 한 권 취미 책'), null);
+  // 한 달 단위는 한 해 동안 쌓을 수로 읽는다
+  assert.equal(pick('월 1회 새로운 시도'), 'count:12회');
+  assert.equal(pick('적금 월 50만 원'), 'count:600만 원');
+  assert.equal(pick('한 달 한 권 취미 책'), 'count:12권');
 });
 
 test('날마다 하는 일 → 매일 습관', () => {

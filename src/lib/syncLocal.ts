@@ -59,6 +59,10 @@ function cellRegs(a: Action, k: string, put: Emit): void {
   put(pathOf('c', k, 'cfg'), cfg);
   if (a.count !== undefined) put(pathOf('c', k, 'n'), a.count);
   for (const day of Object.keys(a.log ?? {})) put(pathOf('c', k, 'log', day), (a.log as Record<string, number>)[day]);
+  for (const id of Object.keys(a.tlog ?? {})) {
+    const days = (a.tlog as Record<string, Record<string, number>>)[id];
+    for (const day of Object.keys(days)) put(pathOf('c', k, 't', id, day), days[day]);
+  }
   for (const wk of Object.keys(a.ratings ?? {})) put(pathOf('c', k, 'r', wk), (a.ratings as Record<string, number>)[wk]);
 }
 

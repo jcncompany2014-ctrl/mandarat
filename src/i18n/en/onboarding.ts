@@ -32,4 +32,13 @@ export default {
   laterHint: 'Start now and set your goal later',
   otherTemplate: 'Choose another template',
   fromTemplate: 'Start from a template',
+
+  // The eight areas that fit the goal (src/lib/planOnboarding.ts): the line under the preview, the links that swap them, the spoken line
+  goalAreasCaption: 'Areas picked to fit your goal',
+  goalAreasOff: 'Use default areas',
+  goalAreasOffHint: 'Changes the eight areas to the defaults',
+  goalAreasOn: 'Use areas for your goal',
+  goalAreasOnHint: 'Changes the eight areas to fit your goal',
+  goalAreasSay: ({ areas }) => `Areas for your goal: ${areas}`,
+  unpickHintGoal: 'Goes back to the areas for your goal',
 } satisfies Like<typeof ko>;

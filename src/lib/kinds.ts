@@ -1,5 +1,5 @@
 // 실천 유형별 값 다루기 — 쌓기 숫자, 한 번의 마감, 마음가짐 점수, 유형 설정 (RN 의존 없는 순수 모듈 — 단위 테스트 대상).
-import type { Action, ActionKind, HabitSchedule, IconName, MandaratDoc } from '../types';
+import type { Action, ActionKind, HabitSchedule, IconName, MandaratDoc, Target } from '../types';
 import {
   KINDS, daysBetween, habitDays, kindOf, normalizeDays, normalizePerWeek, perWeekOf, routineWeekCount,
   setDayLog, weekDates, weekKey, ymd,
@@ -7,18 +7,19 @@ import {
 import { fmtNum } from './text';
 import { msg, type Lang } from '../i18n';
 import { liveList, liveRecord } from '../i18n/live';
-import { MONEY_SPACE } from '../i18n/ko/kindSuggest.data';
+import { MAX_NUM, cleanNum, cleanUnit, parseNum, round2 } from './amount';
+import { cleanTargets, sameTargets, targetsConfig, targetsInfo, targetsLine } from './targets';
 
 /** 유형 이름 — 말은 msg().kinds.label*에 있다 */
 export function kindLabels(l?: Lang): Record<ActionKind, string> {
   const k = msg(l).kinds;
-  return { once: k.labelOnce, habit: k.labelHabit, count: k.labelCount, mind: k.labelMind };
+  return { once: k.labelOnce, habit: k.labelHabit, count: k.labelCount, target: k.labelTarget, mind: k.labelMind };
 }
 
 /** 유형 고르기 아래 한 줄 설명 — 짧게, 그 유형이 '오늘'과 칸에 어떻게 이어지는지만(msg().kinds.hint*) */
 export function kindHints(l?: Lang): Record<ActionKind, string> {
   const k = msg(l).kinds;
-  return { once: k.hintOnce, habit: k.hintHabit, count: k.hintCount, mind: k.hintMind };
+  return { once: k.hintOnce, habit: k.hintHabit, count: k.hintCount, target: k.hintTarget, mind: k.hintMind };
 }
 
 /** @deprecated kindLabels() — 지금 언어로 읽히는 보기(V8-A가 쓰는 곳이 없어지면 지운다) */
@@ -27,39 +28,8 @@ export const KIND_LABEL: Record<ActionKind, string> = liveRecord(() => kindLabel
 export const KIND_HINT: Record<ActionKind, string> = liveRecord(() => kindHints());
 
 // ── 숫자 ─────────────────────────────────────────────────────────────────────
-export const MAX_NUM = 1_000_000_000;
-
-/** 소수 둘째 자리까지 — 0.1 + 0.2 같은 부동소수 찌꺼기를 남기지 않는다 */
-export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-/** 저장본·입력 숫자 검증: 유한한 수를 범위 안으로(벗어나면 undefined) */
-export function cleanNum(v: unknown, min = 0, max = MAX_NUM): number | undefined {
-  if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
-  const n = round2(v) + 0; // -0 → 0 (JSON을 거쳐도 같은 값이 되게)
-  return n >= min && n <= max ? n : undefined;
-}
-
-/**
- * 입력 글자 → 숫자. 쉼표·공백은 무시한다('1,000' → 1000).
- * 숫자 키패드로 치다 만 꼴도 받는다('.5' → 0.5, '7.' → 7). 숫자가 아니면('1..5' · '7권' · '-3') undefined
- */
-export function parseNum(text: string): number | undefined {
-  const t = text.replace(/[,\s]/g, '');
-  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(t)) return undefined;
-  return round2(Number(t));
-}
-
-// 1234.5 → '1,234.5' — 표기 함수는 text.ts에 두고(kinds ↔ text가 서로 불러오지 않게) 예전 자리에서도 쓸 수 있게 내보낸다
-export { fmtNum };
-
-/** 단위 정리 — 앞뒤 공백, 8글자까지. '만원'은 읽기 쉽게 '만 원'으로 */
-export function cleanUnit(v: unknown): string {
-  if (typeof v !== 'string') return '';
-  const t = v.trim();
-  return (MONEY_SPACE.get(t) ?? t).slice(0, 8);
-}
+// 숫자 · 단위 다듬기는 amount.ts에 있다(targets.ts와 함께 쓴다). 표기 함수는 text.ts — 예전 자리에서도 쓸 수 있게 내보낸다
+export { MAX_NUM, cleanNum, cleanUnit, fmtNum, parseNum, round2 };
 
 // ── 쌓기 ─────────────────────────────────────────────────────────────────────
 export interface CountInfo {
@@ -292,6 +262,8 @@ export interface KindConfig {
   unit?: string;
   step?: number;
   count?: number;
+  /** 목표치: 한 칸의 목표들(1~4개) */
+  targets?: Target[];
   /** 한 번: 마감일(없으면 마감 없음) */
   due?: string;
   /** 습관: 알림 시각 'HH:MM'(없으면 알림 없음) */
@@ -314,6 +286,7 @@ export function configOf(a: Action): KindConfig {
     unit: cleanUnit(a.unit),
     step: c.step,
     count: a.count !== undefined ? c.count : a.done && cleanNum(a.goal, 0.01) ? c.goal : 0,
+    ...(a.targets && a.targets.length > 0 ? { targets: a.targets } : {}),
     ...(a.due ? { due: a.due } : {}),
     ...(a.remindAt ? { remindAt: a.remindAt } : {}),
   };
@@ -337,6 +310,7 @@ export function sameConfig(x: KindConfig, y: KindConfig): boolean {
   if (x.kind === 'count') {
     return (x.goal ?? 0) === (y.goal ?? 0) && cleanUnit(x.unit) === cleanUnit(y.unit) && (x.step ?? 1) === (y.step ?? 1) && (x.count ?? 0) === (y.count ?? 0);
   }
+  if (x.kind === 'target') return sameTargets(x.targets, y.targets);
   if (x.kind === 'once') return (x.due ?? '') === (y.due ?? '');
   return true;
 }
@@ -345,7 +319,7 @@ export function sameConfig(x: KindConfig, y: KindConfig): boolean {
  * 칸에 유형 설정을 입힌다. 다른 유형의 값(요일·숫자·점수)은 지우지 않고 남겨 둬서,
  * 유형을 바꿨다가 되돌려도 이전 설정이 그대로 돌아온다(쓰지 않는 값은 화면·계산에서 무시된다).
  * - 습관이 새로 되는 날을 since로 남긴다(그 전 날은 놓친 날이 아님). 이미 습관이면 since 유지.
- * - 쌓기는 목표나 지금까지의 수가 바뀔 때 목표에 닿았는지로 칸 달성을 다시 정한다.
+ * - 쌓기는 목표나 지금까지의 수가 바뀔 때 목표에 닿았는지로 칸 달성을 다시 정한다. 목표치도 같다(targets.ts targetsConfig).
  */
 export function applyConfig(a: Action, cfg: KindConfig, todayKey: string): Action {
   if (!KINDS.includes(cfg.kind)) return a;
@@ -398,6 +372,8 @@ export function applyConfig(a: Action, cfg: KindConfig, todayKey: string): Actio
       else delete log[todayKey];
       out.log = log;
     }
+  } else if (cfg.kind === 'target') {
+    Object.assign(out, targetsConfig(a, cleanTargets(cfg.targets) ?? a.targets, wasKind));
   } else if (cfg.kind === 'once') {
     if (cfg.due && /^\d{4}-\d{2}-\d{2}$/.test(cfg.due)) out.due = cfg.due;
     else delete out.due;
@@ -497,6 +473,10 @@ export function kindLine(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, ti: number
       short: text, long: c.today > 0 ? k.countToday({ text, n: c.today }) : text, plan: text, planSpeech: said, pct: c.pct,
       speech: c.today > 0 ? k.countTodaySpeech({ said, n: c.today, unit: c.unit }) : said,
     };
+  }
+  if (kind === 'target') {
+    const info = targetsInfo(a, ymd(today));
+    return { ...targetsLine(info, l), pct: info.pct };
   }
   if (kind === 'once') {
     const d = dueInfo(a, today, l);

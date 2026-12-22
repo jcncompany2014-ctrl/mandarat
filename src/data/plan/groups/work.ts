@@ -1,0 +1,128 @@
+// 예상 실천의 뼈대 — work 갈래. 글은 src/i18n/<언어>/plan/work.data.ts.
+// 요일을 정한 습관은 한 묶음에 함께 놓이는 무리끼리 날이 겹치지 않게 골랐다
+// (career 금 · expertise 토 · results 금 · network 목 · portfolio 일 · side 일 · jobhunt 수 · lead 월).
+// 채운 첫 주에 무리 하나가 하루에 던지는 줄은 둘까지다 — 그래서 portfolio · lead의 첫 걸음은 한 주가 아니라 한 달이다.
+import { WEEKDAYS, type WorkId, type PlanGroupShape } from '../types';
+
+export const GROUPS: readonly PlanGroupShape<WorkId>[] = [
+  {
+    id: 'career',
+    items: [
+      { id: 'log3', kind: 'habit', perWeek: 3 },
+      { id: 'goals', kind: 'once', dueIn: 'week' },
+      { id: 'fixes', kind: 'count', goal: 12 },
+      { id: 'plan', kind: 'habit', days: [5] },
+      { id: 'strength', kind: 'once', dueIn: 'quarter' },
+      { id: 'ask', kind: 'mind' },
+      { id: 'coffee', kind: 'count', goal: 6 },
+      { id: 'page', kind: 'once', dueIn: 'year' },
+      { id: 'study', kind: 'habit', perWeek: 2 },
+      { id: 'role', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'expertise',
+    items: [
+      { id: 'drill', kind: 'habit', perWeek: 3 },
+      { id: 'focus', kind: 'once', dueIn: 'week' },
+      { id: 'books', kind: 'count', goal: 6 },
+      { id: 'deep', kind: 'habit', days: [6] },
+      { id: 'expert', kind: 'once', dueIn: 'quarter' },
+      { id: 'edge', kind: 'mind' },
+      { id: 'cases', kind: 'count', goal: 12 },
+      { id: 'teach', kind: 'once', dueIn: 'year' },
+      { id: 'news', kind: 'habit', perWeek: 1 },
+      { id: 'seminar', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'results',
+    items: [
+      { id: 'first', kind: 'habit', days: WEEKDAYS },
+      { id: 'metric', kind: 'once', dueIn: 'week' },
+      { id: 'wins', kind: 'count', goal: 50 },
+      { id: 'friday', kind: 'habit', days: [5] },
+      { id: 'feedback', kind: 'once', dueIn: 'quarter' },
+      { id: 'busy', kind: 'mind' },
+      { id: 'share', kind: 'count', goal: 12 },
+      { id: 'signature', kind: 'once', dueIn: 'year' },
+      { id: 'focus', kind: 'habit', perWeek: 2 },
+      { id: 'overdue', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'network',
+    items: [
+      { id: 'hello', kind: 'habit', perWeek: 2 },
+      { id: 'list', kind: 'once', dueIn: 'week' },
+      { id: 'meet', kind: 'count', goal: 12 },
+      { id: 'lunch', kind: 'habit', days: [4] },
+      { id: 'meetup', kind: 'once', dueIn: 'quarter' },
+      { id: 'give', kind: 'mind' },
+      { id: 'intro', kind: 'count', goal: 6 },
+      { id: 'host', kind: 'once', dueIn: 'year' },
+      { id: 'share', kind: 'habit', perWeek: 1 },
+      { id: 'mentor', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'portfolio',
+    items: [
+      { id: 'capture', kind: 'habit', perWeek: 2 },
+      { id: 'gather', kind: 'once', dueIn: 'month' },
+      { id: 'cases', kind: 'count', goal: 6 },
+      { id: 'sunday', kind: 'habit', days: [0] },
+      { id: 'history', kind: 'once', dueIn: 'quarter' },
+      { id: 'numbers', kind: 'mind' },
+      { id: 'praise', kind: 'count', goal: 10 },
+      { id: 'publish', kind: 'once', dueIn: 'half' },
+      { id: 'story', kind: 'habit', perWeek: 1 },
+      { id: 'critique', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+  {
+    id: 'side',
+    items: [
+      { id: 'build', kind: 'habit', days: WEEKDAYS },
+      { id: 'pitch', kind: 'once', dueIn: 'week' },
+      { id: 'talks', kind: 'count', goal: 20 },
+      { id: 'next', kind: 'habit', days: [0] },
+      { id: 'first', kind: 'once', dueIn: 'quarter' },
+      { id: 'ship', kind: 'mind' },
+      { id: 'tests', kind: 'count', goal: 12 },
+      { id: 'sale', kind: 'once', dueIn: 'half' },
+      { id: 'open', kind: 'habit', perWeek: 1 },
+      { id: 'limit', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'jobhunt',
+    items: [
+      { id: 'posts', kind: 'habit', perWeek: 3 },
+      { id: 'resume', kind: 'once', dueIn: 'week' },
+      { id: 'apply', kind: 'count', goal: 20 },
+      { id: 'wed', kind: 'habit', days: [3] },
+      { id: 'mock', kind: 'once', dueIn: 'quarter' },
+      { id: 'fit', kind: 'mind' },
+      { id: 'insiders', kind: 'count', goal: 5 },
+      { id: 'offer', kind: 'once', dueIn: 'half' },
+      { id: 'answers', kind: 'habit', perWeek: 2 },
+      { id: 'musts', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'lead',
+    items: [
+      { id: 'praise', kind: 'habit', perWeek: 3 },
+      { id: 'goals', kind: 'once', dueIn: 'month' },
+      { id: 'talks', kind: 'count', goal: 24 },
+      { id: 'monday', kind: 'habit', days: [1] },
+      { id: 'mirror', kind: 'once', dueIn: 'quarter' },
+      { id: 'question', kind: 'mind' },
+      { id: 'openly', kind: 'mind' },
+      { id: 'delegate', kind: 'once', dueIn: 'half' },
+      { id: 'mentor', kind: 'habit', perWeek: 1 },
+      { id: 'retro', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
+];

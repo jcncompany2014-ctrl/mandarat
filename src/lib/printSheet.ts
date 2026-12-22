@@ -266,7 +266,7 @@ function areaPage(doc: Doc, o: Opts, m: M, f: Frame, ti: number): string {
   const name = th?.title.trim() ?? '';
   const date = m.fmt.dateLong({ d: o.now });
   const side = sideOf.board(f.k);
-  const kindName = { once: m.print.kindOnce, habit: m.print.kindHabit, count: m.print.kindCount, mind: m.print.kindMind } as const;
+  const kindName = { once: m.print.kindOnce, habit: m.print.kindHabit, count: m.print.kindCount, target: m.print.kindTarget, mind: m.print.kindMind } as const;
 
   const board: string[] = [];
   for (let slot = 0; slot < 9; slot++) {

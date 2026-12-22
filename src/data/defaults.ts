@@ -6,6 +6,7 @@ import {
 import { GOLD, PILLAR_COLORS, migrateAccent, migrateAreaColor } from '../theme/palette';
 import { KINDS, normalizeDays, normalizePerWeek, ymd } from '../lib/routine';
 import { MAX_NUM, cleanNum, cleanUnit } from '../lib/kinds';
+import { cleanTargets, cleanTlog } from '../lib/targets';
 import { LANGS, lang, msg, type Lang, type Messages } from '../i18n';
 
 export const CENTER_EN = 'My Best Self';
@@ -307,7 +308,10 @@ function cleanAction(a: Record<string, unknown>): Action {
   const perWeek = normalizePerWeek(a.perWeek);
   const since = (days.length > 0 || perWeek > 0) && typeof a.since === 'string' && DATE_RE.test(a.since) ? a.since : undefined;
   const schedule = days.length > 0 || perWeek > 0 ? cleanSchedule(a.schedule) : undefined;
-  const kind = (KINDS as readonly unknown[]).includes(a.kind) ? (a.kind as ActionKind) : undefined;
+  const targets = cleanTargets(a.targets);
+  const tlog = cleanTlog(a.tlog, targets);
+  // 목표가 하나도 남지 않은 목표치 칸은 유형을 모르는 칸으로 — 적을 곳이 없는 시트가 열리지 않게
+  const kind = (KINDS as readonly unknown[]).includes(a.kind) && (a.kind !== 'target' || targets) ? (a.kind as ActionKind) : undefined;
   // 습관에서 쌓기로 바꾼 날 — 쌓기이고 이어 갈 since가 있을 때만 뜻이 있다
   const habitUntil = kind === 'count' && since && typeof a.habitUntil === 'string' && DATE_RE.test(a.habitUntil) ? a.habitUntil : undefined;
   const goal = cleanNum(a.goal, 0.01);
@@ -334,6 +338,8 @@ function cleanAction(a: Record<string, unknown>): Action {
     ...(step !== undefined && step !== 1 ? { step } : {}),
     ...(count !== undefined ? { count: count + 0 } : {}), // -0 → 0 (JSON 왕복과 같게)
     ...(log ? { log } : {}),
+    ...(targets ? { targets } : {}),
+    ...(tlog ? { tlog } : {}),
     ...(due ? { due } : {}),
     ...(ratings ? { ratings } : {}),
     ...(remindAt ? { remindAt } : {}),

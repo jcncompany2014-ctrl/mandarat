@@ -145,7 +145,7 @@ export function mergeReclosed(next: ArchivedChart, same: ArchivedChart): Archive
 
 /**
  * 같은 실천으로 새 표를 시작할 때의 칸 — 글·메모·유형과 그 설정(요일·주 N회·목표·단위·한 번에 더하는 수·알림)만 남기고
- * 달성·쌓은 수는 처음으로, 기록(log · ratings)·마감·일정 내력·습관이던 날은 버린다. 습관은 오늘(day)부터 다시 센다.
+ * 달성·쌓은 수는 처음으로, 기록(log · tlog · ratings)·마감·일정 내력·습관이던 날은 버린다. 습관은 오늘(day)부터 다시 센다.
  */
 export function freshAction(a: Action, day: string): Action {
   const kind = kindOf(a);
@@ -161,6 +161,8 @@ export function freshAction(a: Action, day: string): Action {
     ...(a.unit ? { unit: a.unit } : {}),
     ...(a.step !== undefined && a.step !== 1 ? { step: a.step } : {}),
     ...(kind === 'count' || a.count !== undefined ? { count: 0 } : {}),
+    // 목표치 — 정한 목표만 새 표로. 시작 전부터 있던 수(base)도 처음으로
+    ...(a.targets ? { targets: a.targets.map(({ base: _base, ...t }) => t) } : {}),
     ...(a.remindAt ? { remindAt: a.remindAt } : {}),
   };
 }
@@ -182,15 +184,16 @@ function themesFor(doc: MandaratDoc, mode: NewChartMode, day: string): Theme[] {
  *   더 긴 이번 것으로 바꾸되 앞 것에만 남은 기록은 합친다(mergeReclosed). iCloud에서는 ar/<id> 하나라 늦게 닫은 것이 이긴다.
  * - archives: 지난 표들 + 이번 표(버리지 않는다 — 상한 ARCHIVE_KEEP은 깨진 저장본 대비)
  * - themes: mode대로. centerGoal: goal을 다듬은 것(비면 지금 목표)
+ *   빈 표(blank)에 opts.themes(여덟 영역 — 새 목표에 맞는 묶음, lib/plan planThemes)를 넘기면 기본 영역 대신 그 영역으로 연다
  * - 오늘 목록의 실천은 비우고, 끝내지 않은 직접 추가한 할 일은 남긴다. 기분·한 줄·마감한 날은 그대로(지금 문서의 것)
  * - 칸 기록은 칸에서 떼어 두고(time: 떼어 둔 키의 시각, 보통 Date.now()), 돌아보기의 중점 칸도 떼어 낸다
- * - chartStart: 오늘, focusStart: 지금까지의 집중 시간, areasSet: blank가 아니면 참
+ * - chartStart: 오늘, focusStart: 지금까지의 집중 시간, areasSet: blank가 아니면 참(영역을 넘겨받은 blank도 참)
  */
 export function startNewChart(
   doc: MandaratDoc,
   mode: NewChartMode,
   now: Date,
-  opts: { goal: string; note: string; time?: number },
+  opts: { goal: string; note: string; time?: number; themes?: readonly Theme[] },
 ): MandaratDoc | null {
   const archive = makeArchive(doc, now, opts.note);
   const today = ymd(now);
@@ -201,10 +204,14 @@ export function startNewChart(
   const next = same ? mergeReclosed(archive, same) : archive;
   const goal = opts.goal.trim();
   const reviews = detachReviewPicks(doc.reviews);
+  // 빈 표에만: 넘겨받은 여덟 영역(이름 · 색 · 아이콘)으로 — 실천은 늘 비운다
+  const given = mode === 'blank' && opts.themes?.length === 8
+    ? opts.themes.map((t) => ({ title: t.title, color: t.color, icon: t.icon, actions: blankActions() }))
+    : null;
   return {
     ...doc,
     archives: sortCap([...past.filter((a) => a.id !== archive.id), next]),
-    themes: themesFor(doc, mode, today),
+    themes: given ?? themesFor(doc, mode, today),
     centerGoal: goal || doc.centerGoal,
     todayKeys: [],
     todayExtra: doc.todayExtra.filter((x) => !x.done),
@@ -212,7 +219,7 @@ export function startNewChart(
     ...(reviews ? { reviews } : {}),
     chartStart: today,
     focusStart: doc.focusMinutes ?? 0,
-    areasSet: mode !== 'blank',
+    areasSet: mode !== 'blank' || !!given,
   };
 }
 

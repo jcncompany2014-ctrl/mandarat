@@ -31,4 +31,13 @@ export default {
   laterHint: '목표는 나중에 정하고 시작해요',
   otherTemplate: '다른 템플릿 고르기',
   fromTemplate: '템플릿으로 시작하기',
+
+  // 목표에 맞는 여덟 영역(src/lib/planOnboarding.ts) — 미리보기 아래 한 줄과 바꾸는 글 링크, 화면 읽기로 알리는 말
+  goalAreasCaption: '목표에 맞는 영역을 골랐어요',
+  goalAreasOff: '기본 영역으로',
+  goalAreasOffHint: '여덟 영역을 기본 영역으로 바꿔요',
+  goalAreasOn: '목표에 맞는 영역으로',
+  goalAreasOnHint: '여덟 영역을 목표에 맞는 영역으로 바꿔요',
+  goalAreasSay: ({ areas }: { areas: string }) => `목표에 맞는 영역: ${areas}`,
+  unpickHintGoal: '목표에 맞는 영역으로 되돌려요',
 } satisfies Namespace;
