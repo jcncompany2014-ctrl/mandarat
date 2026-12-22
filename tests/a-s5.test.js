@@ -59,10 +59,10 @@ test('S5: 미리보기 — 진한 영역 색 칸 없이 옅은 색(tint) + 영�
 
 test('S5: 모든 TID · 템플릿 길 · iCloud 가져오기가 그대로', () => {
   for (const id of ['onbGoal', 'onbSample', 'onbStart', 'onbNext', 'onbICloud']) assert.match(onb, new RegExp(`TID\\.${id}\\b`), id);
-  // 예시 첫 낱말만 onbSample — 누르면 목표 칸만 채운다
-  assert.match(onb, /testID=\{i === 0 \? TID\.onbSample : undefined\}\s*onPress=\{\(\) => \{ tap\(\); setGoal\(s\); \}\}/);
-  // 시작: 템플릿을 골랐으면 그 표로, 아니면 적은 목표로
-  assert.match(onb, /if \(picked\) applyTemplate\(typed \|\| picked\.centerGoal, templateThemes\(picked\)\);\s*else completeOnboarding\(goal\);/);
+  // 예시 첫 낱말만 onbSample — 누르면 목표 칸만 채운다(미리보기의 영역은 기다리지 않고 그 목표를 따른다 — tests/planOnboarding)
+  assert.match(onb, /testID=\{i === 0 \? TID\.onbSample : undefined\}\s*onPress=\{\(\) => \{ tap\(\); setGoal\(s\); plan\.settle\(s\); \}\}/);
+  // 시작: 템플릿을 골랐으면 그 표로, 목표에 맞는 영역이 있으면 그 영역으로, 아니면 적은 목표와 기본 영역으로
+  assert.match(onb, /if \(picked\) applyTemplate\(typed \|\| picked\.centerGoal, templateThemes\(picked\)\);\s*else if \(pack\) applyTemplate\(typed, planThemes\(pack\)\);\s*else completeOnboarding\(goal\);/);
   assert.match(onb, /<TemplateSheet M=\{M\} onClose=\{\(\) => setSheet\(false\)\} onPick=\{pickTemplate\} returnFocusRef=\{templateBtn\} \/>/);
   assert.match(onb, /picked \? o\.templateAreas\(\{ name: picked\.name \}\) : o\.defaultCaption/);
   assert.match(onb, /onPress=\{unpick\}/);
