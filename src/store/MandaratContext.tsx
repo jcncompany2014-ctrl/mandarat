@@ -211,9 +211,9 @@ export interface Actions {
   undoReset: (snapshot: MandaratDoc) => void;
   /**
    * 지금 표를 지난 표로 닫고 새 표를 시작한다(archive.startNewChart) — 같은 지난 표가 이미 있거나
-   * 오늘 닫고 시작한 표를 오늘 또 닫으려 하면 아무것도 바꾸지 않고 false
+   * 오늘 닫고 시작한 표를 오늘 또 닫으려 하면 아무것도 바꾸지 않고 false. themes: 빈 표를 이 여덟 영역으로 연다
    */
-  startNewChart: (mode: NewChartMode, opts: { goal: string; note: string }) => boolean;
+  startNewChart: (mode: NewChartMode, opts: { goal: string; note: string; themes?: readonly Theme[] }) => boolean;
   /** 편집 횟수 — 통째 되돌리기 전에 그 사이 다른 변경이 있었는지 확인하는 데 쓴다 */
   revision: () => number;
   /** 보관 안내를 닫는다(보관한 사본은 지우지 않는다) */
@@ -862,7 +862,7 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
 
   // 지난 표로 닫고 새 표 — 먼저 계산해 보고, 같은 지난 표가 이미 있으면(오늘 시작한 표) 아무것도 바꾸지 않는다
   const startNewChart = useCallback(
-    (mode: NewChartMode, opts: { goal: string; note: string }): boolean => {
+    (mode: NewChartMode, opts: { goal: string; note: string; themes?: readonly Theme[] }): boolean => {
       const next = nextChart(latest.current, mode, new Date(), opts);
       if (!next) return false;
       dropEditorDraft();

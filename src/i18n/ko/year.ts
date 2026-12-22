@@ -119,4 +119,7 @@ export default {
   sheetFolio: ({ label }: { label: string }) => `${label} 지난 표`,
   /** 오늘 시작한 표의 기간 — '12월 29일부터'(date: fmt.monthDay). 하루뿐인 기간을 '12월 29일 – 29일'로 적지 않는다 */
   rangeFrom: ({ date }: { date: string }) => `${date}부터`,
+
+  /** 마무리 쪽 — 빈 표를 새 목표에 맞는 여덟 영역으로 열 때 '빈 표' 아래 한 줄(src/lib/planOnboarding.ts) */
+  blankFitted: '목표에 맞는 영역으로 시작해요',
 } satisfies Namespace;

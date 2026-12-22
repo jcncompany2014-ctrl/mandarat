@@ -32,4 +32,13 @@ export default {
   laterHint: '目標はあとで決めて、先に始めます',
   otherTemplate: 'ほかのテンプレートを選ぶ',
   fromTemplate: 'テンプレートで始める',
+
+  // The eight areas that fit the goal (src/lib/planOnboarding.ts): the line under the preview, the links that swap them, the spoken line
+  goalAreasCaption: '目標に合う分野を選びました',
+  goalAreasOff: '基本の分野にする',
+  goalAreasOffHint: '8つの分野を基本のものに変えます',
+  goalAreasOn: '目標に合う分野にする',
+  goalAreasOnHint: '8つの分野を目標に合うものに変えます',
+  goalAreasSay: ({ areas }) => `目標に合う分野：${areas}`,
+  unpickHintGoal: '目標に合う分野に戻します',
 } satisfies Like<typeof ko>;
