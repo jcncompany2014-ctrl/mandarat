@@ -121,4 +121,7 @@ export default {
   countNowSpeech: ({ goalText, nowText, unit }) => (unit ? `${nowText} of ${goalText} ${unit}` : `${nowText} of ${goalText}`),
   pageSpeech: ({ n, total }) => `Page ${n} of ${total}`,
   ledgerHabitSpeech: ({ done, total }) => `${groupNum(done)} of ${groupNum(total)} ${plural(total, 'time', 'times')}`,
+
+  planTitle: 'Suggested actions',
+  planHint: 'Fills in the text and the type',
 } satisfies Like<typeof ko>;

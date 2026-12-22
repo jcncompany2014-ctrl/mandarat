@@ -1,5 +1,5 @@
-// 영역 화면이 내놓는 권하는 실천(src/lib/planArea.ts · src/components/plan/PlanArea.tsx).
-// 앞쪽은 순수 도우미(줄의 정보 한 줄 · 구역에 보일 줄), 뒤쪽은 화면이 지키는 것.
+// 영역 화면과 칸 편집 창이 내놓는 권하는 실천(src/lib/planArea.ts · src/components/plan/PlanArea.tsx).
+// 앞쪽은 순수 도우미(줄의 정보 한 줄 · 구역에 보일 줄 · 편집 창의 고르기 줄과 설정), 뒤쪽은 화면이 지키는 것.
 require('./register');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,7 +9,9 @@ const { blankDoc } = require('../src/data/defaults');
 const { GROUPS } = require('../src/data/plan');
 const { msg } = require('../src/i18n');
 const { fillAreaPlan, fillPlanCells, groupName, planFor } = require('../src/lib/plan');
-const { PLAN_FILL_MIN, PLAN_ROWS, areaPlan, offersFill, planMeta, planRows } = require('../src/lib/planArea');
+const { PLAN_FILL_MIN, PLAN_ROWS, areaPlan, offersFill, planHelp, planMeta, planPick, planRows, withPlanConfig } = require('../src/lib/planArea');
+const { applyConfig, configOf, sameConfig } = require('../src/lib/kinds');
+const { suggestKind, withSuggestion } = require('../src/lib/kindSuggest');
 const { textProblems } = require('./i18nLint');
 
 const LANGS = ['ko', 'ja', 'en'];
@@ -272,4 +274,132 @@ test('··· 시트: 채울 수 있으면 "권하는 실천으로 채우기" 줄
   let full = RUN();
   for (let ai = 0; ai < 8; ai++) full = write(full, 0, ai, `내가 쓴 글 ${ai}`);
   assert.deepEqual(fillAreaPlan(full, 0, 'ko', TODAY), []);
+});
+
+// ── 칸 편집 창 ───────────────────────────────────────────────────────────────
+
+test('planHelp: 무리가 있는 영역은 권하는 실천 셋(설정 · 한 줄과 함께), 표에 있는 글은 빠진다', () => {
+  const doc = RUN();
+  const rows = planHelp(doc, 0, 'ko', TODAY);
+  const all = planFor(doc, 0, 'ko', TODAY);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows.map((r) => r.text), all.slice(0, 3).map((s) => s.text));
+  assert.deepEqual(rows.map((r) => r.meta), ['주 3회 습관', '한 번 · 10월 21일까지', '300km 쌓기']);
+  assert.deepEqual(rows.map((r) => r.config), all.slice(0, 3).map((s) => s.config));
+  assert.deepEqual(rows.map((r) => r.key), all.slice(0, 3).map((s) => s.id));
+  // 첫 글을 적은 뒤에는 그다음 셋 — 다른 영역에 적어도 빠진다(표 전체에서 한 번만)
+  const here = planHelp(write(doc, 0, 4, all[0].text), 0, 'ko', TODAY);
+  assert.deepEqual(here.map((r) => r.text), all.slice(1, 4).map((s) => s.text));
+  const there = planHelp(write(doc, 5, 2, all[1].text), 0, 'ko', TODAY);
+  assert.deepEqual(there.map((r) => r.text), [all[0].text, all[2].text, all[3].text]);
+});
+
+test('planHelp: 무리가 없는 영역은 null(편집 창이 이전의 적는 예시를 그대로), 남은 것이 없으면 [] — 범용 글로 메우지 않는다', () => {
+  assert.equal(planHelp(docWith('우리 강아지'), 0, 'ko', TODAY), null);
+  assert.equal(planHelp(docWith(''), 0, 'ko', TODAY), null);
+  // 열 개를 다 적은 표(일곱은 이 영역에, 셋은 다른 영역에) — 빈칸이 남아도 줄이 없다
+  let d = RUN();
+  const all = planFor(d, 0, 'ko', TODAY);
+  all.forEach((s, i) => { d = i < 7 ? write(d, 0, i, s.text) : write(d, 1, i - 7, s.text); });
+  assert.deepEqual(planHelp(d, 0, 'ko', TODAY), []);
+});
+
+test('withPlanConfig: 편집 창의 설정에 입히면 저장한 칸이 한 번에 채운 칸과 같다 — 모든 무리 · 세 언어', () => {
+  const empty = blankDoc().themes[0].actions[0];
+  const base = configOf(empty);
+  let seen = 0;
+  for (const g of GROUPS) {
+    for (const l of LANGS) {
+      const name = groupName(g.id, l);
+      if (!name) continue;
+      for (const s of planFor(docWith(name), 0, l, TODAY)) {
+        const cfg = withPlanConfig(base, s.config);
+        // 편집 창의 저장(글 → 설정)과 한 번에 채우기(fillPlanCells: 글 → 설정)가 같은 칸을 만든다
+        assert.deepEqual(applyConfig({ ...empty, text: s.text }, cfg, DAY), applyConfig({ ...empty, text: s.text }, s.config, DAY), `${l} ${s.id}`);
+        assert.ok(sameConfig(cfg, s.config), `${l} ${s.id}`);
+        seen += 1;
+      }
+    }
+  }
+  assert.ok(seen >= 30);
+});
+
+test('withPlanConfig: 유형 고르기가 보는 값 — 주 N회는 요일을 비우고, 쌓기는 목표 · 단위 · 한 번에 더할 수, 한 번은 마감', () => {
+  const base = configOf(blankDoc().themes[0].actions[0]);
+  assert.deepEqual(base, { kind: 'once', days: [0, 1, 2, 3, 4, 5, 6], perWeek: 3, goal: undefined, unit: '', step: 1, count: 0 });
+  // 습관 — 편집 창은 요일이 비어 있으면 '횟수로'(주 N회)로 본다
+  assert.deepEqual(withPlanConfig(base, { kind: 'habit', perWeek: 4 }), { ...base, kind: 'habit', days: [], perWeek: 4 });
+  assert.deepEqual(withPlanConfig(base, { kind: 'habit', days: [6] }), { ...base, kind: 'habit', days: [6] });
+  assert.deepEqual(withPlanConfig(base, { kind: 'habit' }).days, [0, 1, 2, 3, 4, 5, 6]);
+  // 쌓기 — 한 번에 더할 수가 없으면 1, 단위가 없으면 빈 글
+  assert.deepEqual(withPlanConfig(base, { kind: 'count', goal: 300, count: 0, unit: 'km', step: 5 }), { ...base, kind: 'count', goal: 300, unit: 'km', step: 5, count: 0 });
+  assert.deepEqual(withPlanConfig({ ...base, unit: '권', step: 2 }, { kind: 'count', goal: 3, count: 0 }), { ...base, kind: 'count', goal: 3, unit: '', step: 1, count: 0 });
+  // 한 번 — 마감이 있으면 그 날짜, 없으면 이전에 고른 마감도 지운다
+  assert.equal(withPlanConfig(base, { kind: 'once', due: '2026-10-21' }).due, '2026-10-21');
+  assert.ok(!('due' in withPlanConfig({ ...base, due: '2026-12-01' }, { kind: 'once' })));
+  // 마음가짐 — 다른 유형의 값은 그대로(유형을 바꿔 보면 돌아온다)
+  assert.deepEqual(withPlanConfig({ ...base, due: '2026-12-01' }, { kind: 'mind' }), { ...base, due: '2026-12-01', kind: 'mind' });
+  // 받은 설정을 고치지 않는다
+  const b = { ...base, due: '2026-12-01' };
+  withPlanConfig(b, { kind: 'once' });
+  assert.equal(b.due, '2026-12-01');
+});
+
+test('withPlanConfig는 글에서 유형을 알아보지 않는다 — 글만 봐서는 알 수 없는 마음가짐 · 마감 · 한 번에 더할 수까지 정해진 그대로', () => {
+  const base = configOf(blankDoc().themes[0].actions[0]);
+  const all = planFor(RUN(), 0, 'ko', TODAY);
+  // 마음가짐 — 글에서는 알아볼 수 없다(알아보는 길로 가면 '한 번'이 된다)
+  const mind = all.find((s) => s.config.kind === 'mind');
+  assert.equal(suggestKind(mind.text, 'ko'), null);
+  assert.equal(withPlanConfig(base, mind.config).kind, 'mind');
+  // 한 번 — 글에는 마감이 없지만 권하는 실천에는 있다
+  const once = all.find((s) => s.config.kind === 'once' && s.config.due);
+  assert.equal(withPlanConfig(base, once.config).due, once.config.due);
+  assert.equal(withSuggestion(base, suggestKind(once.text, 'ko') ?? { kind: 'once' }).due, undefined);
+  // 쌓기 — 글에서 읽으면 한 번에 1씩, 권하는 실천은 5km씩
+  const km = all.find((s) => s.config.kind === 'count' && (s.config.step ?? 1) !== 1);
+  assert.equal(withPlanConfig(base, km.config).step, km.config.step);
+  assert.equal(withSuggestion(base, suggestKind(km.text, 'ko')).step, 1);
+  assert.ok(!sameConfig(withSuggestion(base, suggestKind(km.text, 'ko')), withPlanConfig(base, km.config)));
+});
+
+test('planPick: 고른 글 그대로면 on, 고치면 edited, 다 지우면 cleared, 고르지 않았으면 none', () => {
+  assert.equal(planPick(null, ''), 'none');
+  assert.equal(planPick(undefined, '아무 글'), 'none');
+  assert.equal(planPick('주 3회 30분 달리기', '주 3회 30분 달리기'), 'on');
+  assert.equal(planPick('주 3회 30분 달리기', '주 3회 20분 달리기'), 'edited');
+  // 끝에 빈칸을 하나 넣어도 고친 글이다(그 사람이 손댄 글)
+  assert.equal(planPick('주 3회 30분 달리기', '주 3회 30분 달리기 '), 'edited');
+  assert.equal(planPick('주 3회 30분 달리기', ''), 'cleared');
+  assert.equal(planPick('주 3회 30분 달리기', '   '), 'cleared');
+});
+
+test('편집 창: 무리가 있는 영역의 빈 칸은 권하는 실천 줄 — 누르면 글과 설정이 함께, 그 밖의 영역은 이전의 적는 예시 그대로', () => {
+  const e = src('src/overlays/CellEditor.tsx');
+  // 줄: 권하는 실천이 먼저, 무리가 없으면 이전 코드 그대로(영역 이름의 적는 예시 가운데 이 영역에 없는 셋)
+  assert.match(e, /const plan = planHelp\(doc, editor\.ti\);\s*if \(plan\) return plan;/);
+  assert.match(e, /return suggestActions\(theme\.title\)\.filter\(\(s\) => !taken\.has\(s\)\)\.slice\(0, 3\)\.map\(\(s\) => \(\{ key: s, text: s \}\)\);/);
+  assert.match(e, /if \(editor\.kind !== 'action' \|\| !emptyAction \|\| text\.trim\(\)\) return \[\];/);
+  // 무리 이름과 힌트는 권하는 실천일 때만 바뀐다 — 영역 화면의 구역과 같은 이름
+  assert.match(e, /<Group M=\{M\} label=\{help\[0\]\.config \? ed\.planTitle : ed\.helpTitle\}>/);
+  assert.match(e, /accessibilityHint=\{s\.config \? ed\.planHint : ed\.helpHint\}/);
+  for (const l of LANGS) assert.equal(msg(l).editor.planTitle, msg(l).chart.areaPlanTitle, l);
+  assert.deepEqual(LANGS.map((l) => msg(l).editor.planHint), ['누르면 내용과 유형을 함께 적어요', 'タップすると内容と種類が入ります', 'Fills in the text and the type']);
+  // 누르면: 글을 넣고, 권하는 실천이면 그것을 기억한다(적는 예시는 null — 이전처럼 글에서 알아본다)
+  assert.match(e, /const takeHelp = \(s: EditorHelp\) => \{\s*tap\(\);\s*setText\(s\.text\);[\s\S]{0,120}setPlanned\(s\.config \? s : null\);\s*setAutoKind\(true\);\s*inputRef\.current\?\.focus\(\);/);
+  // 고른 글 그대로인 동안: 그 설정을 유형 고르기에 입힌다(숫자 칸까지) — 글에서 알아보는 길로 가지 않는다
+  assert.match(e, /const pick = planPick\(planned\?\.text, text\);/);
+  assert.match(e, /if \(pick === 'on' && planCfg\) \{\s*setCfg\(\(c\) => withPlanConfig\(c, planCfg\)\);\s*if \(planCfg\.kind === 'count'\) setNums\(numTexts\(withPlanConfig\(\{ kind: 'count' \}, planCfg\)\)\);\s*setIssue\(null\);\s*return;\s*\}/);
+  const effect = e.slice(e.indexOf("if (pick === 'on' && planCfg) {"), e.indexOf('// 이미 있던 칸은 다른 유형으로 읽히면'));
+  assert.ok(effect.indexOf('return;') < effect.indexOf('applySuggestion(suggestion, false);'), '권하는 실천의 글에는 글에서 알아본 유형을 입히지 않는다');
+  // 다 지우면 고르기 전으로 — 권한 마감 · 숫자가 다음에 적는 글에 남지 않는다
+  assert.match(e, /if \(pick === 'cleared'\) \{\s*const c0: KindConfig = action \? configOf\(action\) : \{ kind: 'once' \};\s*setPlanned\(null\);\s*setCfg\(c0\);\s*setNums\(numTexts\(c0\)\);\s*return;\s*\}/);
+  // 고른 글에는 '글을 보고 골랐어요'도, '…로 바꿀까요?'도 없다 — 글에서 알아본 것이 아니다
+  assert.match(e, /auto=\{autoKind && !!suggestion && pick !== 'on'\}/);
+  assert.match(e, /const offerable = !!action && \(action\.kind == null \|\| text\.trim\(\) !== action\.text\.trim\(\)\) && pick !== 'on';/);
+  // 다른 칸으로 넘어가면 잊는다
+  const reset = e.slice(e.indexOf('if (stateKey !== key) {'), e.indexOf('// 다음 칸으로 넘어가면 같은 입력칸에'));
+  assert.match(reset, /setPlanned\(null\);/);
+  // 저장은 이전 그대로 — 글과 설정을 함께 적는다
+  assert.match(e, /if \(v !== action\.text\) setActionText\(editor\.ti, editor\.ai, v\);\s*setActionConfig\(editor\.ti, editor\.ai, cfg\);/);
 });

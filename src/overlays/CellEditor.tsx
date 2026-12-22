@@ -27,6 +27,7 @@ import { fmtDateLong, fmtDateSpeech } from '../lib/text';
 import { suggestActions } from '../lib/suggest';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSuggest';
+import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
 import { announce, reducedMotion } from '../lib/useReducedMotion';
 import { cellTitleSpeech, dueSpeech, nextCellSpeech } from '../lib/sheetSpeech';
 import { EDITOR_DRAFT_KEY, draftDiffers, draftFits, parseDraft, serializeDraft, type EditorDraft } from '../lib/editorDraft';
@@ -236,6 +237,8 @@ function Editor({ editor }: { editor: EditorTarget }) {
   const [autoKind, setAutoKind] = useState(() => fresh().autoKind);
   const [touched, setTouched] = useState(false);
   const [issue, setIssue] = useState<CountIssue | null>(null);
+  // 아래 줄에서 고른 권하는 실천 — 글이 그대로인 동안 그 설정을 그대로 둔다(글에서 유형을 다시 알아보지 않는다)
+  const [planned, setPlanned] = useState<EditorHelp | null>(null);
   const countTouched = useRef(!!fresh().cfg.count);
   // 처음 열 때 글이 있던 실천 칸은 키보드를 바로 올리지 않는다(유형·마감만 고치러 온 경우가 많다)
   const [autoFocus] = useState(() => editor.kind !== 'action' || !m.initial.trim());
@@ -250,6 +253,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
     setAutoKind(f.autoKind);
     setTouched(false);
     setIssue(null);
+    setPlanned(null);
     countTouched.current = !!f.cfg.count;
   }
 
@@ -284,13 +288,31 @@ function Editor({ editor }: { editor: EditorTarget }) {
     }
   }, []);
 
+  // 권하는 실천을 고른 글 그대로면('on') 그 설정을 사람이 고른 것처럼 입힌다 — 저장하면 글과 설정이 함께 적힌다.
+  // 글을 고치면 이전처럼 글에서 알아보고, 다 지우면 고르기 전으로(권한 마감 · 숫자가 다른 글에 남지 않게)
+  const pick = planPick(planned?.text, text);
+  const planCfg = planned?.config;
   useEffect(() => {
     if (!autoKind) return;
+    if (pick === 'on' && planCfg) {
+      setCfg((c) => withPlanConfig(c, planCfg));
+      if (planCfg.kind === 'count') setNums(numTexts(withPlanConfig({ kind: 'count' }, planCfg)));
+      setIssue(null);
+      return;
+    }
+    if (pick === 'cleared') {
+      const c0: KindConfig = action ? configOf(action) : { kind: 'once' };
+      setPlanned(null);
+      setCfg(c0);
+      setNums(numTexts(c0));
+      return;
+    }
     applySuggestion(suggestion, false);
-  }, [autoKind, suggestion, applySuggestion]);
+  }, [autoKind, suggestion, applySuggestion, pick, planCfg]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 이미 있던 칸은 다른 유형으로 읽히면 한 번 물어본다 — 유형을 직접 정해 둔 칸은 글을 고쳤을 때만
-  const offerable = !!action && (action.kind == null || text.trim() !== action.text.trim());
+  // 이미 있던 칸은 다른 유형으로 읽히면 한 번 물어본다 — 유형을 직접 정해 둔 칸은 글을 고쳤을 때만.
+  // 권하는 실천을 고른 글에는 묻지 않는다(설정이 정해진 글이다)
+  const offerable = !!action && (action.kind == null || text.trim() !== action.text.trim()) && pick !== 'on';
   const offer = offerable && !autoKind && !touched && suggestion && !sameConfig(withSuggestion(cfg, suggestion), cfg) ? suggestion : null;
 
   const toBottom = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: !reducedMotion() }), 60);
@@ -486,16 +508,21 @@ function Editor({ editor }: { editor: EditorTarget }) {
 
   // ── 그리기 ──────────────────────────────────────────────────────────────
   const emptyAction = !!action && !action.text.trim();
-  const help = useMemo(() => {
+  const help = useMemo((): EditorHelp[] => {
     if (editor.kind !== 'action' || !emptyAction || text.trim()) return [];
+    // 이름이 맞는 무리가 있는 영역은 권하는 실천(설정과 함께) — 남은 것이 없으면 줄도 없다
+    const plan = planHelp(doc, editor.ti);
+    if (plan) return plan;
     const theme = doc.themes[editor.ti];
     const taken = new Set(theme.actions.map((a) => a.text.trim()).filter(Boolean));
-    return suggestActions(theme.title).filter((s) => !taken.has(s)).slice(0, 3);
+    return suggestActions(theme.title).filter((s) => !taken.has(s)).slice(0, 3).map((s) => ({ key: s, text: s }));
   }, [editor, emptyAction, text, doc.themes]);
 
-  const takeHelp = (s: string) => {
+  const takeHelp = (s: EditorHelp) => {
     tap();
-    setText(s);
+    setText(s.text);
+    // 권하는 실천이면 그 설정까지(위의 effect가 입힌다) — 적는 예시는 이전처럼 글만 넣고 글에서 알아본다
+    setPlanned(s.config ? s : null);
     setAutoKind(true);
     inputRef.current?.focus();
   };
@@ -572,10 +599,10 @@ function Editor({ editor }: { editor: EditorTarget }) {
         {action ? <GuideChips M={M} text={text} /> : preview ? <Note M={M} text={preview} live /> : null}
 
         {help.length > 0 && (
-          <Group M={M} label={ed.helpTitle}>
+          <Group M={M} label={help[0].config ? ed.planTitle : ed.helpTitle}>
             <View>
               {help.map((s, i) => (
-                <Row key={s} M={M} bare title={s} divider={i > 0} onPress={() => takeHelp(s)} accessibilityHint={ed.helpHint} />
+                <Row key={s.key} M={M} bare title={s.text} meta={s.meta} divider={i > 0} titleLines={s.config ? 2 : 1} onPress={() => takeHelp(s)} accessibilityHint={s.config ? ed.planHint : ed.helpHint} />
               ))}
             </View>
           </Group>
@@ -590,7 +617,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
             setCfg={editCfg}
             setNum={setNum}
             onKind={pickKind}
-            auto={autoKind && !!suggestion}
+            auto={autoKind && !!suggestion && pick !== 'on'}
             offer={offer}
             onTakeOffer={() => {
               if (!offer) return;

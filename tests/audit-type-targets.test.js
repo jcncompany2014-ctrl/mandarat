@@ -324,8 +324,8 @@ test('처음 표: 권하는 글은 한 줄에 하나씩(kit Row, 칸 편집 창�
   assert.match(first, /accessibilityLabel=\{m\.chart\.suggestSay\(\{ text: t, n: ai \+ 1 \}\)\}/);
   assert.doesNotMatch(g, /SuggestTile|adjustsFontSizeToFit|pickGap|pickH/);
   assert.doesNotMatch(first, /flexDirection: 'row', gap: INVITE/);
-  // 칸 편집 창의 '이런 실천은 어때요'도 같은 줄
-  assert.match(src('src/overlays/CellEditor.tsx'), /<Row key=\{s\} M=\{M\} bare title=\{s\} divider=\{i > 0\}/);
+  // 칸 편집 창의 '이런 실천은 어때요'(권하는 실천은 그 아래 한 줄까지)도 같은 줄
+  assert.match(src('src/overlays/CellEditor.tsx'), /<Row key=\{s\.key\} M=\{M\} bare title=\{s\.text\} meta=\{s\.meta\} divider=\{i > 0\}/);
 });
 
 test('처음 표: 이름을 바꿔 맞는 예시가 없는 영역에는 범용 예시를 권하지 않는다 — 기본 영역은 세 언어 모두 그대로 권한다', () => {

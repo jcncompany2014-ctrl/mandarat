@@ -115,4 +115,7 @@ export default {
   countNowSpeech: ({ goalText, nowText, unit }) => `${goalText}${unit}のうち${nowText}${unit}です`,
   pageSpeech: ({ n, total }) => `${total}ページ中${n}ページ目`,
   ledgerHabitSpeech: ({ done, total }) => `${groupNum(total)}回のうち${groupNum(done)}回`,
+
+  planTitle: 'おすすめの行動',
+  planHint: 'タップすると内容と種類が入ります',
 } satisfies Like<typeof ko>;
