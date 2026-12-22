@@ -2,6 +2,7 @@ import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useWindowDimensions } from '../lib/screen';
 import { Text } from '../components/AppText';
+import { QuietAction } from '../components/common';
 import { animateLayout } from '../lib/layoutAnim';
 import { EmptyState } from '../components/EmptyState';
 import { RatingBoxes, metaText } from '../components/KindBits';
@@ -15,6 +16,7 @@ import type { M } from '../theme/usePalette';
 import { useUIActions } from '../navigation/ui';
 import { useActions, useDoc, dateKey } from '../store/MandaratContext';
 import { tap } from '../lib/haptics';
+import { TID } from '../lib/testIds';
 import { useTodayCheck } from '../lib/useTodayCheck';
 import { checkHintText } from '../lib/todayCheck';
 import { kindLine, ratingOf } from '../lib/kinds';
@@ -24,7 +26,7 @@ import { canPickAny } from '../lib/pick';
 import { TODAY_SPACE as S } from '../lib/todayList';
 import { announce } from '../lib/useReducedMotion';
 import {
-  columnHead, lastWeekRatingTarget, mindProgress, runText, streakCell, streakRows, streakSummary, streakSummaryLabel,
+  MIND_FOLD, columnHead, lastWeekRatingTarget, mindLead, mindProgress, runText, streakCell, streakRows, streakSummary, streakSummaryLabel,
 } from '../lib/todayModes';
 import { sameProps } from '../lib/sameProps';
 import { msg } from '../i18n';
@@ -42,6 +44,7 @@ const areaName = (title: string | undefined, ti: number) => title?.trim() || msg
 /**
  * 마음가짐 칸은 날마다 체크하지 않고 한 주에 한 번 점수를 매긴다 — 오늘 화면 아래에 늘 두어 날마다 떠올리게 한다.
  * 줄마다: 글 + 영역(누르면 실천 자세히 보기) 아래에 1~5 낱칸(RatingBoxes fill). 같은 점수를 다시 누르면 지운다.
+ * 다섯 개부터는 세 줄만 먼저 보이고(아직 매기지 않은 것부터) 나머지는 '더 보기'로 편다 — 표를 다 채우면 열 개가 넘는다.
  * 마음가짐 칸이 없으면 그리지 않는다. 월·화요일에 지난주 점수를 안 매긴 칸이 있으면 '지난주 점수 매기기 ›'로 한 주 돌아보기를 연다.
  */
 export function MindWeek({ M }: { M: M }) {
@@ -55,14 +58,21 @@ export function MindWeek({ M }: { M: M }) {
     const now = new Date();
     const list = doc.themes.flatMap((th, ti) =>
       th.actions.map((a, ai) => ({ a, ti, ai })).filter(({ a }) => a.text.trim() && kindOf(a) === 'mind'),
-    ).map((x) => ({ ...x, score: ratingOf(x.a, now) }));
+    ).map((x) => ({ ...x, key: `${x.ti}-${x.ai}`, score: ratingOf(x.a, now) }));
     return {
       items: list,
       rated: list.filter((x) => x.score > 0).length,
       lastWeek: list.length > 0 ? lastWeekRatingTarget(doc, now) : null,
     };
   }, [doc, day, clock]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState(false);
+  // 먼저 보일 셋 — 날이 바뀌거나 마음가짐 칸이 늘고 줄 때만 다시 정한다(점수를 매기는 동안 줄이 자리를 옮기지 않게)
+  const sig = `${day}|${items.map((x) => x.key).join()}`;
+  const [lead, setLead] = useState(() => ({ sig, keys: mindLead(items) }));
+  if (lead.sig !== sig) setLead({ sig, keys: mindLead(items) });
   if (items.length === 0) return null;
+  const folds = items.length >= MIND_FOLD.from;
+  const shown = folds && !open ? items.filter((x) => lead.keys.includes(x.key)) : items;
 
   return (
     <View style={{ marginTop: S.module }}>
@@ -70,9 +80,9 @@ export function MindWeek({ M }: { M: M }) {
       {rated === 0 && (
         <Text style={[ROLE.note, { color: M.print, marginBottom: S.labelGap }]}>{m.today.mindIntro}</Text>
       )}
-      {items.map(({ a, ti, ai, score }, i) => (
+      {shown.map(({ a, ti, ai, key, score }, i) => (
         <MindRow
-          key={`${ti}-${ai}`}
+          key={key}
           M={M}
           ti={ti}
           ai={ai}
@@ -84,6 +94,15 @@ export function MindWeek({ M }: { M: M }) {
           onRate={rateMind}
         />
       ))}
+      {folds && (
+        <QuietAction
+          M={M}
+          testID={TID.mindMore}
+          label={open ? m.today.mindLess : m.today.mindMore({ n: items.length - shown.length })}
+          onPress={() => { tap(); animateLayout(); setOpen(!open); }}
+          style={{ marginTop: S.labelGap }}
+        />
+      )}
       {lastWeek && (
         <Row
           M={M}

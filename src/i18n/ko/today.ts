@@ -177,4 +177,7 @@ export default {
   tryBy: ({ d, y }: { d: Date; y: number }) => `${y ? `${fmt.year({ y })} ` : ''}${fmt.monthDay({ d })}까지`,
   /** 줄의 화면 읽기 — 글 · 영역 · 정보, 그리고 누르면 하는 일 */
   trySay: ({ text, area, meta }: { text: string; area: string; meta: string }) => `${text}, ${area}, ${meta}, 오늘 할 일에 담기`,
+  /** 마음가짐이 다섯 개부터 — 나머지 펴기 · 접기 */
+  mindMore: ({ n }: { n: number }) => `마음가짐 ${n}개 더 보기`,
+  mindLess: '접기',
 } satisfies Namespace;

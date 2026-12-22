@@ -129,4 +129,6 @@ export default {
   tryTitle: '今日やってみること',
   tryBy: ({ d, y }) => `${y ? fmt.year({ y }) : ''}${fmt.monthDay({ d })}まで`,
   trySay: ({ text, area, meta }) => `${text}、${area}、${meta}、今日やることに追加`,
+  mindMore: ({ n }) => `心がけをあと${n}件表示`,
+  mindLess: '閉じる',
 } satisfies Like<typeof ko>;

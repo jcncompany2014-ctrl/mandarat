@@ -93,6 +93,18 @@ export function mindProgress(total: number, rated: number, l?: Lang): string {
   return msg(l).today.mindProgress({ total, done: rated });
 }
 
+/** 이번 주 마음가짐은 다섯 개부터 접는다 — 세 줄만 먼저 보이고 나머지는 '더 보기' 아래에 */
+export const MIND_FOLD = { from: 5, show: 3 } as const;
+
+/**
+ * 접었을 때 먼저 보일 줄의 키 — 이번 주에 아직 점수를 매기지 않은 것부터 차례대로 셋. 접을 만큼 많지 않으면 모두.
+ * 오늘 화면에 들어올 때 한 번 정한다: 점수를 매겨도 그 줄은 그대로 있고, 다음에 들어오면 다음 셋이 온다.
+ */
+export function mindLead(items: readonly { key: string; score: number }[]): string[] {
+  if (items.length < MIND_FOLD.from) return items.map((x) => x.key);
+  return [...items.filter((x) => x.score === 0), ...items.filter((x) => x.score > 0)].slice(0, MIND_FOLD.show).map((x) => x.key);
+}
+
 /**
  * '지난주 점수 매기기 ›'를 걸 주(월요일 키) — 없으면 null.
  * 월·화요일에, 지난주 점수를 매기지 않은 마음가짐 칸이 있고, 지난주 돌아보기를 권할 때(ritualTarget)만.

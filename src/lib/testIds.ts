@@ -143,6 +143,9 @@ export const TID = {
   todayTry: (i: number) => `today-try-${i}`,
   todayTryAdd: (i: number) => `today-try-add-${i}`,
 
+  // 오늘 화면의 이번 주 마음가짐 — 나머지 펴기 · 접기
+  mindMore: 'mind-more',
+
   // 홈의 '실천 칸 채우기 · n/64' 한 줄
   homeFill: 'home-fill',
 

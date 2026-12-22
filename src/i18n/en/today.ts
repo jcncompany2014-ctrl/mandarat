@@ -133,4 +133,6 @@ export default {
   tryTitle: 'Try today',
   tryBy: ({ d, y }) => `by ${fmt.monthDay({ d })}${y ? `, ${y}` : ''}`,
   trySay: ({ text, area, meta }) => `${text}, ${area}, ${meta}, add to Today`,
+  mindMore: ({ n }) => `Show ${n} more`,
+  mindLess: 'Show fewer',
 } satisfies Like<typeof ko>;
