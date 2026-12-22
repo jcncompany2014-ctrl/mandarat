@@ -1,5 +1,6 @@
 // 予想する行動の文(ja) — money。骨組みは src/data/plan/groups/money.ts。
-// 記録・ルール・習慣・学びだけを書く。利益を約束したり、何を買うかを勧めたりしない。金額はどの家計にも合うように(100円・生活費1か月分)。
+// 記録・ルール・習慣・学びだけを書く。利益を約束したり、何を買うかを勧めたりしない。
+// 金額はどの家計にも合うように(100円・生活費1か月分・自分で決めた目標)。積み上げは金額ではなく回数・月・日を数える。
 import type { MoneyId, PlanGroupText } from '../../../data/plan/types';
 
 export const TEXT: Record<MoneyId, PlanGroupText> = {
@@ -7,10 +8,10 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
     name: 'お金',
     keys: ['お金', '家計', 'マネー', '資産', '金銭', '財務', '金融', '老後', '年金', '保険', 'お金の勉強', 'マネープラン'],
     items: {
-      log: '毎日使ったお金を書く',
+      log: '毎日、使ったお金を書く',
       fixed: '毎月の固定費を書き出す',
       closing: { text: '月末に家計を12回ふりかえる', unit: '回' },
-      sunday: '日曜の夜に1週間の支出を見る',
+      sunday: '日曜に1週間の支出を見直す',
       networth: '資産と借入を1枚に書き出す',
       less: '収入より少なく使う',
       wait: '大きな買い物は一晩おく',
@@ -42,10 +43,10 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
       daily: '毎日家計簿をつける',
       tool: '家計簿アプリかノートを決める',
       nospend: { text: 'お金を使わない日を100日', unit: '日' },
-      week: '月曜に今週使う額を決める',
+      week: '月曜に今週の予算を決める',
       subs: '使っていないサブスクを解約',
       needs: '必要なものと欲しいものを分ける',
-      cheap: '安いからという理由で買わない',
+      cheap: '安いだけでは買わない',
       year: '1年の支出を1枚にまとめる',
       nospend2: '週2日はお金を使わない',
       phone: 'スマホの料金プランを見直す',
@@ -53,7 +54,7 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
   },
   invest: {
     name: '投資',
-    keys: ['投資', '株', '株式', 'nisa', 'ideco', '投資信託', '資産運用', '運用', '資産形成', '不動産投資', '投資の勉強'],
+    keys: ['投資', '株', '株式', 'nisa', 'ideco', '投資信託', '資産運用', '運用', '資産形成', '不動産投資', '投資の勉強', '株の勉強'],
     items: {
       study3: '週3回20分投資を学ぶ',
       primer: '投資の入門書を1冊選ぶ',
@@ -79,7 +80,7 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
       worth: '自分の仕事を安売りしない',
       same: '収入が増えても暮らしは変えない',
       negotiate: '給与か単価の交渉を1回する',
-      ideas: '週1回、収入を増やす方法を調べる',
+      ideas: '週1回、収入を増やす案を書く',
       start: '小さな副収入を1つ始める',
     },
   },

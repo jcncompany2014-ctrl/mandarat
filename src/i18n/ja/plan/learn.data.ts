@@ -1,5 +1,6 @@
 // 予想する行動の文(ja) — learn。骨組みは src/data/plan/groups/learn.ts。
-// 「英語の勉強」「試験勉強」のように二つのまとまりの語が入る名前は、長い手がかりで行き先を決めておく。
+// 「英語の勉強」「受験勉強」のように二つのまとまりの語が入る名前は、長い手がかりで行き先を決めておく
+// (同じ長さの手がかりが二つ当たると前のまとまりが勝つので、そのままでは「勉強」を持つ学びに行く)。
 import type { LearnId, PlanGroupText } from '../../../data/plan/types';
 
 export const TEXT: Record<LearnId, PlanGroupText> = {
@@ -10,12 +11,12 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       weekdays: '平日に30分学ぶ',
       subject: '今年学ぶテーマを1つ決める',
       learned: { text: '学んだことを100個書きとめる', unit: '個' },
-      plan: '月曜に今週学ぶことを決める',
+      plan: '月曜に今週の学習計画を立てる',
       intro: '入門書か講座を1つやり終える',
       lookup: 'わからないことはすぐ調べる',
       explain: '学んだことを自分の言葉で話す',
       project: '人に見せられる成果を1つ作る',
-      talks: '週2回、講演や番組から学ぶ',
+      talks: '週2回、講演か教養番組を見る',
       place: '学ぶ時間と場所を決める',
     },
   },
@@ -31,7 +32,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       drop: '合わない本は途中でやめていい',
       lines: { text: '心に残った一文を50個書き写す', unit: '個' },
       best: '今年のベスト3冊を選ぶ',
-      visit: '週1回、書店か図書館に寄る',
+      visit: '週1回図書館に行く',
       card: '図書館の利用カードを作る',
     },
   },
@@ -41,11 +42,11 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
     items: {
       lessons3: '週3回、講座を1回分進める',
       enroll: '受ける講座を1つ選んで申し込む',
-      lessons: { text: '今年講義を100回分受ける', unit: '回分' },
+      lessons: { text: '今年講座を100回分進める', unit: '回分' },
       homework: '土曜の午前に課題と実習をする',
       finish: '講座を1つ最後まで受ける',
       hands: '見るだけでなく手を動かす',
-      restart: '遅れたら1回分からやり直す',
+      restart: '遅れても、まず1回分だけ',
       three: '今年講座を3つやり遂げる',
       notes: '週1回講座のノートを整理する',
       slot: '受講する曜日と時間を決める',
@@ -53,12 +54,12 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
   },
   language: {
     name: '語学',
-    keys: ['語学', '英語', '英会話', '外国語', '韓国語', '中国語', '言語', 'スペイン語', 'フランス語', '英語の勉強', '英語学習', 'リスニング'],
+    keys: ['語学', '英語', '英会話', '外国語', '韓国語', '中国語', '言語', 'スペイン語', 'フランス語', '英語の勉強', '英語学習', '英語勉強'],
     items: {
       shadow: '毎日15分聞いて声に出す',
       material: '教材かアプリを1つ決める',
       phrases: { text: '新しい表現を500個覚える', unit: '個' },
-      talk: '水曜の夜に30分会話の練習',
+      talk: '水曜の夜に会話の練習',
       level: 'レベルチェックを受ける',
       speak: '間違えてもまず話す',
       diary: { text: '外国語で日記を50回書く', unit: '回' },
@@ -85,7 +86,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
   },
   exam: {
     name: '試験',
-    keys: ['試験', '資格', '検定', '受験', '合格', '模試', '過去問', '簿記', '英検', 'toeic', '試験勉強', '資格の勉強'],
+    keys: ['試験', '資格', '検定', '受験', '合格', '簿記', '英検', 'toeic', '試験勉強', '受験勉強', '資格勉強', '資格の勉強'],
     items: {
       weekdays: '平日に30分過去問を解く',
       register: '試験日を調べて申し込む',
@@ -110,7 +111,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       quarter: '3か月分の学びを1枚にまとめる',
       recall: '見る前にまず思い出す',
       forget: '忘れても自分を責めない',
-      year: '今年学んだことを1冊にまとめる',
+      year: '今年のノートを1冊にまとめる',
       teach: '週1回、人に説明してみる',
       app: '暗記カードのアプリを試す',
     },
