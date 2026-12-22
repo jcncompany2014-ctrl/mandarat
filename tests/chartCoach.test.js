@@ -258,3 +258,18 @@ test('화면: 권하는 줄은 예상에서 오고, 누르면 usePlanFill로 글
   assert.match(g, /<ChartCoach M=\{M\} coach=\{coach\} \/>/);
   assert.doesNotMatch(g, /kindSuggest|pickedConfig|suggestActions|exampleGroup|setActionText|setActionConfig/);
 });
+
+test("화면: '빈칸 n개 한 번에 채우기'는 그 영역의 남은 빈칸을 usePlanFill로 — 채울 것이 있을 때만 그린다", () => {
+  const c = src('src/components/plan/ChartCoach.tsx');
+  assert.match(c, /const onFillArea = \(\) => \{ if \(offer\) \{ tap\(\); fill\(offer\.area\); \} \};/);
+  assert.match(c, /offer\.area\.length > 0/);
+  assert.match(c, /testID=\{TID\.planFillArea\}\s+M=\{M\}\s+label=\{m\.chart\.fillArea\(\{ n: offer\.area\.length \}\)\}\s+onPress=\{onFillArea\}/);
+  assert.match(c, /accessibilityLabel=\{m\.chart\.fillAreaSay\(\{ area, n: offer\.area\.length \}\)\}/);
+  const { msg } = require('../src/i18n');
+  assert.equal(msg('ko').chart.fillArea({ n: 7 }), '빈칸 7개 한 번에 채우기');
+  assert.equal(msg('ko').chart.fillAreaSay({ area: '달리기', n: 7 }), '달리기의 빈칸 7개를 권하는 실천으로 한 번에 채우기');
+  assert.equal(msg('ja').chart.fillArea({ n: 7 }), '空きの7マスをまとめて埋める');
+  assert.equal(msg('en').chart.fillArea({ n: 2 }), 'Fill 2 empty squares at once');
+  // 알림은 적은 수를 말한다('채웠어요'는 달성과 헷갈려 쓰지 않는다)
+  assert.equal(msg('ko').chart.planFilled({ n: 7 }), '빈칸 7개에 실천을 적었어요');
+});

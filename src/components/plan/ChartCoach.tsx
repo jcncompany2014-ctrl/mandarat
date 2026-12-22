@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { View } from 'react-native';
 import { Text } from '../AppText';
-import { Button } from '../common';
+import { Button, QuietAction } from '../common';
 import { Icon } from '../Icon';
 import { DyeMark, Row } from '../kit';
 import { areaTitle } from '../../lib/areaPage';
@@ -18,8 +18,8 @@ import { ROLE } from '../../theme/type';
 import type { M } from '../../theme/usePalette';
 import { useMsg } from '../../i18n/react';
 
-/** 처음 화면의 자리(목업 first.html .invite) — 지도 아래 24, 줄 사이 6, 권하는 글(줄 셋) 위 18 · 줄 끝의 + 16, 단추 위 24 */
-const INVITE = { top: 24, gap: 6, picksTop: 18, ctaTop: 24, plus: 16 } as const;
+/** 처음 화면의 자리(목업 first.html .invite) — 지도 아래 24, 줄 사이 6, 권하는 글(줄 셋) 위 18 · 줄 끝의 + 16, 단추 위 24(채우기 줄이 있으면 12) */
+const INVITE = { top: 24, gap: 6, picksTop: 18, ctaTop: 24, ctaTopAfterFill: 12, plus: 16 } as const;
 
 /** 만다라트 탭이 안내에서 알아야 하는 것 — 어느 칸을 가리키는지, 펼쳐져 있는지 */
 export interface ChartCoachState {
@@ -48,6 +48,7 @@ export function useChartCoach(): ChartCoachState {
  * 묻는 말, 안내, 권하는 실천 셋, '직접 쓰기'(그 칸의 편집 창, 차례로 쓰기).
  * 권하는 실천은 그 영역의 예상(src/lib/plan.ts planFor) — 누르면 그 칸에 글과 유형 · 일정을 함께 적는다(usePlanFill, 되돌리기).
  * 한 줄에 하나씩 본문 폭 그대로(칸 편집 창의 '이런 실천은 어때요' 줄과 같은 kit Row).
+ * 줄 아래 '빈칸 n개 한 번에 채우기' — 그 영역의 남은 빈칸을 예상으로 한 번에(두 칸부터). 누르기 전에는 아무것도 적지 않는다.
  * 이름을 바꿔 맞는 예상이 없는 영역에는 범용 예시를 내놓지 않는다(묻는 말과 '직접 쓰기'만).
  */
 export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: ChartCoachState }) {
@@ -58,7 +59,7 @@ export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: 
   const { view, open, area } = coach;
   const { ti, ai } = view;
 
-  // 권하는 실천 — 펼친 동안만 고른다. 마감 날짜가 오늘에서 세어지므로 날이 바뀌면(clock) 다시
+  // 권하는 실천 · 채울 칸 — 펼친 동안만 고른다. 마감 날짜가 오늘에서 세어지므로 날이 바뀌면(clock) 다시
   const offer = useMemo<CoachOffer | null>(
     () => (open && ti >= 0 ? coachOffer(doc, ti) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +68,7 @@ export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: 
 
   const onPick = (s: PlanSuggestion) => { tap(); fill([{ ...s, ti, ai }]); };
   const onWrite = () => { tap(); openEditor({ kind: 'action', ti, ai, seq: true }); };
+  const onFillArea = () => { if (offer) { tap(); fill(offer.area); } };
 
   const picks = offer && offer.picks.length > 0 ? (
     <View>
@@ -86,6 +88,19 @@ export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: 
     </View>
   ) : null;
 
+  // 채우기 줄 — 조용한 글 동작(굵은 먹 글씨, 손끝 44)
+  const fills = offer && offer.area.length > 0 ? (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 16 }}>
+      <QuietAction
+        testID={TID.planFillArea}
+        M={M}
+        label={m.chart.fillArea({ n: offer.area.length })}
+        onPress={onFillArea}
+        accessibilityLabel={m.chart.fillAreaSay({ area, n: offer.area.length })}
+      />
+    </View>
+  ) : null;
+
   if (view.mode !== 'first') return null;
   return (
     <View style={{ marginTop: INVITE.top, paddingHorizontal: GEO.gutter }}>
@@ -98,7 +113,8 @@ export const ChartCoach = memo(function ChartCoach({ M, coach }: { M: M; coach: 
       </Text>
       <Text style={[ROLE.note, { color: M.print, marginTop: INVITE.gap }]}>{m.chart.startNote}</Text>
       {picks && <View style={{ marginTop: INVITE.picksTop }}>{picks}</View>}
-      <Button M={M} label={m.chart.startWrite} onPress={onWrite} style={{ marginTop: INVITE.ctaTop }} />
+      {fills}
+      <Button M={M} label={m.chart.startWrite} onPress={onWrite} style={{ marginTop: fills ? INVITE.ctaTopAfterFill : INVITE.ctaTop }} />
     </View>
   );
 });

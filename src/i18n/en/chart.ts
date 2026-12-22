@@ -81,4 +81,7 @@ export default {
   sketchEmpty: 'empty',
   pickedAs: ({ label, today }) => `Saved as ${label}${today ? ' · on Today’s list' : ''}`,
   planFilled: ({ n }) => `Wrote ${n} ${plural(n, 'square', 'squares')}`,
+
+  fillArea: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} at once`,
+  fillAreaSay: ({ area, n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} in ${area} with suggested actions`,
 } satisfies Like<typeof ko>;

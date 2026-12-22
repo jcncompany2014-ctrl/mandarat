@@ -76,4 +76,7 @@ export default {
   sketchEmpty: '空欄',
   pickedAs: ({ label, today }) => `${label}として書きました${today ? '・「今日」に表示されます' : ''}`,
   planFilled: ({ n }) => `${n}マスに行動を書きました`,
+
+  fillArea: ({ n }) => `空きの${n}マスをまとめて埋める`,
+  fillAreaSay: ({ area, n }) => `「${area}」の空きの${n}マスを、おすすめの行動でまとめて埋める`,
 } satisfies Like<typeof ko>;

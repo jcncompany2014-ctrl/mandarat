@@ -112,4 +112,9 @@ export default {
   pickedAs: ({ label, today }: { label: string; today: boolean }) => `${josa(label, '으로/로')} 담았어요${today ? ' · ‘오늘’에 보여요' : ''}`,
   /** 예상한 실천으로 빈칸을 채운 뒤의 알림(되돌리기와 함께) — '채웠어요'는 달성과 헷갈려 쓰지 않는다 */
   planFilled: ({ n }: { n: number }) => `빈칸 ${n}개에 실천을 적었어요`,
+
+  // ── 64칸까지 이어 쓰기 — 만다라트 탭의 쓰기 안내(src/components/plan/ChartCoach · ChartFillSheet) ──
+  /** 권하는 줄 아래 — 이 영역의 남은 빈칸을 한 번에: '빈칸 7개 한 번에 채우기' */
+  fillArea: ({ n }: { n: number }) => `빈칸 ${n}개 한 번에 채우기`,
+  fillAreaSay: ({ area, n }: { area: string; n: number }) => `${area}의 빈칸 ${n}개를 권하는 실천으로 한 번에 채우기`,
 } satisfies Namespace;
