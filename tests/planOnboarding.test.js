@@ -277,6 +277,23 @@ test('말: 세 언어 — 조용한 한 줄, 링크의 읽는 이름은 보이�
   for (const k of KEYS) assert.doesNotMatch(typeof ko[k] === 'function' ? ko[k]({ areas: 'x' }) : ko[k], /맞추|맞춰|맞췄|맞출|맞춘/, k);
 });
 
+// ── 흐름 ─────────────────────────────────────────────────────────────────────
+
+test('스모크 장면 · 기기 흐름: 예시 목표의 영역을 보고, 기기 흐름은 기본 영역으로 돌려놓고 시작한다', () => {
+  // 웹 스모크(x-i): 예시를 누른 뒤 목표에 맞는 영역 → 기본 영역으로 → 목표에 맞는 영역으로 → 그 영역으로 시작한 표
+  const scene = src('scripts/smoke/x-i.js');
+  assert.match(scene, /const pack = predictedPack\(o\.ex1\);\s*const fitted = pack \? packAreas\(pack, h\.lang\)\.map\(\(a\) => a\.name\) : null;/);
+  assert.match(scene, /await seen\(o\.goalAreasCaption, [^)]*\);\s*await previewSays\(fitted, [^)]*\);/);
+  assert.match(scene, /await h\.tap\(h\.TID\.onbPredictedOff\);\s*await h\.settle\(\);\s*await seen\(o\.defaultAreas, [^)]*\);\s*await previewSays\(seedTitles\(h\.lang\), [^)]*\);/);
+  assert.match(scene, /await h\.tap\(h\.TID\.onbPredicted\);\s*await h\.settle\(\);\s*await previewSays\(fitted, [^)]*\);/);
+  assert.match(scene, /await h\.tap\(h\.TID\.onbStart\);/);
+  assert.ok(scene.indexOf('h.TID.onbStart') < scene.indexOf("fill('')"), '목표 없이 시작하는 길은 그 뒤에 그대로');
+  // 기기 흐름(Maestro): 예시 → (기본 영역으로) → 시작 — 뒤의 흐름은 예전처럼 기본 여덟 영역의 표에서 돈다
+  const flow = src('.maestro/common/onboard.yaml');
+  assert.match(flow, /id: "onb-sample"\s+optional: true\s+#[^\n]*\n- tapOn:\s+id: "onb-predicted-off"\s+optional: true\s+- tapOn:\s+id: "onb-start"/);
+  assert.match(src('docs/v2/device-tests.md'), /onboard\.yaml\s+goal → \(next\) → \(sample\) → \(default areas: onb-predicted-off\) → start/);
+});
+
 test('묶음마다 여덟 영역이 서로 다르다 — 미리보기에 같은 이름이 둘 놓이지 않는다', () => {
   for (const p of PACKS) {
     assert.equal(new Set(p.groups).size, 8, p.id);

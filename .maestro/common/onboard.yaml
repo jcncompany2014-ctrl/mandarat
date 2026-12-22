@@ -18,6 +18,10 @@ appId: com.jcncompany.mandarat
 - tapOn:
     id: "onb-sample"
     optional: true
+# 예시 목표에 맞는 영역이 미리보기에 놓였으면 기본 영역으로 돌려놓는다 — 뒤의 흐름은 기본 여덟 영역의 표에서 돈다
+- tapOn:
+    id: "onb-predicted-off"
+    optional: true
 - tapOn:
     id: "onb-start"
 - extendedWaitUntil:

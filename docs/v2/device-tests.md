@@ -9,7 +9,7 @@ The checks that need a person, and the plan's full list, are in `docs/v2/plan.md
 .maestro/
   config.yaml            maestro test .maestro  → phone/* and ipad/*
   common/                subflows; never run on their own
-    onboard.yaml         goal → (next) → (sample) → start → tab-grid visible
+    onboard.yaml         goal → (next) → (sample) → (default areas: onb-predicted-off) → start → tab-grid visible
     sample.yaml          make sure Today has rows (onb-sample, else Settings › 예시로 채우기)
     settings.yaml        Home › Settings
   phone/  (config.yaml + 12 flows)
