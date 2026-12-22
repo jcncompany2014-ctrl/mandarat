@@ -90,6 +90,35 @@ test('목표 → 묶음: 한 글자 열쇠말은 낱말로 떨어져 있을 때�
   assert.equal(matchedPack('日本一周'), 'travel');
 });
 
+test('목표 → 묶음: 헷갈리기 쉬운 목표', () => {
+  // 직업 이름은 열쇠말이 아니다 — 하려는 일(취업 · 이직)이 이긴다
+  assert.equal(matchedPack('개발자로 취업'), 'jobchange');
+  // 돈의 크기와 사업의 말이 함께 있으면 사업
+  assert.equal(matchedPack('매출 1억'), 'startup');
+  assert.equal(matchedPack('부업으로 월 100만 원'), 'startup');
+  assert.equal(matchedPack('1억 모으기'), 'saving');
+  assert.equal(matchedPack('내 집 마련'), 'saving');
+  // 책을 읽는 것과 내는 것
+  assert.equal(matchedPack('책 100권 읽기'), 'reading');
+  assert.equal(matchedPack('내 책 내기'), 'writer');
+  assert.equal(matchedPack('좋은 아빠 되기'), 'family');
+  assert.equal(matchedPack('금연 성공'), 'fitness');
+  assert.equal(matchedPack('올해는 나를 위해'), null);
+  // 영어: 낱말 하나로는 뜻이 갈리는 말(job · home · weight · company)은 열쇠말이 아니다
+  assert.equal(matchedPack('Do my job well'), null);
+  assert.equal(matchedPack('Work from home'), null);
+  assert.equal(matchedPack('Join a great company'), null);
+  assert.equal(matchedPack('Find a job I love'), 'jobchange');
+  assert.equal(matchedPack('Buy a house'), 'saving');
+  assert.equal(matchedPack('Lose 20 pounds'), 'diet');
+  assert.equal(matchedPack('Be a better dad'), 'family');
+  assert.equal(matchedPack('Become a senior engineer'), 'growth');
+  // 일본어
+  assert.equal(matchedPack('夫婦の会話を増やす'), 'family');
+  assert.equal(matchedPack('売上100万円'), 'startup');
+  assert.equal(matchedPack('英会話を身につける'), 'language');
+});
+
 test('목표 → 묶음: 일본어 · 영어 목표', () => {
   assert.equal(matchedPack('フルマラソン完走'), 'marathon');
   assert.equal(matchedPack('5キロ減量'), 'diet');
@@ -109,6 +138,7 @@ test('묶음은 열다섯, 저마다 서로 다른 여덟 무리이고 모두 �
   assert.equal(PACKS.length, 15);
   assert.equal(new Set(PACKS.map((p) => p.id)).size, 15);
   assert.equal(PACKS[PACKS.length - 1].id, 'balance');
+  assert.ok(PACKS.findIndex((p) => p.id === 'startup') < PACKS.findIndex((p) => p.id === 'saving'));
   for (const p of PACKS) {
     assert.equal(p.groups.length, 8, p.id);
     assert.equal(new Set(p.groups).size, 8, p.id);
