@@ -11,6 +11,16 @@ export default {
   areaN: ({ n }) => `Area ${n}`,
   done: 'Achieved',
   fillAction: ({ n }) => `Write action ${n}`,
+  areaPlanTitle: 'Suggested actions',
+  // The kind names are written for mid-sentence ('a habit, 3 times a week'), so the line starts them with a capital
+  areaPlanMeta: ({ label, d, y }) => {
+    const kind = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+    return d ? `${kind} · by ${MON[d.getMonth()]} ${d.getDate()}${y ? `, ${y}` : ''}` : kind;
+  },
+  areaPlanMore: 'Show more',
+  areaPlanMoreSay: ({ n }) => `Show ${n} more suggested ${plural(n, 'action', 'actions')}`,
+  areaPlanFill: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')} at once`,
+  areaPlanFillRow: 'Fill with suggested actions',
   sep: ', ',
   coreGoal: 'Core goal',
   goalPrompt: 'Set your core goal',

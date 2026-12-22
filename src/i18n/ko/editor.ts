@@ -166,4 +166,10 @@ export default {
   pageSpeech: ({ n, total }: { n: number; total: number }) => `${total}쪽 중 ${n}쪽`,
   /** 습관 장부 한 줄 — '7번 중 5번' */
   ledgerHabitSpeech: ({ done, total }: { done: number; total: number }) => `${total}번 중 ${done}번`,
+
+  // ── 권하는 실천 — 이름이 맞는 무리가 있는 영역의 빈 칸 아래 고르기 줄(src/lib/planArea.ts) ──
+  /** 무리 이름 — 영역 화면의 구역(chart.areaPlanTitle)과 같은 말 */
+  planTitle: '권하는 실천',
+  /** 줄의 힌트 — 글만 넣는 예시(helpHint)와 달리 유형 고르기까지 함께 맞춘다 */
+  planHint: '누르면 내용과 유형을 함께 적어요',
 } satisfies Namespace;

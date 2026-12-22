@@ -14,6 +14,22 @@ export default {
   done: '달성',
   /** 빈 실천 칸 — '실천 3 채우기' */
   fillAction: ({ n }: { n: number }) => `실천 ${n} 채우기`,
+  // ── 영역 화면의 권하는 실천 — 이 영역의 빈칸에 적을 만한 실천(src/lib/planArea.ts · src/components/plan/PlanArea.tsx) ──
+  /** 구역 이름 */
+  areaPlanTitle: '권하는 실천',
+  /**
+   * 권하는 실천 한 줄의 정보 — 그 칸이 무엇이 되는지: '주 3회 습관' · '300km 쌓기' · '마음가짐' · '한 번 · 10월 21일까지'.
+   * label은 kinds.suggest*의 이름(한 번은 kinds.labelOnce), d는 한 번의 마감(없으면 null), y는 마감이 올해가 아닐 때 그 해(올해면 0)
+   */
+  areaPlanMeta: ({ label, d, y }: { label: string; d: Date | null; y: number }) =>
+    (d ? `${label} · ${y ? `${y}년 ` : ''}${d.getMonth() + 1}월 ${d.getDate()}일까지` : label),
+  areaPlanMore: '더 보기',
+  /** '더 보기'를 읽는 말 — '권하는 실천 7개 더 보기' */
+  areaPlanMoreSay: ({ n }: { n: number }) => `권하는 실천 ${n}개 더 보기`,
+  /** 빈칸마다 하나씩 한 번에 — '빈칸 7개 한 번에 채우기' */
+  areaPlanFill: ({ n }: { n: number }) => `빈칸 ${n}개 한 번에 채우기`,
+  /** ··· 시트의 줄 — 정보 줄에는 채울 칸 수(home.areaBlank '빈칸 7개') */
+  areaPlanFillRow: '권하는 실천으로 채우기',
   /** 화면 읽기의 말 사이 */
   sep: ', ',
   coreGoal: '핵심 목표',

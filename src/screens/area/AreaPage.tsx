@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon';
 import { CheckBox, LinkRow, Row, Section } from '../../components/kit';
 import { BlockGrid, Locator, PagerMark, type BlockCellInfo } from '../../components/chart';
 import { HabitWeek } from './HabitWeek';
+import { PlanArea } from '../../components/plan/PlanArea';
 import { ROLE } from '../../theme/type';
 import { GEO } from '../../theme/tokens';
 import { CELL_POS } from '../../theme/chart';
@@ -23,6 +24,9 @@ import { kindLine } from '../../lib/kinds';
 import { doneOn, kindOf, routineWeekCount, todayItems, weekDates } from '../../lib/routine';
 import { areaTitle, neighborArea, rowLabelFor, rowStatus } from '../../lib/areaPage';
 import { areaWeek } from '../../lib/areaWeek';
+import { areaPlan } from '../../lib/planArea';
+import { fillAreaPlan } from '../../lib/plan';
+import { usePlanFill } from '../../store/usePlanFill';
 import { TID } from '../../lib/testIds';
 import { useMsg } from '../../i18n/react';
 import type { Action, MandaratDoc } from '../../types';
@@ -99,6 +103,8 @@ export const AreaPage = memo(function AreaPage({
   // 이번 주 습관 표 — 문서 · 날짜가 그대로면 다시 세지 않는다
   const week = useMemo(() => areaWeek(doc, ti, new Date()), [doc, ti, clock]); // eslint-disable-line react-hooks/exhaustive-deps
   const others = useMemo(() => otherCells(doc, ti), [doc, ti]);
+  // 빈칸에 권할 실천 — 빈칸이 없거나 이름을 모르는 영역이면 null(그때는 이전처럼 안내 한 줄만). 블록만 그리는 쪽에는 없다
+  const plan = useMemo(() => (showRest ? areaPlan(doc, ti, undefined, new Date()) : null), [doc, ti, clock, m, showRest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 누르기는 고정된 함수로 — 최신 문서는 ref로(블록 · 줄이 체크마다 다시 그려지지 않게)
   const docRef = useRef(doc);
@@ -183,7 +189,7 @@ export const AreaPage = memo(function AreaPage({
             <Pager M={M} doc={doc} ti={ti} onStep={onStep} />
           </>
         )}
-        {showRest && p.filled === 0 && (
+        {showRest && p.filled === 0 && !plan && (
           <Text style={[ROLE.note, { color: M.print, marginTop: showBlock ? AREA_PAGE.sectionTop : AREA_PAGE.blockTop }]}>{m.chart.emptyHint}</Text>
         )}
         {showRest && week.rows.length > 0 && (
@@ -214,6 +220,15 @@ export const AreaPage = memo(function AreaPage({
               );
             })}
           </View>
+        )}
+        {plan && (
+          <PlanArea
+            key={ti}
+            M={M}
+            ti={ti}
+            plan={plan}
+            style={{ marginTop: week.rows.length > 0 || others.length > 0 ? GEO.sectionGap : showBlock ? AREA_PAGE.sectionTop : AREA_PAGE.blockTop }}
+          />
         )}
       </View>
       {more && <AreaMore M={M} ti={ti} onClose={() => setMore(false)} />}
@@ -352,6 +367,9 @@ function AreaMoreRows({ M, ti }: { M: Palette; ti: number }) {
   const { afterOverlays, openEditor } = useUIActions();
   const { doc } = useDoc();
   const empty = doc.themes[ti]?.actions.findIndex((a) => !a.text.trim()) ?? -1;
+  // 빈칸마다 하나씩 권하는 실천 — 권할 것이 없으면(이름을 모르는 영역 · 다 적은 영역) 줄도 없다
+  const fill = usePlanFill();
+  const cells = empty >= 0 ? fillAreaPlan(doc, ti) : [];
   // 시트가 다 내려간 뒤에 편집 창을 연다(한 번에 하나만)
   const choose = (fn: () => void) => {
     tap();
@@ -368,6 +386,17 @@ function AreaMoreRows({ M, ti }: { M: Palette; ti: number }) {
           title={m.chart.fillAction({ n: empty + 1 })}
           divider
           onPress={() => choose(() => openEditor({ kind: 'action', ti, ai: empty, seq: true }))}
+        />
+      )}
+      {cells.length > 0 && (
+        <LinkRow
+          M={M}
+          glyph="grid"
+          title={m.chart.areaPlanFillRow}
+          meta={m.home.areaBlank({ n: cells.length })}
+          divider
+          // 시트가 내려간 뒤에 적는다 — '빈칸 n개에 실천을 적었어요 · 되돌리기'가 쪽 위에 뜬다
+          onPress={() => choose(() => { fill(cells); })}
         />
       )}
     </>
