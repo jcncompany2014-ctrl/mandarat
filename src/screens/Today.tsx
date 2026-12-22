@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { EmptyState } from '../components/EmptyState';
 import { MoodRow } from '../components/MoodRow';
 import { TodayRow } from '../components/TodayRow';
+import { TodayTry, useTodayTry, type TodayTryPick } from '../components/plan/TodayTry';
 import { CheckBox, ChoiceRow, DyeMark, Field, FilterLine, Row, ROW, Section, type FilterItem } from '../components/kit';
 import { WeekBars, type WeekBarDay } from '../components/chart/WeekBars';
 import { GEO } from '../theme/tokens';
@@ -196,7 +197,10 @@ function TodayList({ M, list, close }: { M: M; list: TodayItem[]; close: DayClos
     if (picked != null && area == null) setPicked(null);
   }, [picked, area]);
 
-  if (total === 0) return <TodayEmpty M={M} canPick={canPick} />;
+  // 오늘 해 볼 것 — 들어올 때 한 번 고른다(빈 목록 ↔ 목록이 바뀌어도 다시 고르지 않게 여기서 든다)
+  const offers = useTodayTry();
+
+  if (total === 0) return <TodayEmpty M={M} canPick={canPick} offers={offers} />;
 
   const areaName = (ti: number) => doc.themes[ti]?.title.trim() || m.today.areaFallback({ n: ti + 1 });
   const focusSet = new Set(focus);
@@ -275,6 +279,9 @@ function TodayList({ M, list, close }: { M: M; list: TodayItem[]; close: DayClos
       )}
 
       <View>{rows.map(renderLine)}</View>
+
+      {/* 오늘 해 볼 것 — 저절로는 오지 않는 칸 몇 개. 영역을 골라 거른 동안 · 다 한 날에는 없다 */}
+      {area == null && !complete && <TodayTry M={M} offers={offers} />}
 
       {/* 더 고르기 — 체크 칸 자리에 +, 끝에 꺾쇠(점선 네모 없이 글 한 줄) */}
       {showPick && (
@@ -355,11 +362,12 @@ const FoldRow = memo(function FoldRow({ M, title, areas, total }: {
 
 // ── 빈 목록 ───────────────────────────────────────────────────────────────────
 
-function TodayEmpty({ M, canPick }: { M: M; canPick: boolean }) {
+function TodayEmpty({ M, canPick, offers }: { M: M; canPick: boolean; offers: TodayTryPick[] }) {
   const m = useMsg();
   const { doc } = useDoc();
   const { openPick, go } = useUIActions();
   const kind = todayEmptyKind(doc, canPick);
+  const pick = () => { tap(); openPick(); };
   return (
     <View style={{ paddingHorizontal: GEO.gutter, paddingTop: S.filterTop }}>
       {kind === 'fill' && (
@@ -383,9 +391,11 @@ function TodayEmpty({ M, canPick }: { M: M; canPick: boolean }) {
           variant="paper"
           M={M}
           lines={[m.today.emptyPick]}
-          action={{ label: m.today.pickFromActions, onPress: () => { tap(); openPick(); } }}
+          // 권할 칸이 있으면 물음 아래에 그 줄들이 오고, '실천에서 고르기'는 그 아래로 내려간다
+          action={offers.length > 0 ? undefined : { label: m.today.pickFromActions, onPress: pick }}
         />
       )}
+      {kind === 'pick' && <TodayTry M={M} offers={offers} head={false} more={openPick} />}
       {kind === 'allIn' && <EmptyState variant="paper" M={M} lines={[m.today.emptyAllIn]} />}
     </View>
   );

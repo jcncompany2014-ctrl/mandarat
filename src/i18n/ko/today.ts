@@ -1,6 +1,7 @@
 // 'today' 이름공간 — 오늘 화면(목록 · 연속 기록 · 보드 · 마음가짐 · 하루 마감 · 기분 · 한 줄),
 // 오늘 할 일 담기 · 고르기 시트, 고르기 판단(lib/pick)의 글(X-D, docs/v2/plan.md 부록 B).
 import type { Namespace } from '../types';
+import fmt from './fmt';
 
 /** 열까지는 우리말 수(한 가지 · 열 가지), 그 위는 숫자(12가지) */
 const KO_NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
@@ -168,4 +169,12 @@ export default {
   guideFill: ({ n }: { n: number }) => `실천 칸 ${n}개 채우기`,
   guideToday: '오늘 할 일 고르기',
   guideCheck: '하나 해 보기',
+
+  // ── 오늘 해 볼 것(lib/todayTry) — 적어 두었지만 저절로는 ‘오늘’에 오지 않는 칸을 권한다 ──
+  /** 구역 머리 */
+  tryTitle: '오늘 해 볼 것',
+  /** 마감이 먼 한 번의 정보 — '11월 28일까지'(해가 다르면 y에 그 해 — '2027년 1월 4일까지', 같으면 0) */
+  tryBy: ({ d, y }: { d: Date; y: number }) => `${y ? `${fmt.year({ y })} ` : ''}${fmt.monthDay({ d })}까지`,
+  /** 줄의 화면 읽기 — 글 · 영역 · 정보, 그리고 누르면 하는 일 */
+  trySay: ({ text, area, meta }: { text: string; area: string; meta: string }) => `${text}, ${area}, ${meta}, 오늘 할 일에 담기`,
 } satisfies Namespace;

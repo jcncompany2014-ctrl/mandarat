@@ -15,6 +15,7 @@ The checks that need a person, and the plan's full list, are in `docs/v2/plan.md
   phone/  (config.yaml + 12 flows)
     01-onboarding        goal → sample → start → the tabs are visible
     02-today-check       Today → check the first row → it reads checked
+                         → only if a 'Try today' row (today-try-0) is on screen: tap it → Undo on the toast
     03-cell-edit         chart tab (colour map) → block grid-block-0 → its cell grid-cell-0-0 (sheet › 칸 편집하기 if written)
                          → type → save → the text is on the zoomed block
     04-focus             a Today row → sheet → 25-minute focus → pause → close

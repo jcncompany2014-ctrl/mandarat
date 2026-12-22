@@ -19,3 +19,18 @@ tags:
       id: "today-check-.*"
       checked: true
     timeout: 5000
+# 오늘 해 볼 것 — 남은 줄이 적은 날에만 목록 아래에 놓인다(여섯부터는 없다). 화면에 보일 때만: 첫 줄을 담고 되돌린다.
+# 줄 하나가 단추 하나라 줄(today-try-0)을 누른다 — 끝의 +(today-try-add-0)는 같은 일을 하고, 화면 읽기에는 따로 나오지 않는다.
+- runFlow:
+    when:
+      visible:
+        id: "today-try-0"
+    commands:
+      - tapOn:
+          id: "today-try-0"
+      - extendedWaitUntil:
+          visible:
+            id: "toast-action"
+          timeout: 5000
+      - tapOn:
+          id: "toast-action"
