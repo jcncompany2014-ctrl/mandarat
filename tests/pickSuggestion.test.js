@@ -122,12 +122,17 @@ test('편집 창이 새 칸을 저장할 때와 같은 규칙 — 같은 설정�
   });
 });
 
-test('화면: 권하는 글을 누르면 글 · 설정을 함께 적고 한 줄로 알린다, 편집 창은 같은 withSuggestion을 쓴다', () => {
+test('화면: 만다라트 탭의 권하는 글은 예상한 설정째로 적는다(글에서 다시 짐작하지 않는다), 편집 창은 같은 withSuggestion을 쓴다', () => {
+  // 만다라트 탭의 안내(components/plan/ChartCoach)가 권하는 글은 예상한 실천(lib/plan) — 유형 · 일정이 이미 정해져 있어
+  // usePlanFill이 글과 함께 적고 한 줄로 알린다(되돌리기). pickedConfig(글에서 짐작)는 거치지 않는다
   const g = src('src/screens/GridScreen.tsx');
-  const onPick = g.slice(g.indexOf('const onPick = useCallback'), g.indexOf('const onWrite = useCallback'));
-  assert.match(onPick, /const picked = pickedConfig\(getDoc\(\), ti, ai, text, new Date\(\)\);/);
-  assert.match(onPick, /setActionText\(ti, ai, text\);\s*if \(picked\.cfg\) setActionConfig\(ti, ai, picked\.cfg\);\s*if \(picked\.line\) showToast\(picked\.line\);/);
-  assert.match(g, /import \{ pickedConfig \} from '\.\.\/lib\/kindSuggest';/);
+  const coach = src('src/components/plan/ChartCoach.tsx');
+  assert.match(coach, /const onPick = \(s: PlanSuggestion\) => \{ tap\(\); fill\(\[\{ \.\.\.s, ti, ai \}\]\); \};/);
+  assert.match(coach, /const fill = usePlanFill\(\);/);
+  for (const f of [g, coach]) assert.doesNotMatch(f, /pickedConfig|kindSuggest/);
+  const fill = src('src/store/usePlanFill.ts');
+  assert.match(fill, /fillCells\(open\)/);
+  assert.match(fill, /m\.chart\.planFilled\(\{ n: open\.length \}\)/);
   const ed = src('src/overlays/CellEditor.tsx');
   assert.match(ed, /import \{ suggestKind, withSuggestion, type KindSuggestion \} from '\.\.\/lib\/kindSuggest';/);
   assert.doesNotMatch(ed, /function withSuggestion\(/);
