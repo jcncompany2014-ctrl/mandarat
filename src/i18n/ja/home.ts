@@ -70,4 +70,9 @@ export default {
 
   heroLeftIn: ({ y }) => `${y}年の残り`,
   leftSayIn: ({ y, n }) => `${y}年あと${n}日`,
+  fillLine: ({ n }) => `行動のマスを埋める・${n}/64`,
+  fillLineGo: '続けて書く',
+  fillLineSay: ({ n }) => `行動のマスを埋める、64マス中${n}マス記入、続けて書く`,
+  areaWrite: '書く',
+  areaRowWrite: ({ name, line }) => `${name}、${line}、書く`,
 } satisfies Like<typeof ko>;

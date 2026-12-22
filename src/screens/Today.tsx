@@ -23,7 +23,7 @@ import { tap } from '../lib/haptics';
 import { reducedMotion, screenReader } from '../lib/useReducedMotion';
 import { useTodayCheck } from '../lib/useTodayCheck';
 import { orderedTodayItems, type TodayItem } from '../lib/routine';
-import { canPickAny, firstAreaWithEmpty } from '../lib/pick';
+import { canPickAny } from '../lib/pick';
 import { weekPriority } from '../lib/ritual';
 import { weekdayIndex } from '../lib/marks';
 import { MGMT_LABEL } from '../lib/copy';
@@ -35,7 +35,7 @@ import {
 import type { Mgmt, TodayExtra } from '../types';
 import { sameProps } from '../lib/sameProps';
 import { TID } from '../lib/testIds';
-import { showGridAt } from './gridMemory';
+import { showNextBlank } from './gridMemory';
 import { MindWeek, TodayKanban, TodayStreak } from './TodayModes';
 
 /** 보기 방식 — 저장 값은 그대로, 화면에는 MGMT_LABEL(목록 · 연속 기록 · 보드) */
@@ -379,8 +379,7 @@ function TodayEmpty({ M, canPick, offers }: { M: M; canPick: boolean; offers: To
             label: m.today.fillChart,
             onPress: () => {
               tap();
-              const ti = firstAreaWithEmpty(doc);
-              showGridAt(ti >= 0 ? ti : null);
+              showNextBlank(doc);
               go('grid');
             },
           }}

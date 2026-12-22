@@ -27,6 +27,8 @@ export const HOME = {
   ledgerRow: 38,
   rows: 5,
   focus: 3,
+  /** 표의 실천 칸 */
+  cells: 64,
   /** 히어로가 숫자 칸 셋 → 지도 순서로 위아래로 쌓이는 글자 배율(더 큰 텍스트) */
   stackScale: 1.35,
 } as const;
@@ -123,6 +125,14 @@ export function areaLine(th: Pick<Theme, 'actions'>, l: Lang = lang()): string {
   if (next) return t.areaNext({ text: next.text.trim() });
   const blank = th.actions.filter((a) => !a.text.trim()).length;
   return t.areaBlank({ n: blank });
+}
+
+/**
+ * '실천 칸 채우기 · 40/64' 한 줄을 보일지 — 시작하기의 채우기 단계(8칸)를 마친 뒤부터 64칸을 다 쓸 때까지.
+ * 그 전에는 시작하기의 그 단계가 같은 일을 한다.
+ */
+export function showsFillLine(filled: number): boolean {
+  return filled >= GUIDE_FILL_TARGET && filled < HOME.cells;
 }
 
 /**

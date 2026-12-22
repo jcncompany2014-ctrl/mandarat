@@ -87,4 +87,11 @@ export default {
   heroLeftIn: ({ y }: { y: number }) => `${y}년 남은 날`,
   /** 그때 읽는 말 — '2027년 367일 남음'(올해면 fmt.daysLeftYear) */
   leftSayIn: ({ y, n }: { y: number; n: number }) => `${y}년 ${n}일 남음`,
+  /** 채우기 단계를 마친 뒤 64칸을 다 쓸 때까지 남는 한 줄 · 그 동작 · 읽는 말 */
+  fillLine: ({ n }: { n: number }) => `실천 칸 채우기 · ${n}/64`,
+  fillLineGo: '이어 쓰기',
+  fillLineSay: ({ n }: { n: number }) => `실천 칸 채우기, 64칸 중 ${n}칸 씀, 이어 쓰기`,
+  /** 8개 영역에서 아직 쓴 칸이 없는 영역 — '0/8' 대신 */
+  areaWrite: '쓰기',
+  areaRowWrite: ({ name, line }: { name: string; line: string }) => `${name}, ${line}, 쓰기`,
 } satisfies Namespace;

@@ -25,6 +25,7 @@ import {
 } from '../lib/kinds';
 import { fmtDateLong, fmtDateSpeech } from '../lib/text';
 import { suggestActions } from '../lib/suggest';
+import { useNextAreaToast } from '../components/plan/useNextAreaToast';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSuggest';
 import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
@@ -205,6 +206,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   const ed = useMsg().editor;
   const { width: winW } = useWindowDimensions();
   const { closeEditor, openEditor, showToast } = useUIActions();
+  const nextAreaToast = useNextAreaToast();
   const { doc, setCenterGoal, setThemeTitle, markAreasSet, setActionText, setActionConfig, clearAction } = useMandarat();
   const undoable = useSnapshotUndo();
   const kb = useKeyboardHeight();
@@ -398,9 +400,9 @@ function Editor({ editor }: { editor: EditorTarget }) {
 
   const saveAndClose = () => {
     if (!commit()) return;
-    // 영역의 마지막 빈 칸까지 적었다면 한 번 알려 준다
+    // 영역의 마지막 빈 칸까지 적었다면 한 번 알려 준다 — 빈칸이 있는 다음 영역이 있으면 '다음 영역 쓰기'를 붙여서
     if (action && editor.kind === 'action' && !action.text.trim() && text.trim() && next == null) {
-      showToast(ed.allWritten({ area: areaName(doc, editor.ti) }));
+      nextAreaToast(ed.allWritten({ area: areaName(doc, editor.ti) }), editor.ti);
     }
     close();
   };

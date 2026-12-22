@@ -101,5 +101,5 @@ export default {
   fillOwn: '自分で書く分野',
   fillConfirm: ({ n }) => `空きの${n}マスを埋める`,
   nextAreaGo: '次の分野を書く',
-  nextAreaSay: ({ message }) => `${message}。次の分野を続けて書けます`,
+  nextAreaToastSay: ({ message }) => `${message}。次の分野を続けて書けます`,
 } satisfies Like<typeof ko>;

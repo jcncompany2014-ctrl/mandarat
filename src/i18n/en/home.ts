@@ -75,4 +75,9 @@ export default {
 
   heroLeftIn: ({ y }) => `Left in ${y}`,
   leftSayIn: ({ y, n }) => `${n} ${plural(n, 'day', 'days')} left in ${y}`,
+  fillLine: ({ n }) => `Fill in action squares · ${n}/64`,
+  fillLineGo: 'Continue',
+  fillLineSay: ({ n }) => `Fill in action squares, ${n} of 64 written, continue`,
+  areaWrite: 'Write',
+  areaRowWrite: ({ name, line }) => `${name}, ${line}, write`,
 } satisfies Like<typeof ko>;

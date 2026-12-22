@@ -335,7 +335,7 @@ test('처음 표: 이름을 바꿔 맞는 예시가 없는 영역에는 범용 �
   const { coachOffer } = require('../src/lib/chartCoach');
   const { blankDoc } = require('../src/data/defaults');
   const renamed = (title) => { const d = blankDoc(); return { ...d, themes: d.themes.map((t, i) => (i === 0 ? { ...t, title } : t)) }; };
-  for (const t of ['기록', '우리 집', '영역 3', 'Restaurants to try']) assert.deepEqual(coachOffer(renamed(t), 0, 'ko').picks, [], t);
+  for (const t of ['내 이야기', '영역 3', 'Restaurants to try']) assert.deepEqual(coachOffer(renamed(t), 0, 'ko').picks, [], t);
   assert.equal(coachOffer(renamed('달리기'), 0, 'ko').picks.length, 3);
   for (const f of ['src/screens/GridScreen.tsx', 'src/components/plan/ChartCoach.tsx', 'src/lib/chartCoach.ts']) {
     assert.doesNotMatch(src(f), /suggestActions|exampleGroup/, f);

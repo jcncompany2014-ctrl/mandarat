@@ -36,7 +36,7 @@ export function useNextAreaToast() {
           }
           go('grid');
         }),
-      }, { say: m.chart.nextAreaSay({ message }) });
+      }, { say: m.chart.nextAreaToastSay({ message }) });
     },
     [m, getDoc, go, showToast, afterOverlays],
   );

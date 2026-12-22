@@ -9,20 +9,21 @@ import { CheckBox, DyeMark, LinkRow, Row, Section, TextLink } from '../component
 import { ColourMap, WeekBars, l1Width, type WeekBarDay } from '../components/chart';
 import { TodayRow, type TodayRowItem } from '../components/TodayRow';
 import { ROLE } from '../theme/type';
+import { PRETENDARD } from '../theme/fonts';
 import { GEO } from '../theme/tokens';
 import { usePalette } from '../theme/usePalette';
 import type { M } from '../theme/usePalette';
 import { useUIActions } from '../navigation/ui';
-import { useDoc, themeProgress, totalDone, dateKey } from '../store/MandaratContext';
+import { useActions, useDoc, themeProgress, totalDone, dateKey } from '../store/MandaratContext';
 import { orderedTodayItems, todayItems, todayProgress, weekCounts } from '../lib/routine';
-import { GUIDE_FILL_TARGET, GUIDE_STEP_COUNT, canPickAny, firstAreaWithEmpty, guideSteps, type GuideKey } from '../lib/pick';
+import { GUIDE_FILL_TARGET, GUIDE_STEP_COUNT, canPickAny, guideSteps, type GuideKey } from '../lib/pick';
 import { ritualTarget, weekPriority } from '../lib/ritual';
 import { homeSummary, todaySummary } from '../lib/a11y';
 import { yearClosePrompt } from '../lib/archive';
 import { useMsg } from '../i18n/react';
-import { HOME, areaLine, heroLeft, heroMapCell, homeEyebrow, homeGate, homeList } from '../lib/home';
+import { HOME, areaLine, heroLeft, heroMapCell, homeEyebrow, homeGate, homeList, showsFillLine } from '../lib/home';
 import { fmtDateLong, fmtRange } from '../lib/text';
-import { showGridAt } from './gridMemory';
+import { showNextBlank } from './gridMemory';
 import { tap } from '../lib/haptics';
 import type { MandaratDoc, Theme } from '../types';
 
@@ -40,6 +41,7 @@ export const Dashboard = memo(function Dashboard() {
   const m = useMsg();
   const { go, openEditor, openRitual, openYearClose } = useUIActions();
   const { doc, storageError, saveFailed, clock } = useDoc();
+  const { getDoc } = useActions();
   const { width, fontScale } = useWindowDimensions();
 
   const now = new Date();
@@ -70,6 +72,7 @@ export const Dashboard = memo(function Dashboard() {
   const onChartBlock = useCallback((b: number | 'c') => { tap(); if (b === 'c') go('grid'); else go('detail', b); }, [go]);
   const onArea = useCallback((ti: number) => { tap(); go('detail', ti); }, [go]);
   const onSettings = useCallback(() => go('settings'), [go]);
+  const onFill = useCallback(() => { tap(); showNextBlank(getDoc()); go('grid'); }, [go, getDoc]);
   const onSetGoal = useCallback(() => { tap(); openEditor({ kind: 'center' }); }, [openEditor]);
   // 이번 주 막대 — 오늘은 지금 다 했는지로, 지난 날은 마감해 둔 날(closedDays)로 '마감'을 읽는 말에 덧붙인다
   const closedDays = doc.closedDays;
@@ -175,6 +178,9 @@ export const Dashboard = memo(function Dashboard() {
 
           {/* 처음 쓰는 사람의 다섯 단계 — 다 끝내면 사라진다 */}
           <StartGuide M={M} doc={doc} g={guide} />
+
+          {/* 채우기 단계를 마친 뒤 64칸을 다 쓸 때까지 — 얇은 한 줄 */}
+          {showsFillLine(guide.filled) && <FillLine M={M} filled={guide.filled} onPress={onFill} />}
 
           {/* 오늘 할 일 — 중점 먼저, 다섯 줄까지. 체크한 줄은 제자리에 먹선이 그어진 채 남는다 */}
           {gate.today && <TodaySection M={M} doc={doc} todayDone={todayDone} todayTotal={todayTotal} />}
@@ -297,7 +303,25 @@ const AreaLedger = memo(function AreaLedger({ M, themes, onPress }: { M: M; them
   );
 });
 
-/** 8개 영역의 한 줄 — 영역(theme)이 그대로면 다시 그리지 않는다(체크로 문서가 바뀌어도) */
+/** '실천 칸 채우기 · 40/64 — 이어 쓰기 ›' — 누르면 만다라트 탭의 쓰기 안내로(목업 next/fill-home-ledger.png) */
+const FillLine = memo(function FillLine({ M, filled, onPress }: { M: M; filled: number; onPress: () => void }) {
+  const m = useMsg();
+  return (
+    <Row
+      M={M}
+      bare
+      title={m.home.fillLine({ n: filled })}
+      right={m.home.fillLineGo}
+      trailing={<Icon name="chevR" size={16} color={M.ink} style={{ marginRight: -4 }} />}
+      onPress={onPress}
+      testID={TID.homeFill}
+      accessibilityRole="button"
+      accessibilityLabel={m.home.fillLineSay({ n: filled })}
+    />
+  );
+});
+
+/** 8개 영역의 한 줄 — 영역(theme)이 그대로면 다시 그리지 않는다(체크로 문서가 바뀌어도). 아직 쓴 칸이 없는 영역은 '0/8' 대신 '쓰기 ›' */
 const AreaRow = memo(function AreaRow({ M, th, ti, onPress }: {
   M: M; th: Theme; ti: number; onPress: (ti: number) => void;
 }) {
@@ -306,11 +330,12 @@ const AreaRow = memo(function AreaRow({ M, th, ti, onPress }: {
   const name = th.title.trim() || m.home.areaFallback({ n: ti + 1 });
   const line = areaLine(th);
   const slop = (44 - HOME.ledgerRow) / 2;
+  const unwritten = th.actions.every((a) => !a.text.trim());
   return (
     <Pressable
       onPress={() => onPress(ti)}
       accessibilityRole="button"
-      accessibilityLabel={m.home.areaRowLabel({ name, line, n: p.done })}
+      accessibilityLabel={unwritten ? m.home.areaRowWrite({ name, line }) : m.home.areaRowLabel({ name, line, n: p.done })}
       hitSlop={{ top: slop, bottom: slop }}
       style={({ pressed }) => [
         { flexDirection: 'row', alignItems: 'center', minHeight: HOME.ledgerRow },
@@ -319,7 +344,14 @@ const AreaRow = memo(function AreaRow({ M, th, ti, onPress }: {
     >
       <DyeMark M={M} area={ti} />
       <Text style={[ROLE.ledger, { flex: 1, minWidth: 0, color: M.ink }]} numberOfLines={1}>{name}</Text>
-      <Text style={[ROLE.ledgerFigure, { marginLeft: 8, color: M.ink2 }]}>{p.done}/8</Text>
+      {unwritten ? (
+        <>
+          <Text style={[ROLE.rowRight, { marginLeft: 8, color: M.ink, fontFamily: PRETENDARD[600] }]}>{m.home.areaWrite}</Text>
+          <Icon name="chevR" size={16} color={M.ink} style={{ marginRight: -4 }} />
+        </>
+      ) : (
+        <Text style={[ROLE.ledgerFigure, { marginLeft: 8, color: M.ink2 }]}>{p.done}/8</Text>
+      )}
     </Pressable>
   );
 });
@@ -466,9 +498,8 @@ function StartGuide({ M, doc, g }: { M: M; doc: MandaratDoc; g: ReturnType<typeo
     if (key === 'goal') openEditor({ kind: 'center' });
     else if (key === 'areas') openEditor({ kind: 'theme', ti: 0, seq: true });
     else if (key === 'fill') {
-      // 81칸에서 빈 칸이 있는 첫 영역을 크게 연 채로 — 바로 '채우기'를 누를 수 있게
-      const ti = firstAreaWithEmpty(doc);
-      showGridAt(ti >= 0 ? ti : null);
+      // 만다라트 탭의 쓰기 안내로 — 다음 빈칸에 쓸 실천을 권한다
+      showNextBlank(doc);
       go('grid');
     } else openPick();
   };

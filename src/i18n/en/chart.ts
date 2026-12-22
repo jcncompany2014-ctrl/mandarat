@@ -109,5 +109,5 @@ export default {
   fillOwn: 'Areas to write yourself',
   fillConfirm: ({ n }) => `Fill ${n} empty ${plural(n, 'square', 'squares')}`,
   nextAreaGo: 'Next area',
-  nextAreaSay: ({ message }) => `${message}. You can go on to the next area`,
+  nextAreaToastSay: ({ message }) => `${message}. You can go on to the next area`,
 } satisfies Like<typeof ko>;
