@@ -244,7 +244,7 @@ test('닳은 자리: 칸 안에 뜻 모를 표시가 없다 — 가운데는 핵
   // 쌓기 칸 — 2pt 진행 줄(짧은 검은 줄표)은 그리지 않는다. 진행률은 화면 읽기 이름에만
   assert.doesNotMatch(charts, /BAR_INSET/);
   assert.doesNotMatch(chart, /height: 2,/);
-  assert.match(chart, /count \? `\$\{count\.pct\}%` : ''/);
+  assert.match(chart, /pct !== null \? `\$\{pct\}%` : ''/);
   // 진하기 — 영역 색 그대로(dye)는 이름 칸뿐
   assert.equal(chart.match(/backgroundColor: M\.dye\[ti\]/g).length, 1);
   assert.equal(sv.WEAR_TONES.includes('dye'), false);

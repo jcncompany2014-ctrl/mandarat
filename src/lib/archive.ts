@@ -145,7 +145,7 @@ export function mergeReclosed(next: ArchivedChart, same: ArchivedChart): Archive
 
 /**
  * 같은 실천으로 새 표를 시작할 때의 칸 — 글·메모·유형과 그 설정(요일·주 N회·목표·단위·한 번에 더하는 수·알림)만 남기고
- * 달성·쌓은 수는 처음으로, 기록(log · ratings)·마감·일정 내력·습관이던 날은 버린다. 습관은 오늘(day)부터 다시 센다.
+ * 달성·쌓은 수는 처음으로, 기록(log · tlog · ratings)·마감·일정 내력·습관이던 날은 버린다. 습관은 오늘(day)부터 다시 센다.
  */
 export function freshAction(a: Action, day: string): Action {
   const kind = kindOf(a);
@@ -161,6 +161,8 @@ export function freshAction(a: Action, day: string): Action {
     ...(a.unit ? { unit: a.unit } : {}),
     ...(a.step !== undefined && a.step !== 1 ? { step: a.step } : {}),
     ...(kind === 'count' || a.count !== undefined ? { count: 0 } : {}),
+    // 목표치 — 정한 목표만 새 표로. 시작 전부터 있던 수(base)도 처음으로
+    ...(a.targets ? { targets: a.targets.map(({ base: _base, ...t }) => t) } : {}),
     ...(a.remindAt ? { remindAt: a.remindAt } : {}),
   };
 }

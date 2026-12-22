@@ -43,11 +43,16 @@ export const TID = {
   editorClose: 'editor-close',
   editorKind: (k: string) => `editor-kind-${k}`,
   editorRemind: 'editor-remind',
+  /** 목표치 — 목표 한 줄(차례 0~3) */
+  editorTarget: (i: number) => `editor-target-${i}`,
 
   // 실천 시트
   sheetCheck: 'sheet-check',
   sheetFocus: 'sheet-focus',
   sheetEdit: 'sheet-edit',
+  /** 목표치 — 첫 목표의 '적기' · 잘못 읽힌 칸을 목표치로 바꾸는 줄 */
+  sheetLog: 'sheet-log',
+  sheetRetarget: 'sheet-retarget',
 
   // 종이 시트 공통 — 손잡이 · SheetHead와 실천·오늘 고르기·빠른 추가·공유 시트의 닫기(×)
   sheetHandle: 'sheet-handle',

@@ -34,6 +34,8 @@ export function checkLabelText(text: string, kind: ActionKind, c?: Pick<CountInf
 /** 체크 칸의 힌트 — 지금 누르면 무엇이 되는지(누르는 몸짓은 iOS가 덧붙여 읽으므로 말하지 않는다) */
 export function checkHintText(done: boolean, kind: ActionKind, l?: Lang): string {
   const m = msg(l).sheet;
+  // 목표치는 체크가 아니라 시트에서 값을 적는다
+  if (kind === 'target') return m.hintRecord;
   if (!done) return m.hintMark;
   return kind === 'count' ? m.hintUnlog : m.hintUndone;
 }

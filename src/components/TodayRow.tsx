@@ -32,7 +32,7 @@ import { useMsg } from '../i18n/react';
  * - variant: 'home' | 'list' — 줄(제목 + 정보 줄). 지금은 같은 모양이고, 화면마다 달라질 자리로 나눠 둔다.
  *            'done' — '했어요' 묶음의 줄: 정보 줄 없이 제목 한 줄. 끝낸 줄은 어느 variant든 제목 ink2 + 먹선.
  * - onOpen: 실천 줄 몸통을 눌렀을 때(보통 openAction(ti, ai)). 직접 추가한 할 일은 몸통을 누르면 체크한다.
- * - showRight: 오른쪽 하나('D-3' · '+1권' · ×)를 그릴지. 기본 true.
+ * - showRight: 오른쪽 하나('D-3' · '+1권' · '적기' · ×)를 그릴지. 기본 true.
  * - rightPrint: 오른쪽에 인쇄된 낱말(이번 주 중점의 '중점') — 마감 'D-3' 자리를 대신한다(마감은 정보 줄로).
  * - onCheck(done): 체크를 바꾸기 바로 전에 — done은 바꾸기 전 상태. 화면이 자리를 부드럽게 옮길 때(animateLayout) 쓴다.
  *                  기록·촉감·토스트·읽어 주기는 useTodayCheck가 맡는다.
@@ -129,6 +129,8 @@ export const TodayRow = memo(function TodayRow({ M, item, variant, onOpen, showR
       const { item: raw, onCheck: before, showDone: show, done: shown } = latest.current;
       // 체크가 아직 문서에 닿기 전에 한 번 더 누르면 보이는 대로(했어요) 풀기로 — 기록은 뒤집기라 순서대로 맞는다
       const cur = raw.done === shown ? raw : { ...raw, done: shown };
+      // 목표치 — 체크로 적을 것이 없다. 값을 적는 시트를 열 뿐이라 먼저 그리지도, 자리를 옮기지도 않는다
+      if (!isExtra(cur) && cur.kind === 'target') { tc.toggle(cur); return; }
       const run = () => {
         before?.(cur.done);
         if (isExtra(cur)) tc.toggleExtra(cur);
@@ -157,7 +159,7 @@ export const TodayRow = memo(function TodayRow({ M, item, variant, onOpen, showR
   // ── 화면 읽기 ──────────────────────────────────────────────────────────────
   // 오른쪽 '마감 D-3'은 화면 읽기에서 숨기고 몸통 이름에 한 번만 넣는다(소리로 읽을 말로)
   const bodyLabel = [text, area, line?.speech, info?.weekSpeech, rightPrint, done ? m.sheet.rowDone : ''].filter(Boolean).join(', ');
-  const toggleName = done
+  const toggleName = it?.kind === 'target' ? m.sheet.targetLog : done
     ? (count ? m.sheet.rowUnlog : m.sheet.rowUndone)
     : count ? m.sheet.countPlus({ n: count.step, unit: count.unit }) : m.sheet.rowMarkDone;
 
@@ -201,6 +203,7 @@ function rowInfo(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, it: TodayItem, a: 
   }
   if (showRight) {
     if (count) right = { kind: 'add', step: count.step, unit: count.unit };
+    else if (it.kind === 'target') right = { kind: 'record' };
     else if (dueDays !== null && !doneRow) {
       // 지난 마감은 'D+2'가 아니라 말로('2일 지남') — 'D-2'와 한눈에 갈리게, 색도 신호색으로(RowView)
       const over = dueDays < 0;
@@ -210,11 +213,12 @@ function rowInfo(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, it: TodayItem, a: 
   return { line, count, dueDays, right, weekSpeech };
 }
 
-/** 오른쪽 하나 — 'D-3'(글, 지난 마감 over는 '2일 지남') · 중점(인쇄된 글) · '+1권'(칩) · ×(글리프) */
+/** 오른쪽 하나 — 'D-3'(글, 지난 마감 over는 '2일 지남') · 중점(인쇄된 글) · '+1권' · '적기'(칩) · ×(글리프) */
 type RightCol =
   | { kind: 'due'; text: string; over: boolean }
   | { kind: 'print'; text: string }
   | { kind: 'add'; step: number; unit: string }
+  | { kind: 'record' }
   | { kind: 'remove' }
   | null;
 
@@ -254,15 +258,16 @@ const RowView = memo(function RowView({
   // 제목 줄 위의 글(D-3 · 중점)
   const rightText = right?.kind === 'due' || right?.kind === 'print' ? right : null;
   const rightTone = rightText?.kind === 'print' ? 'print' : rightText?.kind === 'due' && rightText.over ? 'signal' : 'ink';
-  // 줄 가운데의 누르는 것(+1권 · ×)
+  // 줄 가운데의 누르는 것(+1권 · 적기 · ×)
   let trailing: React.ReactNode = null;
-  if (right?.kind === 'add') {
+  if (right?.kind === 'add' || right?.kind === 'record') {
+    const add = right.kind === 'add' ? right : null;
     trailing = (
       <Pressable
-        onPress={press.addStep}
+        onPress={add ? press.addStep : press.toggle}
         hitSlop={hitFor(30)}
         accessibilityRole="button"
-        accessibilityLabel={`${text}, ${m.sheet.countPlus({ n: right.step, unit: right.unit })}`}
+        accessibilityLabel={add ? `${text}, ${m.sheet.countPlus({ n: add.step, unit: add.unit })}` : m.sheet.targetLogA11y({ name: text })}
         {...a11yLangProp()}
         style={({ pressed }) => ({
           paddingVertical: CHIP.padY, paddingHorizontal: CHIP.padX, borderRadius: CHIP.radius, backgroundColor: M.tile,
@@ -270,7 +275,7 @@ const RowView = memo(function RowView({
         })}
       >
         <Text style={[ROLE.chip, { color: M.ink }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-          {m.sheet.plusShort({ n: right.step, unit: right.unit })}
+          {add ? m.sheet.plusShort({ n: add.step, unit: add.unit }) : m.sheet.targetLog}
         </Text>
       </Pressable>
     );

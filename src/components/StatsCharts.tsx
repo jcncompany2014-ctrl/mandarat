@@ -8,6 +8,7 @@ import { PRETENDARD } from '../theme/fonts';
 import type { M } from '../theme/usePalette';
 import { kindOf } from '../lib/routine';
 import { countInfo } from '../lib/kinds';
+import { targetsInfo } from '../lib/targets';
 import { WEAR_BIN_LABELS, wearBin } from '../lib/review';
 import { WEAR_TONES, figureParts, heatTones, type HeatMap, type MoodDay } from '../lib/statsView';
 import { mapCells } from '../lib/mapCells';
@@ -401,7 +402,7 @@ export function ActivityChart({
           return <View key={key} {...HIDDEN} style={[box, { backgroundColor: M.tile }]} />;
         }
         const n = activity[c.ti]?.[c.ai] ?? 0;
-        const count = kindOf(a) === 'count' ? countInfo(a) : null;
+        const pct = kindOf(a) === 'count' ? countInfo(a).pct : kindOf(a) === 'target' ? targetsInfo(a).pct : null;
         const ti = c.ti;
         const ai = c.ai;
         return (
@@ -410,7 +411,7 @@ export function ActivityChart({
             onPress={onCell ? () => { tap(); onCell(ti, ai); } : undefined}
             disabled={!onCell}
             accessibilityRole={onCell ? 'button' : undefined}
-            accessibilityLabel={[text, n > 0 ? m.stats.wearSay({ n }) : m.stats.wearNone, a.done ? m.chart.done : '', count ? `${count.pct}%` : ''].filter(Boolean).join(m.core.listSep)}
+            accessibilityLabel={[text, n > 0 ? m.stats.wearSay({ n }) : m.stats.wearNone, a.done ? m.chart.done : '', pct !== null ? `${pct}%` : ''].filter(Boolean).join(m.core.listSep)}
             {...a11yLangProp()}
             style={({ pressed }) => [box, { backgroundColor: wearFill(wearBin(n), ti), opacity: pressed ? 0.7 : 1 }]}
           />

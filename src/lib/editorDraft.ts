@@ -1,4 +1,5 @@
 import type { KindConfig } from './kinds';
+import { cleanTargets } from './targets';
 
 /**
  * 편집 창의 쓰던 글 — 앱이 뒤로 가는 순간(AppState 'background') 고친 내용이 있으면 한 벌 적어 두고,
@@ -12,6 +13,8 @@ export interface DraftNums {
   unit: string;
   step: string;
   count: string;
+  /** 목표치 — 목표 이름표마다 적힌 글자(없으면 설정의 수 그대로) */
+  t?: Record<string, { goal?: string; step?: string }>;
 }
 
 export interface EditorDraft {
@@ -27,11 +30,21 @@ export interface EditorDraft {
   base?: string;
 }
 
-const KINDS = new Set(['once', 'habit', 'count', 'mind']);
+const KINDS = new Set(['once', 'habit', 'count', 'target', 'mind']);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 
 export function serializeDraft(d: EditorDraft): string {
   return JSON.stringify({ key: d.key, text: d.text, cfg: d.cfg, nums: d.nums, base: d.base });
+}
+
+function targetTexts(v: unknown): DraftNums['t'] {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const out: NonNullable<DraftNums['t']> = {};
+  for (const [id, x] of Object.entries(v as Record<string, unknown>)) {
+    const r = x as { goal?: unknown; step?: unknown } | null;
+    if (r && typeof r === 'object') out[id] = { ...(isStr(r.goal) ? { goal: r.goal } : {}), ...(isStr(r.step) ? { step: r.step } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** 저장된 글 → 쓰던 글(모양이 어긋나면 null). key를 주면 그 칸의 것일 때만 */
@@ -49,13 +62,14 @@ export function parseDraft(raw: string | null | undefined, key?: string): Editor
   if (key != null && o.key !== key) return null;
   const cfg = o.cfg as Record<string, unknown> | null;
   if (!cfg || typeof cfg !== 'object' || !KINDS.has(cfg.kind as string)) return null;
+  if (cfg.targets !== undefined && !cleanTargets(cfg.targets)) return null;
   const n = o.nums as Record<string, unknown> | null;
   if (!n || typeof n !== 'object' || !isStr(n.goal) || !isStr(n.unit) || !isStr(n.step) || !isStr(n.count)) return null;
   return {
     key: o.key,
     text: o.text,
     cfg: cfg as unknown as KindConfig,
-    nums: { goal: n.goal, unit: n.unit, step: n.step, count: n.count },
+    nums: { goal: n.goal, unit: n.unit, step: n.step, count: n.count, ...(targetTexts(n.t) ? { t: targetTexts(n.t) } : {}) },
     ...(isStr(o.base) ? { base: o.base } : {}),
   };
 }

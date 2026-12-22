@@ -13,9 +13,10 @@ const NOTE_GAP = 8;
  * 빠진 것만 말하고(빈 칸이면 셋 다: editor.png의 안내), 셋 다 들어 있으면 아무것도 그리지 않는다(칭찬 문구 · 금색 · 알약 없음).
  * 이름은 GuideChips 그대로(부르는 곳이 많다).
  */
-export function GuideChips({ M, text }: { M: M; text: string }) {
+export function GuideChips({ M, text, dated = false }: { M: M; text: string; /** 글에서 마감을 읽었다 — '언제'는 이미 적혀 있다 */ dated?: boolean }) {
   const ed = useMsg().editor;
-  const g = analyzeAction(text);
+  const read = analyzeAction(text);
+  const g = dated ? { ...read, when: true } : read;
   if (guideScore(g) >= 3) return null;
   return (
     <Text style={[ROLE.noteSheet, { color: M.print, marginTop: NOTE_GAP }]}>

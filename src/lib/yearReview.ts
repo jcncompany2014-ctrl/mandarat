@@ -4,6 +4,7 @@ import type { MandaratDoc, Theme } from '../types';
 import { daysBetween, kindOf } from './routine';
 import { addDays, cleanNum, round2 } from './kinds';
 import { lastLogDay } from './history';
+import { targetsDoneDay } from './targets';
 import { cellActivity, fullDay, longestStreak, shareBin } from './review';
 
 type DayLog = MandaratDoc['dayLog'];
@@ -45,6 +46,7 @@ function within<T>(rec: Record<string, T> | undefined, from: string, to: string)
  * 칸을 달성한 날 'YYYY-MM-DD' — 모르면 null.
  * - 한 번 · 마음가짐: 달성 기록을 남긴 마지막 날(lastLogDay)
  * - 쌓기: 날마다 더한 수(log)를 쌓아 목표에 닿은 날(기록 전에 있던 수부터 센다)
+ * - 목표치: 모든 목표에 닿은 뒤로 그대로인 첫날
  * - 습관: 칸 달성이 하루 체크와 섞여 날짜를 알 수 없다 — null
  * 달성하지 않은 칸은 null.
  */
@@ -54,6 +56,7 @@ export function doneDay(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, ti: number,
   const kind = kindOf(a);
   if (kind === 'habit') return null;
   if (kind === 'once' || kind === 'mind') return lastLogDay(doc.dayLog, `${ti}-${ai}`);
+  if (kind === 'target') return targetsDoneDay(a);
   const goal = cleanNum(a.goal, 0.01) ?? 1;
   const log = Object.entries(a.log ?? {})
     .map(([day, n]) => [day, cleanNum(n) ?? 0] as const)
@@ -221,13 +224,24 @@ export function fillFrames(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, from: st
         if (!a.done) return a;
         const d = dated[ti][ai];
         const done = d ? d <= end : isLast;
-        const sliced = kindOf(a) === 'count' && a.log && !isLast ? countUntil(a, end) : a;
+        const sliced = isLast ? a : kindOf(a) === 'count' && a.log ? countUntil(a, end) : kindOf(a) === 'target' && a.tlog ? tlogUntil(a, end) : a;
         return done === a.done && sliced === a ? a : { ...sliced, done };
       }),
     }));
     out.push({ end, themes });
   }
   return out;
+}
+
+/** 목표치의 기록을 end까지만 — 그 뒤에 적은 값이 없으면 같은 칸 */
+function tlogUntil(a: Theme['actions'][number], end: string): Theme['actions'][number] {
+  let cut = false;
+  const tlog = Object.fromEntries(Object.entries(a.tlog ?? {}).map(([id, days]) => {
+    const kept = Object.entries(days).filter(([day]) => day <= end);
+    if (kept.length < Object.keys(days).length) cut = true;
+    return [id, Object.fromEntries(kept)];
+  }));
+  return cut ? { ...a, tlog } : a;
 }
 
 /** 쌓기의 수를 end까지 더한 만큼으로 — 기록 전부터 있던 수는 그대로 */

@@ -89,12 +89,19 @@ test('유형마다: 요일 습관은 그 요일에만 오늘, 쌓기 · 마음�
   assert.equal(mind.doc.themes[0].actions[0].kind, 'mind');
   assert.equal(mind.line, ko.pickedAs({ label: k.suggestMind, today: false }));
   // 한 번 하는 일 · 알 수 없는 글 · 걸린 시간을 재는 목표 — 새 칸은 이미 '한 번'이라 설정도 한 줄도 없다
-  for (const text of ['자격증 취득', '엘리베이터 대신 계단', '하프 마라톤 2시간 안에 완주', '몸무게 65kg']) {
+  for (const text of ['자격증 취득', '엘리베이터 대신 계단', '하프 마라톤 2시간 안에 완주']) {
     const r = tap(doc, 0, 0, text, WED, 'ko');
     assert.deepEqual([r.cfg, r.line], [null, ''], text);
     assert.equal(kindOf(r.doc.themes[0].actions[0]), 'once', text);
     assert.equal(r.doc.themes[0].actions[0].kind, undefined, text);
   }
+  // 닿을 수준 · 여러 목표 — 목표치로 바로 적힌다
+  const two = tap(doc, 0, 0, '체지방 9% 미만 • 근육량 31kg 이상', WED, 'ko');
+  assert.deepEqual(two.doc.themes[0].actions[0].targets.map((t) => t.name), ['체지방', '근육량']);
+  assert.equal(two.line, ko.pickedAs({ label: k.suggestTargets({ n: 2 }), today: false }));
+  // 글에 마감이 적힌 한 번 — 마감까지 함께
+  const due = tap(doc, 0, 0, '12월 20일까지 서류 제출', WED, 'ko');
+  assert.deepEqual([kindOf(due.doc.themes[0].actions[0]), due.doc.themes[0].actions[0].due], ['once', '2026-12-20']);
   // 없는 칸
   assert.deepEqual(pickedConfig(doc, 9, 0, '매일 걷기', WED, 'ko'), { cfg: null, line: '' });
 });

@@ -19,9 +19,39 @@ export type CellShape = '둥근' | '각진';
  * - once(한 번): 해내면 끝나는 일. 마감일을 둘 수 있다.
  * - habit(습관): 정한 요일마다, 또는 주 N회. 그날 체크는 dayLog에 남고 칸 달성(done)과는 별개.
  * - count(쌓기): 숫자를 채워 가는 목표. 목표에 닿으면 칸이 달성된다.
+ * - target(목표치): 재서 적는 값(체지방 9% 미만 · 토익 900점), 또는 한 칸에 담은 여러 목표. 저마다 따로 적고 모두 닿으면 칸이 달성된다.
  * - mind(마음가짐): 매일 체크하지 않고 한 주에 한 번 1~5점으로 돌아본다.
  */
-export type ActionKind = 'once' | 'habit' | 'count' | 'mind';
+export type ActionKind = 'once' | 'habit' | 'count' | 'target' | 'mind';
+
+/** 재는 목표의 방향 — 이상 · 초과 · 이하 · 미만 · 도달(처음 잰 값에서 어느 쪽으로든 그 수까지) */
+export type TargetOp = 'ge' | 'gt' | 'le' | 'lt' | 'to';
+
+/**
+ * 목표를 적는 방법 —
+ * - level(재기): 잴 때마다 지금 값을 적는다. 마지막에 적은 값이 목표에 닿아 있으면 된 것(체지방 · 체중 · 점수).
+ * - sum(더하기): 한 만큼 더해 간다(책 24권).
+ * - check(하기): 한 번 해내면 된다(앱 출시).
+ */
+export type TargetMode = 'level' | 'sum' | 'check';
+
+/** 목표치 칸의 목표 하나 — 정한 것만. 적은 값은 Action.tlog[id]에 날짜별로 둔다 */
+export interface Target {
+  /** 칸 안에서만 쓰는 이름표('t1' …) — 지웠다가 새로 만든 목표가 예전 기록을 이어받지 않게 다시 쓰지 않는다 */
+  id: string;
+  /** '체지방' — 비면 칸의 글이 이름이다 */
+  name: string;
+  mode: TargetMode;
+  /** level · sum: 목표 수(check는 1) */
+  goal: number;
+  unit?: string;
+  /** level: 방향(없으면 이상) */
+  op?: TargetOp;
+  /** sum: 한 번에 더하는 수(없으면 1) */
+  step?: number;
+  /** sum: 기록을 시작하기 전부터 있던 수 */
+  base?: number;
+}
 
 /** One of the 64 execution items. */
 export interface Action {
@@ -57,6 +87,10 @@ export interface Action {
   count?: number;
   /** 쌓기: 날짜 'YYYY-MM-DD'별로 더한 수 — 그날 했는지·이번 주 얼마나 늘었는지 */
   log?: Record<string, number>;
+  /** 목표치: 한 칸의 목표들(1~4개) */
+  targets?: Target[];
+  /** 목표치: 목표 id → 날짜 'YYYY-MM-DD' → 그날 잰 값(level) · 그날 더한 수(sum) · 해낸 날의 1(check) */
+  tlog?: Record<string, Record<string, number>>;
   /** 한 번: 마감일 'YYYY-MM-DD' */
   due?: string;
   /** 마음가짐: 주(그 주 월요일 'YYYY-MM-DD')별 점수 1~5 */

@@ -391,7 +391,7 @@ test('편집 창: 무리가 있는 영역의 빈 칸은 권하는 실천 줄 —
   assert.match(e, /const pick = planPick\(planned\?\.text, text\);/);
   assert.match(e, /if \(pick === 'on' && planCfg\) \{\s*setCfg\(\(c\) => withPlanConfig\(c, planCfg\)\);\s*if \(planCfg\.kind === 'count'\) setNums\(numTexts\(withPlanConfig\(\{ kind: 'count' \}, planCfg\)\)\);\s*setIssue\(null\);\s*return;\s*\}/);
   const effect = e.slice(e.indexOf("if (pick === 'on' && planCfg) {"), e.indexOf('// 이미 있던 칸은 다른 유형으로 읽히면'));
-  assert.ok(effect.indexOf('return;') < effect.indexOf('applySuggestion(suggestion, false);'), '권하는 실천의 글에는 글에서 알아본 유형을 입히지 않는다');
+  assert.ok(effect.indexOf('return;') < effect.indexOf('applySuggestion(suggestion, false, '), '권하는 실천의 글에는 글에서 알아본 유형을 입히지 않는다');
   // 다 지우면 고르기 전으로 — 권한 마감 · 숫자가 다음에 적는 글에 남지 않는다
   assert.match(e, /if \(pick === 'cleared'\) \{\s*const c0: KindConfig = action \? configOf\(action\) : \{ kind: 'once' \};\s*setPlanned\(null\);\s*setCfg\(c0\);\s*setNums\(numTexts\(c0\)\);\s*return;\s*\}/);
   // 고른 글에는 '글을 보고 골랐어요'도, '…로 바꿀까요?'도 없다 — 글에서 알아본 것이 아니다

@@ -1,7 +1,8 @@
 // 통계 화면에 놓을 글과 칸 (React·RN 의존 없는 순수 모듈 — 단위 테스트 대상).
 // 계산 자체(weekReview · cellActivity · shareBin …)는 review.ts가 하고, 여기서는 화면 한 줄·한 칸으로 바꾼다.
 import type { MandaratDoc } from '../types';
-import { kindOf, weekKey, ymd } from './routine';
+import { kindOf, weekDates, weekKey, ymd } from './routine';
+import { targetsInfo } from './targets';
 import { addDays, fmtNum, ratingOf } from './kinds';
 import { fmtDateLong, fmtDateShort, fmtRange } from './text';
 import { msg, type Lang } from '../i18n';
@@ -451,7 +452,7 @@ export function figureParts(text: string): FigurePart[] {
 export type KindLink = { kind: 'set' } | { kind: 'rate'; ti: number; ai: number } | { kind: 'today' };
 
 export interface KindRow {
-  key: 'habit' | 'count' | 'mind' | 'focus';
+  key: 'habit' | 'count' | 'target' | 'mind' | 'focus';
   label: string;
   /** 오른쪽 숫자 — 없으면 이 유형은 기록이 없는 한 줄(link) */
   value?: string;
@@ -461,8 +462,19 @@ export interface KindRow {
   link?: KindLink;
 }
 
+/** 이번 주에 잰 값 — 적은 횟수와, 재는 목표 가운데 지금 닿아 있는 수(더하는 목표는 쌓기 줄에 이미 있다) */
+function levelsThisWeek(doc: Pick<MandaratDoc, 'themes'>, now: Date): { n: number; met: number; total: number } {
+  const days = new Set(weekDates(now).map(ymd));
+  const items = doc.themes.flatMap((th) => th.actions.filter((a) => a.text.trim() && kindOf(a) === 'target').flatMap((a) => targetsInfo(a).items.filter((x) => x.t.mode === 'level')));
+  return {
+    n: items.reduce((sum, x) => sum + x.points.filter((p) => days.has(p.day)).length, 0),
+    met: items.filter((x) => x.met).length,
+    total: items.length,
+  };
+}
+
 /**
- * 이번 주의 유형 줄 — 습관 · 쌓기(이번 주 더한 것이 있을 때만) · 마음가짐 · 집중.
+ * 이번 주의 유형 줄 — 습관 · 쌓기(이번 주 더한 것이 있을 때만) · 목표치(이번 주에 잰 값이 있을 때만) · 마음가짐 · 집중.
  * 기록이 없는 유형은 한 줄 + 링크(습관 · 마음가짐 칸이 없으면 '정하기', 매기지 않은 마음가짐은 '매기기', 집중이 없으면 '오늘 보기').
  */
 export function kindRows(
@@ -479,6 +491,10 @@ export function kindRows(
   rows.push(habit ? { key: 'habit', label: k.labelHabit, ...habit } : { key: 'habit', label: k.labelHabit, sub: s.habitNone, link: { kind: 'set' } });
   if (review.added.length > 0) {
     rows.push({ key: 'count', label: k.labelCount, value: addedLine(review.added, l), sub: '', say: addedSpeech(review.added, l) });
+  }
+  const logged = levelsThisWeek(doc, now);
+  if (logged.n > 0) {
+    rows.push({ key: 'target', label: k.labelTarget, value: s.targetLogged({ n: logged.n }), sub: s.targetMet({ total: logged.total, done: logged.met }) });
   }
   if (!(review.mindTotal > 0)) {
     rows.push({ key: 'mind', label: k.labelMind, sub: s.mindNone, link: { kind: 'set' } });

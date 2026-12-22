@@ -6,6 +6,8 @@ import { DATE_RE, blankDoc, cleanClosedDays, cleanReviewEntry, cleanReviews, isM
 import { extraLogKey, isRoutine, kindOf, rolloverToday, setDayLog, toggleDayLog, ymd } from '../lib/routine';
 import { addCount as addCountTo, clearedAction, rateWeek, sameConfig, configOf, toggleCountToday, type KindConfig } from '../lib/kinds';
 import { activeStreak, archiveAllCells, archiveCellLog, configCell, detachReviewPicks, toggleCellDone } from '../lib/history';
+import { addTarget as addTargetIn, checkTarget as checkTargetIn, readTarget as readTargetIn } from '../lib/targets';
+import { writeSplit, type SplitCell } from '../lib/splitCells';
 import { fillPlanCells, type PlanCell } from '../lib/plan';
 import { summarize, type BackupSummary } from '../lib/backup';
 import { EDITOR_DRAFT_KEY } from '../lib/editorDraft';
@@ -160,7 +162,7 @@ export interface Actions {
   toggleRoutineToday: (ti: number, ai: number) => void;
   /** 습관의 지난 날(습관을 정한 날 ~ 오늘) 체크를 토글 — 그 밖의 날·습관이 아닌 칸은 무시 */
   toggleHabitOn: (ti: number, ai: number, day: string) => void;
-  /** 목록의 체크 — 유형에 맞게: 습관은 오늘 체크, 쌓기는 한 번 더하기/오늘 것 되돌리기, 한 번은 달성 */
+  /** 목록의 체크 — 유형에 맞게: 습관은 오늘 체크, 쌓기는 한 번 더하기/오늘 것 되돌리기, 한 번은 달성. 목표치 · 마음가짐은 시트에서 적는다(여기서는 아무것도 하지 않는다) */
   checkToday: (ti: number, ai: number) => void;
   /** 쌓기 수를 더하거나 뺀다(오늘 기록에 남는다) */
   addCount: (ti: number, ai: number, delta: number) => void;
@@ -170,6 +172,14 @@ export interface Actions {
   checkOnceOn: (ti: number, ai: number, day: string) => void;
   /** 직접 추가한 할 일을 지난 날(day, 오늘까지)에 끝낸 것으로 — 기록은 그날에 남고 오늘 목록에서 빠진다. 위젯에서 그날 한 체크를 늦게 들일 때 */
   checkExtraOn: (id: string, day: string) => void;
+  /** 목표치 — 재는 목표의 오늘 값을 적는다(null이면 오늘 것을 지운다) */
+  readTarget: (ti: number, ai: number, id: string, value: number | null) => void;
+  /** 목표치 — 더하는 목표에 오늘 delta만큼 더하거나 뺀다 */
+  addTarget: (ti: number, ai: number, id: string, delta: number) => void;
+  /** 목표치 — 하는 목표(한 번)를 오늘 해낸 것으로 / 다시 누르면 지운다 */
+  checkTarget: (ti: number, ai: number, id: string) => void;
+  /** 한 칸에 적은 여러 실천을 이 칸과 빈칸에 나눠 적는다(src/lib/splitCells.ts) — 되돌리기는 부르는 쪽이 맡는다 */
+  splitInto: (ti: number, cells: readonly SplitCell[]) => void;
   /** 마음가짐 점수(0이면 지움) — on이 속한 주(기본: 이번 주) */
   rateMind: (ti: number, ai: number, score: number, on?: Date) => void;
   addFocusMinutes: (minutes: number) => void;
@@ -597,6 +607,26 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
     [update],
   );
 
+  const readTarget = useCallback(
+    (ti: number, ai: number, id: string, value: number | null) => update((d) => readTargetIn(d, ti, ai, id, value, dateKey())),
+    [update],
+  );
+
+  const addTarget = useCallback(
+    (ti: number, ai: number, id: string, delta: number) => update((d) => addTargetIn(d, ti, ai, id, delta, dateKey())),
+    [update],
+  );
+
+  const checkTarget = useCallback(
+    (ti: number, ai: number, id: string) => update((d) => checkTargetIn(d, ti, ai, id, dateKey())),
+    [update],
+  );
+
+  const splitInto = useCallback(
+    (ti: number, cells: readonly SplitCell[]) => update((d) => writeSplit(d, ti, cells, dateKey(), Date.now())),
+    [update],
+  );
+
   const rateMind = useCallback(
     (ti: number, ai: number, score: number, on: Date = new Date()) => update((d) => rateWeek(d, ti, ai, score, on)),
     [update],
@@ -616,6 +646,7 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
       if (kind === 'habit') toggleRoutineToday(ti, ai);
       else if (kind === 'count') update((d) => toggleCountToday(d, ti, ai, dateKey()));
       else if (kind === 'once') toggleDone(ti, ai);
+      // 목표치 · 마음가짐은 체크가 아니라 시트에서 적는다
     },
     [toggleRoutineToday, toggleDone, update],
   );
@@ -940,6 +971,7 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
       removeExtra, restoreExtra, markClosedDay, setDayMood, setDayReflection, saveReview, setSetting, loadSample, applyTemplate, fillCells, resetAll,
       relocalizeDefaults, replaceDoc, undoReset, startNewChart, revision, dismissRecovered, listSnapshots, readSnapshot,
       checkOnceOn, checkExtraOn,
+      readTarget, addTarget, checkTarget, splitInto,
     }),
     [
       getDoc, completeOnboarding, setCenterGoal, setThemeTitle, markAreasSet, setActionText, setActionNote, setActionConfig, clearAction,
@@ -947,6 +979,7 @@ export function MandaratProvider({ children }: { children: React.ReactNode }) {
       removeExtra, restoreExtra, markClosedDay, setDayMood, setDayReflection, saveReview, setSetting, loadSample, applyTemplate, fillCells, resetAll,
       relocalizeDefaults, replaceDoc, undoReset, startNewChart, revision, dismissRecovered, listSnapshots, readSnapshot,
       checkOnceOn, checkExtraOn,
+      readTarget, addTarget, checkTarget, splitInto,
     ],
   );
 

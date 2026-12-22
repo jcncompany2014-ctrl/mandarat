@@ -137,7 +137,8 @@ function checkCommand(op: WidgetOp, doc: OpsDoc, tk: string, latest: boolean, si
   const c = cellOf(doc, op.k);
   if (!c) return null;
   const kind = kindOf(c.a);
-  if (kind === 'mind') return null;
+  // 마음가짐은 점수, 목표치는 값을 적어야 한다 — 체크로는 남길 것이 없다(위젯은 목표치 줄을 그리지 않는다)
+  if (kind === 'mind' || kind === 'target') return null;
   // 한 번 — 달성은 날에 묶이지 않아 칸마다 가장 늦은 것만 본다. 지난 날에 켠 것은 그날의 기록으로,
   // 오늘 켠 것 · 끔은 목록의 체크로(끔은 달성을 남겼던 날의 기록을 뺀다 — history.toggleCellDone)
   if (kind === 'once') {

@@ -1,25 +1,40 @@
 // 칸 글에서 실천 유형을 알아본다 — 규칙 기반(AI 호출 없음), 단위 테스트로 고정.
 // "주 3회 운동" → 주 3회 습관, "책 12권 읽기" → 12권 쌓기, "감사 표현하기" → 마음가짐 …
 // 글의 글자로 규칙을 고른다: 한글이 있으면 한국어, 가나·한자가 있으면 일본어, 그 밖은 영어.
-// 규칙의 말 무리는 src/i18n/<언어>/kindSuggest.data.ts에 있다. 이름(label)은 글의 언어가 아니라 앱 언어(msg().kinds)로 붙는다.
+// 재는 값 · 여러 목표 · 달마다 · 마감은 goalText.ts가 읽고, 여기서는 읽는 차례와 유형을 정한다.
+// 규칙의 말 무리는 src/i18n/<언어>/{kindSuggest,goalText}.data.ts에 있다. 이름(label)은 글의 언어가 아니라 앱 언어(msg().kinds)로 붙는다.
 // 확실하지 않으면 아무것도 고르지 않는다(null) — 사람이 고르면 된다.
-import type { MandaratDoc } from '../types';
+import type { Action, MandaratDoc, Target } from '../types';
 import type { KindConfig } from './kinds';
 import { configOf, parseNum } from './kinds';
-import { computeTodayItems, normalizeDays, ymd } from './routine';
+import { computeTodayItems, kindOf, normalizeDays, ymd } from './routine';
 import { configCell } from './history';
+import { readDays, readDue, readLevel, readLimit, readRepeat, readSavings, splitAmounts, splitClauses, sumGoal, type GoalWords } from './goalText';
+import { MAX_TARGETS, TARGET_NAME_MAX, cleanTargets, nextTargetId, targetGoalText } from './targets';
 import { lang as appLang, msg, type Lang } from '../i18n';
 import * as KO from '../i18n/ko/kindSuggest.data';
 import * as JA from '../i18n/ja/kindSuggest.data';
 import * as EN from '../i18n/en/kindSuggest.data';
+import { GOAL as KO_GOAL } from '../i18n/ko/goalText.data';
+import { GOAL as JA_GOAL } from '../i18n/ja/goalText.data';
+import { GOAL as EN_GOAL } from '../i18n/en/goalText.data';
 
 export interface KindSuggestion extends KindConfig {
   /** '주 3회 습관' · '매일 습관' · '12권 쌓기' · '한 번 하는 일' · '마음가짐' — 'X 같아요'·josa(X, '으로/로') 문장에 그대로 들어간다 */
   label: string;
+  /** 한 칸에 습관과 다른 일이 함께 적혔다 — 빈칸에 하나씩 나눠 적을 수 있는 조각들(둘 이상) */
+  split?: KindPart[];
+}
+
+/** 나눠 적을 조각 하나 — 글과 그 글의 유형 */
+export interface KindPart {
+  text: string;
+  cfg: KindConfig;
 }
 
 /** 이름이 붙기 전의 제안 — 언어별 규칙이 돌려준다 */
 type Guess = Omit<KindSuggestion, 'label'>;
+type Goal = Omit<Target, 'id'>;
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const HANGUL = /[ᄀ-ᇿ㄰-㆏가-힯]/;
@@ -28,6 +43,8 @@ const KANA_KANJI = /[぀-ヿ㐀-䶿一-鿿豈-﫿]/;
 const habitDays = (days: number[]): Guess => ({ kind: 'habit', days: normalizeDays(days) });
 const perWeek = (n: number): Guess => (n >= 7 ? habitDays(EVERY_DAY) : { kind: 'habit', perWeek: n });
 const counted = (n: number, unit: string): Guess => ({ kind: 'count', goal: n, unit, step: 1, count: 0 });
+const numbered = (goals: readonly Goal[]): Target[] => goals.map((g, i) => ({ id: `t${i + 1}`, ...g }));
+const targets = (goals: readonly Goal[]): Guess => ({ kind: 'target', targets: numbered(goals) });
 const own = <T>(o: Readonly<Record<string, T>>, k: string): T | undefined => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 
 /** 걸린 시간을 재는 목표를 알아보는 말 무리 — 세 언어의 자료(kindSuggest.data)가 같은 이름으로 갖는다 */
@@ -59,12 +76,18 @@ export function textLang(text: string): Lang {
   return 'en';
 }
 
+function targetLabel(list: readonly Target[], l: Lang): string {
+  const k = msg(l).kinds;
+  return list.length === 1 ? k.suggestTarget({ goal: targetGoalText(list[0], l) }) : k.suggestTargets({ n: list.length });
+}
+
 /** 제안에 앱 언어의 이름을 붙인다 */
 function named(p: Guess, l: Lang): KindSuggestion {
   const k = msg(l).kinds;
   const label =
     p.kind === 'habit' ? (p.perWeek ? k.suggestPerWeek({ n: p.perWeek }) : k.suggestDays({ dows: p.days ?? EVERY_DAY }))
       : p.kind === 'count' ? k.suggestCount({ n: p.goal ?? 0, unit: p.unit ?? '' })
+        : p.kind === 'target' ? targetLabel(p.targets ?? [], l)
         : p.kind === 'once' ? k.suggestOnce
           : k.suggestMind;
   return { ...p, label };
@@ -73,13 +96,97 @@ function named(p: Guess, l: Lang): KindSuggestion {
 /**
  * 칸 글 → 유형 제안. 이름은 l(기본: 지금 앱 언어)로 붙는다.
  * 규칙의 언어는 글의 글자로 고른다(textLang) — 일본어 화면에서 한국어로 적어도 한국어 규칙이 읽는다.
+ * 글에 마감이 적혀 있으면(6월까지) 그 말을 빼고 읽고, 한 번 하는 일에는 마감도 함께 권한다(now: 지난 달을 다음 해로 볼 기준).
  */
-export function suggestKind(text: string, l: Lang = appLang()): KindSuggestion | null {
+export function suggestKind(text: string, l: Lang = appLang(), now: Date = new Date()): KindSuggestion | null {
   const t = text.replace(/\s+/g, ' ').trim();
   if (!t) return null;
   const tl = textLang(t);
-  const p = tl === 'ko' ? suggestKo(t) : tl === 'ja' ? suggestJa(t) : suggestEn(t);
-  return p ? named(p, l) : null;
+  const [G, one]: [GoalWords, (s: string) => Guess | null] = tl === 'ko' ? [KO_GOAL, suggestKo] : tl === 'ja' ? [JA_GOAL, suggestJa] : [EN_GOAL, suggestEn];
+  const { rest, due } = readDue(tl === 'ja' ? t.normalize('NFKC') : t, now, G);
+  let p = readAll(rest || t, G, one);
+  // 마감이 적힌 일은 끝이 있다 — 다른 유형으로 읽히지 않으면 한 번
+  if (due && (!p || p.kind === 'once')) p = { kind: 'once', due };
+  return p ? named(tl === 'en' && l !== 'en' ? localUnits(p, (l === 'ko' ? KO_GOAL : JA_GOAL).LATIN_UNIT) : p, l) : null;
+}
+
+/** 한글도 가나도 없는 글('TOEIC 900')은 영어 규칙이 읽는다 — 붙여 준 단위는 앱의 말로 */
+function localUnits(p: Guess, words: Readonly<Record<string, string>>): Guess {
+  const of = (u: string) => own(words, u) ?? u;
+  return {
+    ...p,
+    ...(p.unit ? { unit: of(p.unit) } : {}),
+    ...(p.targets ? { targets: p.targets.map((t) => (t.unit ? { ...t, unit: of(t.unit) } : t)) } : {}),
+  };
+}
+
+/** 이름 · 아주 짧은 글로만 적은 목표로 볼 수 있는가('오픽 AL' · 'JLPT N2') — 숫자 목표 옆에서만 쓴다 */
+const SHORT_GOAL = /^(?=.{2,14}$)(?=.*[A-Za-z0-9]).*$/;
+
+/**
+ * 글 전체를 읽는다 — 구분점 · 이음말로 나뉜 목표가 저마다 읽히면 한 칸에 여러 목표로 담는다.
+ * - 재는 값 · 더하는 수가 하나라도 있고 나머지도 목표로 읽히면(한 번 하는 일, 짧은 이름) 목표치 칸.
+ * - 습관이 섞여 있으면 한 칸으로 합칠 수 없다(체크는 하나다) — 글 전체를 읽은 유형에 나눠 적을 조각을 붙인다.
+ * - 한 조각이라도 무엇인지 모르면 나누지 않는다('가족, 친구와 여행 2번').
+ */
+function readAll(t: string, G: GoalWords, one: (s: string) => Guess | null): Guess | null {
+  const whole = () => one(t);
+  let parts = splitClauses(t, G);
+  if (parts.length < 2) {
+    parts = splitAmounts(t, G);
+    // 구분점이 없을 때는 모두 수로 읽힐 때만 — '10km 55분' 같은 한 목표를 쪼개지 않게
+    if (parts.length < 2 || !parts.every((x) => isNumeric(one(x)))) return whole();
+  }
+  if (parts.length > MAX_TARGETS + 2) return whole();
+  const reads = parts.map((text) => ({ text, g: one(text) }));
+  const habits = reads.filter((r) => r.g?.kind === 'habit').length;
+  const numeric = reads.filter((r) => isNumeric(r.g)).length;
+  if (habits > 0) {
+    const w = whole();
+    if (!w || !reads.every((r) => r.g && r.g.kind !== 'mind')) return w;
+    const split = reads.map((r) => ({ text: r.text, cfg: withSuggestion({ kind: 'once' }, { ...(r.g as Guess), label: '' }) }));
+    return { ...w, split };
+  }
+  const goals = reads.flatMap((r): (Goal | null)[] => {
+    const g = r.g;
+    if (g?.kind === 'target') return (g.targets ?? []).map(({ id: _id, ...x }) => x);
+    if (g?.kind === 'count') return [sumGoal(r.text, g.goal ?? 1, g.unit ?? '', g.step ?? 1, G)];
+    if (g?.kind === 'once' || (!g && numeric > 0 && SHORT_GOAL.test(r.text))) return [{ name: r.text.slice(0, TARGET_NAME_MAX), mode: 'check', goal: 1 }];
+    return [null];
+  });
+  if (goals.length < 2 || goals.length > MAX_TARGETS || goals.some((g) => g === null)) return whole();
+  return targets(goals as Goal[]);
+}
+
+const isNumeric = (g: Guess | null): boolean => g?.kind === 'target' || g?.kind === 'count';
+
+/** 되풀이하는 말보다 먼저 — 넘지 않을 한도('술 주 1회 이하') */
+function limitGuess(t: string, G: GoalWords): Guess | null {
+  const g = readLimit(t, G);
+  return g ? targets([g]) : null;
+}
+
+/** 요일 · 날마다의 말이 없을 때 — 이름 있는 재는 값('월 매출 1000만원')과 달마다 · 격주 */
+function measuredOrMonthly(t: string, G: GoalWords): Guess | null {
+  const lv = readLevel(t, G, true);
+  if (lv) return 'goals' in lv ? targets(lv.goals) : counted(lv.count.goal, lv.count.unit);
+  const rp = readRepeat(t, G);
+  if (!rp) return null;
+  if ('perWeek' in rp) return perWeek(rp.perWeek);
+  return { ...counted(rp.count.goal, rp.count.unit), step: rp.count.step };
+}
+
+/** 이름이 없어도 재는 값인 것('65kg 만들기' · '턱걸이 10개'), 날수 채우기, 끊는 일, 큰돈 모으기 */
+function measuredLoose(t: string, G: GoalWords, ends: boolean): Guess | null {
+  const read = readLevel(t, G);
+  // 이름 없는 비율에 끝이 있는 말이 붙으면 한 번 하는 일이다('Set up automatic savings of 10%')
+  const lv = ends && read && 'goals' in read && read.goals[0].unit === '%' ? null : read;
+  if (lv) return 'goals' in lv ? targets(lv.goals) : counted(lv.count.goal, lv.count.unit);
+  const days = readDays(t, G);
+  if (days !== null) return counted(days, G.DAY_UNIT);
+  if (G.QUIT.test(t)) return habitDays(EVERY_DAY);
+  const won = readSavings(t, G);
+  return won ? counted(won.goal, won.unit) : null;
 }
 
 // ── 한국어 ────────────────────────────────────────────────────────────────────
@@ -98,28 +205,39 @@ function weekdaysKo(t: string): number[] {
     if (letters.length < 3 && !m[2]) continue;
     for (const ch of letters) found.add(KO.DOW[ch]);
   }
+  for (const m of t.matchAll(KO.DOW_PAIR)) if (m[1][0] !== m[1][1]) for (const ch of m[1]) found.add(KO.DOW[ch]);
   return [...found];
 }
 
 function suggestKo(t: string): Guess | null {
   // 1) 주 N회
+  const limit = limitGuess(t, KO_GOAL);
+  if (limit) return limit;
   const pw = t.match(KO.PER_WEEK);
   if (pw) {
     const n = Number(pw[1]);
     if (n >= 1) return perWeek(n);
+  }
+  const wd = weekdaysKo(t);
+  if (wd.length === 0 && ![KO.WEEKDAYS, KO.WEEKENDS, KO.DAILY_WORDS].some((re) => re.test(t))) {
+    const m = measuredOrMonthly(t, KO_GOAL);
+    if (m) return m;
   }
   if (KO.MONTHLY.test(t)) return null;
 
   // 2) 요일 — 평일·주말·요일 이름
   if (KO.WEEKDAYS.test(t)) return habitDays([1, 2, 3, 4, 5]);
   if (KO.WEEKENDS.test(t)) return habitDays([0, 6]);
-  const wd = weekdaysKo(t);
   if (wd.length > 0) return habitDays(wd);
 
   // 3) 날마다
   if (KO.DAILY_WORDS.test(t)) return habitDays(EVERY_DAY);
   // 걸린 시간을 재는 목표는 한 번 — 아래의 짧은 시간 · 분 규칙이 날마다 하는 일로 읽기 전에
   if (!KO.WEEKLY.test(t) && timedResult(t, KO)) return { kind: 'once' };
+  if (!KO.WEEKLY.test(t)) {
+    const m = measuredLoose(t, KO_GOAL, KO.ONCE.test(t));
+    if (m) return m;
+  }
   const hours = t.match(KO.HOURS);
   if (hours && Number(hours[1]) < 10) return habitDays(EVERY_DAY);
   if (KO.DAILY_HINTS.some((re) => re.test(t))) return habitDays(EVERY_DAY);
@@ -169,23 +287,33 @@ function weekdaysJa(t: string): number[] {
 function suggestJa(text: string): Guess | null {
   const t = text.normalize('NFKC');
   // 1) 週N回
+  const limit = limitGuess(t, JA_GOAL);
+  if (limit) return limit;
   const pw = t.match(JA.PER_WEEK);
   if (pw) {
     const n = own(JA.KANJI_NUM, pw[1]) ?? Number(pw[1]);
     if (n >= 1) return perWeek(n);
+  }
+  const wd = weekdaysJa(t);
+  if (wd.length === 0 && ![JA.WEEKDAYS, JA.WEEKENDS, JA.DAILY_WORDS].some((re) => re.test(t))) {
+    const m = measuredOrMonthly(t, JA_GOAL);
+    if (m) return m;
   }
   if (JA.MONTHLY.test(t)) return null;
 
   // 2) 曜日
   if (JA.WEEKDAYS.test(t)) return habitDays([1, 2, 3, 4, 5]);
   if (JA.WEEKENDS.test(t)) return habitDays([0, 6]);
-  const wd = weekdaysJa(t);
   if (wd.length > 0) return habitDays(wd);
 
   // 3) 毎日
   if (JA.DAILY_WORDS.test(t)) return habitDays(EVERY_DAY);
   // かかった時間を測る目標は一度きり — 下の短い時間・分の規則が毎日の行動と読む前に
   if (!JA.WEEKLY.test(t) && timedResult(t, JA)) return { kind: 'once' };
+  if (!JA.WEEKLY.test(t)) {
+    const m = measuredLoose(t, JA_GOAL, JA.ONCE.test(t));
+    if (m) return m;
+  }
   const hours = t.match(JA.HOURS);
   if (hours && Number(hours[1]) < 10) return habitDays(EVERY_DAY);
   if (JA.DAILY_HINTS.some((re) => re.test(t))) return habitDays(EVERY_DAY);
@@ -254,23 +382,33 @@ function weekdaysEn(t: string, original: string): number[] {
 function suggestEn(original: string): Guess | null {
   const t = original.toLowerCase();
   // 1) N times a week
+  const limit = limitGuess(original, EN_GOAL);
+  if (limit) return limit;
   const pw = t.match(EN.PER_WEEK);
   if (pw) {
     const n = pw[1] !== undefined ? numberEn(pw[1]) : own(EN.TIMES_WORDS, pw[2]);
     if (n !== undefined && n >= 1) return perWeek(n);
+  }
+  const wd = weekdaysEn(t, original);
+  if (wd.length === 0 && ![EN.WEEKDAYS, EN.WEEKENDS, EN.DAILY_WORDS].some((re) => re.test(t))) {
+    const m = measuredOrMonthly(original, EN_GOAL);
+    if (m) return m;
   }
   if (EN.MONTHLY.test(t)) return null;
 
   // 2) Days of the week
   if (EN.WEEKDAYS.test(t)) return habitDays([1, 2, 3, 4, 5]);
   if (EN.WEEKENDS.test(t)) return habitDays([0, 6]);
-  const wd = weekdaysEn(t, original);
   if (wd.length > 0) return habitDays(wd);
 
   // 3) Every day
   if (EN.DAILY_WORDS.test(t)) return habitDays(EVERY_DAY);
   // A goal measured by the time it takes is one-time — before the short-duration rules below read it as daily
   if (!EN.WEEKLY.test(t) && timedResult(t, EN)) return { kind: 'once' };
+  if (!EN.WEEKLY.test(t)) {
+    const m = measuredLoose(original, EN_GOAL, EN.ONCE.test(t));
+    if (m) return m;
+  }
   const hours = t.match(EN.HOURS);
   if (hours && Number(hours[1]) < 10) return habitDays(EVERY_DAY);
   if (EN.DAILY_HINTS.some((re) => re.test(t))) return habitDays(EVERY_DAY);
@@ -305,17 +443,53 @@ function suggestEn(original: string): Guess | null {
 
 // ── 제안을 칸에 입히기 ─────────────────────────────────────────────────────────
 
+/** 새로 읽은 목표에 이름표를 — 이름 · 방법 · 단위가 같은 목표는 예전 이름표를 이어받아 적은 기록이 남고, 나머지는 새 번호를 쓴다 */
+export function matchTargets(prev: readonly Target[] | undefined, next: readonly Target[] | undefined): Target[] | undefined {
+  const old = cleanTargets(prev) ?? [];
+  const used = new Set<string>();
+  const out: Target[] = [];
+  for (const t of cleanTargets(next) ?? []) {
+    const same = old.find((o) => !used.has(o.id) && o.mode === t.mode && o.name === t.name && (o.unit ?? '') === (t.unit ?? ''));
+    const id = same ? same.id : nextTargetId([...old, ...out]);
+    used.add(id);
+    out.push({ ...t, id, ...(same?.base ? { base: same.base } : {}) });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 /** 글에서 알아본 유형을 지금 설정 위에 얹는다(다른 유형의 값은 그대로 둔다) — 편집 창의 저장과 권하는 글 한 번 누르기가 같은 규칙을 쓴다 */
 export function withSuggestion(c: KindConfig, s: KindSuggestion): KindConfig {
   if (s.kind === 'habit') return { ...c, kind: 'habit', days: s.days ?? [], perWeek: s.perWeek ?? c.perWeek };
-  if (s.kind === 'count') return { ...c, kind: 'count', goal: s.goal, unit: s.unit };
+  if (s.kind === 'count') return { ...c, kind: 'count', goal: s.goal, unit: s.unit, ...(s.step !== undefined && s.step !== 1 ? { step: s.step } : {}) };
+  if (s.kind === 'target') return { ...c, kind: 'target', targets: matchTargets(c.targets, s.targets) };
+  if (s.kind === 'once' && s.due) return { ...c, kind: 'once', due: s.due };
   return { ...c, kind: s.kind };
+}
+
+/**
+ * 잘못 읽힌 칸 — '체지방 9% 미만 • 근육량 31kg 이상'이 '31kg 쌓기'로 적혀 있으면 목표치로 바꾸는 설정. 저장된 것을 저절로 바꾸지는 않는다(시트의 한 줄이 권한다).
+ * - 쌓기: 정한 수가 글에서 읽은 목표 중 하나와 같을 때만(사용자가 따로 정한 수는 뜻이 있다). 더하는 목표 하나로 읽히는 글은 지금이 맞다.
+ * - 한 번 · 유형 없는 칸: 아직 달성하지 않았고 마감을 정해 두지 않았을 때만.
+ */
+export function retargetFor(a: Action, l: Lang = appLang(), now: Date = new Date()): { cfg: KindConfig; targets: Target[] } | null {
+  const text = a.text.trim();
+  const kind = kindOf(a);
+  if (!text || (kind !== 'count' && kind !== 'once')) return null;
+  if (kind === 'once' && (a.done || a.due)) return null;
+  const s = suggestKind(text, l, now);
+  if (s?.kind !== 'target' || !s.targets) return null;
+  if (kind === 'count') {
+    if (s.targets.length === 1 && s.targets[0].mode !== 'level') return null;
+    if (!s.targets.some((t) => t.mode !== 'check' && t.goal === a.goal)) return null;
+  }
+  const cfg = withSuggestion(configOf(a), s);
+  return cfg.targets ? { cfg, targets: cfg.targets } : null;
 }
 
 /**
  * 권하는 글을 눌러 빈 칸에 바로 적을 때(만다라트 처음 화면) — 편집 창이 새 칸을 저장할 때와 같은 규칙으로 유형 · 일정을 함께 정한다.
  * 글만 적으면 모든 칸이 '한 번'으로 남아 '주 3회 30분 유산소'도 '오늘'에 담기지 않는다.
- * - cfg: 칸에 입힐 설정. 글에서 유형을 알아보지 못했거나 한 번 하는 일이면 null(새 칸은 이미 '한 번'이다).
+ * - cfg: 칸에 입힐 설정. 글에서 유형을 알아보지 못했거나 마감 없이 한 번 하는 일이면 null(새 칸은 이미 '한 번'이다).
  * - line: 확인 한 줄 — '주 3회 습관으로 담았어요 · ‘오늘’에 보여요'(chart.pickedAs). cfg가 null이면 ''.
  *   '오늘'에 보인다는 말은 그 칸이 정말 오늘 목록에 담길 때만 붙인다(주말 습관을 수요일에 적으면 붙이지 않는다).
  */
@@ -328,8 +502,8 @@ export function pickedConfig(
   l: Lang = appLang(),
 ): { cfg: KindConfig | null; line: string } {
   const a = doc.themes[ti]?.actions[ai];
-  const s = a ? suggestKind(text, l) : null;
-  if (!a || !s || s.kind === 'once') return { cfg: null, line: '' };
+  const s = a ? suggestKind(text, l, now) : null;
+  if (!a || !s || (s.kind === 'once' && !s.due)) return { cfg: null, line: '' };
   const cfg = withSuggestion(configOf(a), s);
   const written = { ...doc, themes: doc.themes.map((th, i) => (i === ti ? { ...th, actions: th.actions.map((x, j) => (j === ai ? { ...x, text } : x)) } : th)) };
   const next = configCell(written, ti, ai, cfg, ymd(now), now.getTime());

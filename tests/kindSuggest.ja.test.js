@@ -47,9 +47,10 @@ test('曜日 → その曜日の習慣', () => {
 test('曜日に見えても曜日でない語は通さない', () => {
   assert.notEqual(pick('水木しげるを読む'), 'habit:34');
   assert.equal(pick('今日の目標を決める'), null);
-  assert.equal(pick('月1回 新しいことに挑戦'), null, '月単位は選ばない');
-  assert.equal(pick('毎月5万円 積み立て'), null);
-  assert.equal(pick('月に1冊 本を読む'), null);
+  // 月単位は1年で積み上げる数として読む
+  assert.equal(pick('月1回 新しいことに挑戦'), 'count:12回');
+  assert.equal(pick('毎月5万円 積み立て'), 'count:60万円');
+  assert.equal(pick('月に1冊 本を読む'), 'count:12冊');
 });
 
 test('毎日の行動 → 毎日の習慣', () => {

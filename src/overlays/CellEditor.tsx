@@ -16,7 +16,7 @@ import { NUM, ROLE } from '../theme/type';
 import { PRETENDARD } from '../theme/fonts';
 import { useUIActions, useUIState, type EditorTarget } from '../navigation/ui';
 import { useMandarat } from '../store/MandaratContext';
-import type { ActionKind, MandaratDoc } from '../types';
+import type { ActionKind, MandaratDoc, Target, TargetMode, TargetOp } from '../types';
 import { tap, warn } from '../lib/haptics';
 import { GuideChips } from '../components/GuideChips';
 import { daysBetween, normalizeDays, ymd } from '../lib/routine';
@@ -28,6 +28,9 @@ import { suggestActions } from '../lib/suggest';
 import { useNextAreaToast } from '../components/plan/useNextAreaToast';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSuggest';
+import { splitCells } from '../lib/splitCells';
+import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, targetGoalText } from '../lib/targets';
+import { parseReading } from '../lib/amount';
 import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
 import { announce, reducedMotion } from '../lib/useReducedMotion';
 import { cellTitleSpeech, dueSpeech, nextCellSpeech } from '../lib/sheetSpeech';
@@ -42,7 +45,7 @@ import { notifier } from '../lib/notifier';
 import { writeNotifyDevice } from '../lib/notifyPrefs';
 import { TID } from '../lib/testIds';
 
-const KIND_ORDER: ActionKind[] = ['once', 'habit', 'count', 'mind'];
+const KIND_ORDER: ActionKind[] = ['once', 'habit', 'count', 'target', 'mind'];
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -124,6 +127,8 @@ interface NumTexts {
   unit: string;
   step: string;
   count: string;
+  /** 목표치 — 목표마다 치던 글자. 없는 것은 설정의 수 그대로 보인다 */
+  t?: Record<string, { goal?: string; step?: string }>;
 }
 
 function numTexts(c: KindConfig): NumTexts {
@@ -137,7 +142,9 @@ function numTexts(c: KindConfig): NumTexts {
 
 type NumField = 'goal' | 'step' | 'count';
 interface CountIssue {
-  field: NumField;
+  field: NumField | 'name';
+  /** 목표치 — 막힌 목표의 이름표 */
+  id?: string;
   message: string;
 }
 
@@ -152,6 +159,31 @@ function countIssueOf(cfg: KindConfig, t: NumTexts): CountIssue | null {
   const count = parseNum(t.count);
   if (t.count.trim() && count == null) return { field: 'count', message: e.sofarNumbers };
   if (count != null && count > MAX_NUM) return { field: 'count', message: e.tooBig };
+  return null;
+}
+
+/** 목표 하나의 수 칸에 보이는 글자 — 치던 것이 있으면 그대로(‘1.’도), 없으면 정해 둔 수 */
+const goalTextOf = (t: Target, n: NumTexts) => n.t?.[t.id]?.goal ?? String(t.goal);
+const stepTextOf = (t: Target, n: NumTexts) => n.t?.[t.id]?.step ?? (t.step && t.step !== 1 ? String(t.step) : '');
+
+/** 목표치 검사 — 막히는 첫 문제(없으면 null). 여럿이면 저마다 이름이 있어야 시트에서 갈린다 */
+function targetIssueOf(cfg: KindConfig, n: NumTexts): CountIssue | null {
+  const e = msg().editor;
+  const list = cfg.targets ?? [];
+  for (const t of list) {
+    if (list.length > 1 && !t.name.trim()) return { id: t.id, field: 'name', message: e.needTargetName };
+    if (t.mode === 'check') continue;
+    const text = goalTextOf(t, n);
+    const goal = parseReading(text);
+    if (goal === undefined || (t.mode === 'sum' && goal <= 0)) {
+      return { id: t.id, field: 'goal', message: goal === undefined && (parseNum(text) ?? 0) > MAX_NUM ? e.tooBig : e.needGoal };
+    }
+    if (t.mode !== 'sum') continue;
+    const stepText = stepTextOf(t, n);
+    const step = parseNum(stepText);
+    if (stepText.trim() && !(step != null && step > 0)) return { id: t.id, field: 'step', message: e.stepNumbers };
+    if (step != null && step > MAX_NUM) return { id: t.id, field: 'step', message: e.tooBig };
+  }
   return null;
 }
 
@@ -207,7 +239,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   const { width: winW } = useWindowDimensions();
   const { closeEditor, openEditor, showToast } = useUIActions();
   const nextAreaToast = useNextAreaToast();
-  const { doc, setCenterGoal, setThemeTitle, markAreasSet, setActionText, setActionConfig, clearAction } = useMandarat();
+  const { doc, setCenterGoal, setThemeTitle, markAreasSet, setActionText, setActionConfig, clearAction, splitInto } = useMandarat();
   const undoable = useSnapshotUndo();
   const kb = useKeyboardHeight();
   const kbRef = useRef(kb);
@@ -272,14 +304,17 @@ function Editor({ editor }: { editor: EditorTarget }) {
 
   const suggestion = useMemo(() => (action ? suggestKind(text) : null), [action, text]);
 
-  /** 제안(글에서 알아본 유형)을 설정과 숫자 칸에 함께 입힌다 */
-  const applySuggestion = useCallback((s: KindSuggestion | null, wasDone: boolean) => {
-    setCfg((c) => {
+  /** 제안(글에서 알아본 유형)을 설정과 숫자 칸에 함께 입힌다. from: 이 설정에서부터(적는 동안 앞서 읽은 마감 · 목표가 남지 않게) */
+  const applySuggestion = useCallback((s: KindSuggestion | null, wasDone: boolean, from?: KindConfig) => {
+    setCfg((cur) => {
+      const c = from ?? cur;
       if (!s) return { ...c, kind: 'once' };
       const n = withSuggestion(c, s);
       // 이미 달성한 칸을 쌓기로 바꾸면 지금까지를 목표만큼 채워 둔다 — 달성이 풀리지 않게
       return wasDone && n.kind === 'count' && !n.count && !countTouched.current ? { ...n, count: n.goal } : n;
     });
+    // 목표마다 치던 글자는 새로 읽은 목표의 수로
+    if (s?.kind === 'target') setNums(({ t: _typed, ...t }) => t);
     if (s?.kind === 'count') {
       setNums((t) => ({
         ...t,
@@ -309,7 +344,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
       setNums(numTexts(c0));
       return;
     }
-    applySuggestion(suggestion, false);
+    applySuggestion(suggestion, false, action ? configOf(action) : { kind: 'once' });
   }, [autoKind, suggestion, applySuggestion, pick, planCfg]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 이미 있던 칸은 다른 유형으로 읽히면 한 번 물어본다 — 유형을 직접 정해 둔 칸은 글을 고쳤을 때만.
@@ -328,8 +363,33 @@ function Editor({ editor }: { editor: EditorTarget }) {
     setAutoKind(false);
     setTouched(true);
     setIssue(null);
-    setCfg((c) => ({ ...c, kind: k }));
+    // 목표치를 처음 고르면 — 글에서 읽은 목표, 없으면 쌓기에 적은 수로 시작하는 목표 하나
+    if (k === 'target' && !cfg.targets?.length) {
+      const read = suggestion?.kind === 'target' ? suggestion.targets : undefined;
+      const first: Target = { id: nextTargetId(undefined, action?.tlog), name: '', mode: 'level', goal: cfg.goal ?? 0, ...(cfg.unit ? { unit: cfg.unit } : {}) };
+      setNums((n) => ({ ...n, t: read || cfg.goal ? {} : { [first.id]: { goal: '' } } }));
+      setCfg((c) => ({ ...c, kind: k, targets: read ?? [first] }));
+    } else setCfg((c) => ({ ...c, kind: k }));
     toBottom();
+  };
+
+  // ── 목표치의 목표들 ────────────────────────────────────────────────────────
+  const setTarget = (id: string, patch: Partial<Target>, typed?: { goal?: string; step?: string }) => {
+    if (typed) setNums((n) => ({ ...n, t: { ...n.t, [id]: { ...n.t?.[id], ...typed } } }));
+    if (issue && issue.id === id) setIssue(null);
+    editCfg((c) => ({ ...c, targets: (c.targets ?? []).map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
+  };
+  /** 목표 하나 더 — 새 이름표를 돌려준다(그 목표를 바로 펼치게) */
+  const addTargetRow = (): string => {
+    const id = nextTargetId([...(cfg.targets ?? []), ...(action?.targets ?? [])], action?.tlog);
+    setNums((n) => ({ ...n, t: { ...n.t, [id]: { goal: '' } } }));
+    editCfg((c) => ({ ...c, targets: [...(c.targets ?? []), { id, name: '', mode: 'level', goal: 0 }] }));
+    toBottom();
+    return id;
+  };
+  const removeTarget = (id: string) => {
+    if (issue?.id === id) setIssue(null);
+    editCfg((c) => ({ ...c, targets: (c.targets ?? []).filter((t) => t.id !== id) }));
   };
 
   const setNum = (field: keyof NumTexts, t: string) => {
@@ -357,8 +417,8 @@ function Editor({ editor }: { editor: EditorTarget }) {
   /** 바뀐 것만 저장한다. 쌓기 숫자가 막히면 false(창은 그대로) */
   const commit = (): boolean => {
     const v = text.trim();
-    if (action && v && cfg.kind === 'count') {
-      const found = countIssueOf(cfg, nums);
+    if (action && v && (cfg.kind === 'count' || cfg.kind === 'target')) {
+      const found = cfg.kind === 'count' ? countIssueOf(cfg, nums) : targetIssueOf(cfg, nums);
       if (found) {
         warn();
         setIssue(found);
@@ -423,6 +483,19 @@ function Editor({ editor }: { editor: EditorTarget }) {
     // 초점은 입력칸에 그대로 있다 — 제목이 바뀐 것을 한 번 읽어 준다
     if (next.kind === 'action') announce(nextCellSpeech(areaName(doc, next.ti), next.ai));
     else if (next.kind === 'theme') announce(ed.nextTheme({ n: next.ti + 1 }));
+  };
+
+  // 한 칸에 여러 실천을 적었고 같은 영역에 빈칸이 있으면 나눠 적기를 권한다 — 이 칸에는 첫 실천만 남는다
+  const split = editor.kind === 'action' && !touched && pick !== 'on' ? splitCells(doc, editor.ti, editor.ai, suggestion?.split, CLOCKWISE) : null;
+  const dueRead = cfg.kind === 'once' && !!cfg.due && cfg.due === suggestion?.due;
+  const takeSplit = () => {
+    if (!split || editor.kind !== 'action') return;
+    tap();
+    const snapshot = doc;
+    splitInto(editor.ti, split);
+    undoable(ed.splitDone({ n: split.length }), snapshot);
+    clearDraft(key);
+    close();
   };
 
   const clearCell = () => {
@@ -598,7 +671,8 @@ function Editor({ editor }: { editor: EditorTarget }) {
           {...(IS_WEB ? { blurOnSubmit: true } : null)}
           onSubmitEditing={goesNext ? saveAndNext : saveAndClose}
         />
-        {action ? <GuideChips M={M} text={text} /> : preview ? <Note M={M} text={preview} live /> : null}
+        {/* 재는 목표에는 '언제 · 어디서'를 권하지 않는다 */}
+        {action ? (cfg.kind === 'target' ? null : <GuideChips M={M} text={text} dated={dueRead} />) : preview ? <Note M={M} text={preview} live /> : null}
 
         {help.length > 0 && (
           <Group M={M} label={help[0].config ? ed.planTitle : ed.helpTitle}>
@@ -629,6 +703,11 @@ function Editor({ editor }: { editor: EditorTarget }) {
               toBottom();
             }}
             onDismissOffer={() => { tap(); setTouched(true); }}
+            split={split ? { n: split.length, onTake: takeSplit } : null}
+            dueRead={dueRead}
+            onTarget={setTarget}
+            onAddTarget={addTargetRow}
+            onRemoveTarget={removeTarget}
             issue={issue}
             onFocusBottom={toBottom}
             onReveal={toBottom}
@@ -712,7 +791,7 @@ function AskLine({ M, text, children, actions, style }: {
 // ── 유형 고르기 + 유형별 무리 ─────────────────────────────────────────────────────
 
 function KindRows({
-  M, cfg, nums, setCfg, setNum, onKind, auto, offer, onTakeOffer, onDismissOffer, issue, onFocusBottom, onReveal,
+  M, cfg, nums, setCfg, setNum, onKind, auto, offer, onTakeOffer, onDismissOffer, split, dueRead, onTarget, onAddTarget, onRemoveTarget, issue, onFocusBottom, onReveal,
 }: {
   M: M;
   cfg: KindConfig;
@@ -726,6 +805,13 @@ function KindRows({
   offer: KindSuggestion | null;
   onTakeOffer: () => void;
   onDismissOffer: () => void;
+  /** 한 칸에 적은 여러 실천 — 빈칸에 나눠 적기 */
+  split: { n: number; onTake: () => void } | null;
+  /** 마감이 글에서 읽은 그대로다 */
+  dueRead: boolean;
+  onTarget: SetTarget;
+  onAddTarget: () => string;
+  onRemoveTarget: (id: string) => void;
   issue: CountIssue | null;
   onFocusBottom: () => void;
   /** 고른 뒤 아래에 새 줄이 생겼을 때 — 맨 아래까지 보여 준다 */
@@ -734,7 +820,8 @@ function KindRows({
   const ed = useMsg().editor;
   const note = cfg.kind === 'habit'
     ? (normalizeDays(cfg.days).length === 0 ? ed.noteHabitWeek : ed.noteHabitDays)
-    : cfg.kind === 'once' ? ed.noteOnce : cfg.kind === 'count' ? ed.noteCount : ed.noteMind;
+    : cfg.kind === 'once' ? ed.noteOnce : cfg.kind === 'count' ? ed.noteCount
+      : cfg.kind === 'target' ? ((cfg.targets?.length ?? 0) > 1 ? ed.noteTargets : ed.noteTarget) : ed.noteMind;
   return (
     <>
       <Group M={M} label={ed.kindLabel}>
@@ -760,11 +847,15 @@ function KindRows({
             {ed.offerAfter({ label: offer.label })}
           </AskLine>
         )}
+        {split && <AskLine M={M} style={{ marginTop: SP.note }} text={ed.splitAsk({ n: split.n })} actions={[{ label: ed.splitTake, onPress: split.onTake }]} />}
       </Group>
 
       {cfg.kind === 'habit' && <HabitRows M={M} cfg={cfg} setCfg={setCfg} onReveal={onReveal} />}
       {cfg.kind === 'count' && <CountRows M={M} cfg={cfg} nums={nums} setNum={setNum} issue={issue} onFocus={onFocusBottom} />}
-      {cfg.kind === 'once' && <DueRows M={M} cfg={cfg} setCfg={setCfg} onReveal={onReveal} />}
+      {cfg.kind === 'target' && (
+        <TargetRows M={M} targets={cfg.targets ?? []} nums={nums} onChange={onTarget} onAdd={onAddTarget} onRemove={onRemoveTarget} issue={issue} onFocus={onFocusBottom} />
+      )}
+      {cfg.kind === 'once' && <DueRows M={M} cfg={cfg} setCfg={setCfg} onReveal={onReveal} read={dueRead} />}
     </>
   );
 }
@@ -995,9 +1086,101 @@ function CountRows({ M, cfg, nums, setNum, issue, onFocus }: {
   );
 }
 
+type SetTarget = (id: string, patch: Partial<Target>, typed?: { goal?: string; step?: string }) => void;
+
+/**
+ * 목표치 — 목표마다 한 줄(이름 · 목표). 글에서 읽은 것은 접어 두고, 누르면 그 자리에서 펼쳐 고친다(한 번에 하나).
+ * 새로 만든 빈 목표와 막힌 목표는 펼친 채로. 네 개까지.
+ */
+function TargetRows({ M, targets, nums, onChange, onAdd, onRemove, issue, onFocus }: {
+  M: M; targets: readonly Target[]; nums: NumTexts; onChange: SetTarget; onAdd: () => string; onRemove: (id: string) => void;
+  issue: CountIssue | null; onFocus: () => void;
+}) {
+  const ed = useMsg().editor;
+  const [open, setOpen] = useState<string | null>(null);
+  const blank = targets.find((t) => t.mode !== 'check' && !goalTextOf(t, nums).trim());
+  const shown = issue?.id ?? (open !== null && targets.some((t) => t.id === open) ? open : open === null ? blank?.id ?? null : null);
+  return (
+    <Group
+      M={M}
+      label={ed.goal}
+      right={targets.length < MAX_TARGETS ? <QuietAction M={M} label={ed.targetAdd} accessibilityLabel={ed.targetAddA11y} onPress={() => { tap(); setOpen(onAdd()); }} style={IN_LABEL_ROW} /> : null}
+    >
+      {targets.map((t, i) => {
+        const name = t.name.trim() || ed.targetN({ n: i + 1 });
+        const on = shown === t.id;
+        const goal = t.mode !== 'check' && !goalTextOf(t, nums).trim() ? '' : targetGoalText(t);
+        return (
+          <View key={t.id}>
+            <Row
+              M={M}
+              bare
+              title={name}
+              meta={goal}
+              divider={i > 0}
+              onPress={() => { tap(); setOpen(on ? '' : t.id); }}
+              accessibilityState={{ expanded: on }}
+              testID={TID.editorTarget(i)}
+            />
+            {on && (
+              <TargetFields
+                M={M}
+                t={t}
+                name={name}
+                nums={nums}
+                // 고치는 동안에는 이 목표를 펼친 채로 — 첫 글자를 쳤다고 접히지 않게
+                onChange={(id, patch, typed) => { setOpen(id); onChange(id, patch, typed); }}
+                onRemove={targets.length > 1 ? () => { tap(); setOpen(''); onRemove(t.id); } : undefined}
+                issue={issue?.id === t.id ? issue : null}
+                onFocus={i === targets.length - 1 ? onFocus : undefined}
+              />
+            )}
+          </View>
+        );
+      })}
+    </Group>
+  );
+}
+
+/** 목표 하나 고치기 — 이름, 적는 방법(재기 · 더하기 · 한 번), 수와 단위, 재는 목표는 방향 · 더하는 목표는 한 번에 더할 양 */
+function TargetFields({ M, t, name, nums, onChange, onRemove, issue, onFocus }: {
+  M: M; t: Target; name: string; nums: NumTexts; onChange: SetTarget; onRemove?: () => void; issue: CountIssue | null; onFocus?: () => void;
+}) {
+  const ed = useMsg().editor;
+  const modes: { value: TargetMode; label: string }[] = [{ value: 'level', label: ed.modeLevel }, { value: 'sum', label: ed.modeSum }, { value: 'check', label: ed.modeCheck }];
+  const ops: Record<TargetOp, string> = { ge: ed.opGe, gt: ed.opGt, le: ed.opLe, lt: ed.opLt, to: ed.opTo };
+  const at = (f: CountIssue['field']) => (issue?.field === f ? issue.message : undefined);
+  const pair = { flexDirection: 'row', gap: SP.pairGap } as const;
+  return (
+    <View style={{ gap: SP.pair, paddingTop: SP.note, paddingBottom: SP.pair }}>
+      <View style={pair}>
+        <NumField M={M} label={ed.targetName} value={t.name} onChange={(v) => onChange(t.id, { name: v })} placeholder={ed.targetNamePlaceholder} keyboard="default" issue={at('name')} onFocus={onFocus} maxLength={TARGET_NAME_MAX} />
+      </View>
+      <Segment M={M} role="radio" value={t.mode} onChange={(mode) => onChange(t.id, { mode })} options={modes} accessibilityLabel={ed.targetHow} />
+      {t.mode !== 'check' && (
+        <View style={pair}>
+          <NumField M={M} label={ed.goal} value={goalTextOf(t, nums)} onChange={(v) => onChange(t.id, { goal: parseReading(v) ?? 0 }, { goal: v })} placeholder="12" issue={at('goal')} onFocus={onFocus} />
+          <NumField M={M} label={ed.unit} value={t.unit ?? ''} onChange={(v) => onChange(t.id, { unit: v })} placeholder={t.mode === 'sum' ? ed.unitPlaceholder : 'kg · %'} keyboard="default" onFocus={onFocus} maxLength={8} />
+        </View>
+      )}
+      {t.mode === 'level' && (
+        <Segment M={M} role="radio" value={t.op ?? 'ge'} onChange={(op) => onChange(t.id, { op })} options={TARGET_OPS.map((op) => ({ value: op, label: ops[op] }))} accessibilityLabel={ed.targetOp} />
+      )}
+      {t.mode === 'sum' && (
+        <View style={pair}>
+          <NumField M={M} label={ed.step} value={stepTextOf(t, nums)} onChange={(v) => { const n = parseNum(v); onChange(t.id, { step: n && n > 0 ? n : 1 }, { step: v }); }} placeholder="1" issue={at('step')} onFocus={onFocus} />
+          <View style={{ flex: 1 }} />
+        </View>
+      )}
+      {issue && <Note M={M} text={issue.message} live strong />}
+      {onRemove && <QuietAction M={M} label={ed.targetRemove} accessibilityLabel={ed.targetRemoveA11y({ name })} onPress={onRemove} style={{ alignSelf: 'flex-start', marginVertical: -SP.note }} />}
+    </View>
+  );
+}
+
 /** 마감 — 빠른 고르기(분절 선택기: 이번 주 · 이번 달 · 3개월 뒤 · 올해 안) + 정한 날짜 한 줄과 하루 · 한 주 당기기/미루기 */
-function DueRows({ M, cfg, setCfg, onReveal }: {
-  M: M; cfg: KindConfig; setCfg: (fn: (c: KindConfig) => KindConfig) => void; onReveal: () => void;
+function DueRows({ M, cfg, setCfg, onReveal, read }: {
+  M: M; cfg: KindConfig; setCfg: (fn: (c: KindConfig) => KindConfig) => void; onReveal: () => void; read: boolean;
 }) {
   const { editor: ed, core, kinds, sheet } = useMsg();
   const now = new Date();
@@ -1039,6 +1222,7 @@ function DueRows({ M, cfg, setCfg, onReveal }: {
           >
             {`${fmtDateLong(due)}${core.dot}${sheet.dueIn({ days })}`}
           </Text>
+          {read && <Note M={M} text={ed.dueRead} />}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: SP.foot }}>
             {([[-7, ed.weekEarlier, ed.weekEarlierA11y], [-1, ed.dayEarlier, ed.dayEarlierA11y], [1, ed.dayLater, ed.dayLaterA11y], [7, ed.weekLater, ed.weekLaterA11y]] as const).map(([d, t, a11y]) => (
               <QuietAction key={t} M={M} label={t} accessibilityLabel={a11y} onPress={() => { tap(); set(addDays(due, d)); }} />

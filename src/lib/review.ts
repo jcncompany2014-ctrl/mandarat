@@ -4,6 +4,7 @@
 import type { MandaratDoc } from '../types';
 import { daysBetween, habitDays, kindOf, perWeekOf, scheduleAt, weekDates, weekDone, weekTarget, ymd } from './routine';
 import { addDays, cleanNum, countInfo, countWeekAdded, ratingOf, round2 } from './kinds';
+import { targetsDoneDay } from './targets';
 import { msg, type Lang } from '../i18n';
 
 /** 기록이 있는 가장 이른 날 — 그 전 날은 히트맵에 그리지 않는다(쓰기 전의 빈 주를 '놓친 주'로 보이지 않게) */
@@ -107,6 +108,16 @@ export function weekReview(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, end: Dat
     if (kind === 'count') {
       const amount = countWeekAdded(a, end);
       if (amount > 0) added.push({ ti, ai, amount, unit: countInfo(a).unit });
+      return;
+    }
+    if (kind === 'target') {
+      // 더하는 목표만 이번 주 더한 수로 — 재는 값은 더한 것이 아니다(그날 기록에는 들어 있다)
+      for (const x of a.targets ?? []) {
+        if (x.mode !== 'sum') continue;
+        const days = a.tlog?.[x.id] ?? {};
+        const amount = round2(span.reduce((s, d) => s + (days[d.date] ?? 0), 0));
+        if (amount > 0) added.push({ ti, ai, amount, unit: x.unit ?? '' });
+      }
       return;
     }
     if (kind === 'mind') {
@@ -272,6 +283,7 @@ export function longestStreak(dayLog: DayLog): number {
  * 이번 달(1일~오늘) 달성한 칸 수.
  * - 한 번 · 마음가짐: 이번 달에 달성으로 기록됐고 지금도 달성인 칸
  * - 쌓기: 이번 달에 더한 수로 목표 선을 넘은 칸(지금도 목표 이상이고 달성인 것)
+ * - 목표치: 이번 달에 모든 목표에 닿은 칸
  * - 습관: 칸 달성이 하루 체크와 섞여 날짜를 알 수 없어 세지 않는다
  */
 export function doneThisMonth(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, today: Date): number {
@@ -288,6 +300,11 @@ export function doneThisMonth(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, today
     const kind = kindOf(a);
     if (kind === 'once' || kind === 'mind') {
       if (logged.has(`${ti}-${ai}`)) n++;
+      return;
+    }
+    if (kind === 'target') {
+      const day = targetsDoneDay(a);
+      if (day && day >= from && day <= tk) n++;
       return;
     }
     if (kind !== 'count') return;

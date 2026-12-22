@@ -21,6 +21,7 @@ export default {
   kindOnce: '한 번',
   kindHabit: '습관',
   kindCount: '쌓기',
+  kindTarget: '목표치',
   kindMind: '마음가짐',
   /** 꼬리말의 앱 이름 */
   appName: '만다라트',

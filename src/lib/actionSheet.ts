@@ -19,7 +19,7 @@ export function dowOf(key: string, l?: Lang): string {
 
 /**
  * 제목 아래 한 줄 — 아래 블록이 이미 보여 주는 것(이번 주 n/m회, 7/12권, 마감)은 되풀이하지 않고 정한 것만.
- * 습관 '습관 · 월·수·금 반복' / '습관 · 주 3회' · 쌓기 '쌓기 · 한 번에 1권' · 한 번 '한 번' · 마음가짐 '마음가짐 · 한 주에 한 번'
+ * 습관 '습관 · 월·수·금 반복' / '습관 · 주 3회' · 쌓기 '쌓기 · 한 번에 1권' · 목표치 '목표치 · 둘 다 닿으면 달성' · 한 번 '한 번' · 마음가짐 '마음가짐 · 한 주에 한 번'
  */
 export function sheetSubtitle(
   doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, ti: number, ai: number, today: Date, l?: Lang, spoken = false,
@@ -40,6 +40,10 @@ export function sheetSubtitle(
   if (kind === 'count') {
     const c = countInfo(a);
     return m.kindPlan({ name, plan: m.perStep({ n: c.step, unit: c.unit }) });
+  }
+  if (kind === 'target') {
+    const n = a.targets?.length ?? 0;
+    return n > 1 ? m.kindPlan({ name, plan: m.targetsAll({ n }) }) : name;
   }
   if (kind === 'mind') return m.kindPlan({ name, plan: m.onceAWeek });
   return name;

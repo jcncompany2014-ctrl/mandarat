@@ -1,0 +1,150 @@
+// 글에서 목표 읽기 — 여러 목표 · 재는 값 · 달마다 · 한도 · 마감 · 나눠 적기(src/lib/goalText.ts, kindSuggest.ts). 세 언어의 말뭉치로 고정한다.
+require('./register');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { suggestKind } = require('../src/lib/kindSuggest');
+const NOW = new Date(2026, 11, 22);
+
+/** 한 줄로 — 'lt:9%=체지방 + ge:31kg=근육량' · 'count:24권' · 'w3' · 'd135' · 'once' */
+const show = (text, l) => {
+  const s = suggestKind(text, l, NOW);
+  if (!s) return null;
+  const one = (c) => (c.kind === 'habit' ? (c.perWeek && !(c.days ?? []).length ? `w${c.perWeek}` : `d${c.days.join('')}`)
+    : c.kind === 'count' ? `count:${c.goal}${c.unit}${c.step && c.step !== 1 ? `/${c.step}` : ''}`
+      : c.kind === 'target' ? c.targets.map((t) => `${t.mode === 'level' ? t.op ?? 'ge' : t.mode}${t.mode === 'check' ? '' : `:${t.goal}${t.unit ?? ''}`}=${t.name}`).join(' + ')
+        : c.kind);
+  return `${one(s)}${s.due ? ` ~${s.due}` : ''}${s.split ? ` | ${s.split.map((p) => `${p.text}→${one(p.cfg)}`).join(' | ')}` : ''}`;
+};
+const DAILY = 'd0123456';
+
+const KO = [
+  // 한 칸의 여러 목표
+  ['체지방 9% 미만 • 근육량 31kg 이상', 'lt:9%=체지방 + ge:31kg=근육량'],
+  ['체지방 9% 미만 근육량 31kg 이상', 'lt:9%=체지방 + ge:31kg=근육량'],
+  ['체지방 9% 미만이고 근육량 31kg 이상', 'lt:9%=체지방 + ge:31kg=근육량'],
+  ['체지방 9%, 근육량 31kg', 'le:9%=체지방 + ge:31kg=근육량'],
+  ['책 24권 읽기, 독서노트 12개', 'sum:24권=책 + sum:12개=독서노트'],
+  ['토익 900점 · 오픽 AL', 'ge:900점=토익 + check=오픽 AL'],
+  ['앱 출시 + 유료 사용자 100명', 'check=앱 출시 + ge:100명=유료 사용자'],
+  ['운전면허 따기, 비자 신청', 'check=운전면허 따기 + check=비자 신청'],
+  ['스쿼트 100kg · 데드 140kg · 벤치 100kg', 'ge:100kg=스쿼트 + ge:140kg=데드 + ge:100kg=벤치'],
+  ['혈압 120/80 유지', 'le:120=수축기 + le:80=이완기'],
+  // 나누면 안 되는 글
+  ['가족, 친구와 여행 2번', 'count:2번'],
+  ['화·목 필라테스', 'd24'],
+  ['1,000만 원 모으기', 'count:1000만 원'],
+  // 재는 값
+  ['3대 500', 'ge:500kg=3대'],
+  ['학점 4.0 이상', 'ge:4=학점'],
+  ['월 매출 1000만원', 'ge:1000만 원=월 매출'],
+  ['월매출 1억 달성', 'ge:1억 원=월매출'],
+  ['인스타 팔로워 1만', 'ge:10000명=인스타 팔로워'],
+  ['연봉 6000', 'ge:6000만 원=연봉'],
+  ['순자산 3억', 'ge:3억 원=순자산'],
+  ['공복혈당 100 이하', 'le:100=공복혈당'],
+  ['허리둘레 30인치', 'le:30인치=허리둘레'],
+  ['지출 월 80만원 이하', 'le:80만 원=지출'],
+  ['빚 0원', 'le:0원=빚'],
+  ['체중 60kg대 진입', 'lt:70kg=체중'],
+  ['체중 70kg 만들기', 'to:70kg=체중'],
+  ['재방문율 40% 이상', 'ge:40%=재방문율'],
+  ['플랭크 3분', 'ge:3분=플랭크'],
+  ['플랭크 1분 30초', 'ge:90초=플랭크'],
+  ['NPS 50', 'ge:50=NPS'],
+  // 0에서 쌓는 수
+  ['근육량 +3kg', 'count:3kg'],
+  ['몸무게 5kg 감량', 'count:5kg'],
+  ['사용자 10명 인터뷰', 'count:10명'],
+  ['책 24권 이상 읽기', 'count:24권'],
+  ['1억 모으기', 'count:10000만 원'],
+  ['1억 5천만원 모으기', 'count:15000만 원'],
+  ['헬스장 200일 출석', 'count:200일'],
+  // 넘지 않을 한도
+  ['술 주 1회 이하', 'le:1회=술'],
+  ['음주 월 2회 이하', 'le:2회=음주'],
+  ['커피 하루 1잔 이하', DAILY],
+  ['금연', DAILY],
+  ['야식 끊기', DAILY],
+  // 달마다 · 몇 주에 한 번
+  ['월 1회 부모님 뵙기', 'count:12회'],
+  ['한 달에 책 2권', 'count:24권'],
+  ['매달 50만원 저축', 'count:600만 원/50'],
+  ['분기 1회 여행', 'count:4회'],
+  ['격주 등산', 'count:26회'],
+  ['이틀에 한 번 러닝', 'w3'],
+  ['화목 PT', 'd24'],
+  ['수목 관리', null],
+  // 습관이 섞이면 나눠 적을 조각
+  ['주 3회 헬스 + 하루 1만보', `w3 | 주 3회 헬스→w3 | 하루 1만보→${DAILY}`],
+  ['월수금 헬스, 화목 필라테스', 'd12345 | 월수금 헬스→d135 | 화목 필라테스→d24'],
+  ['주 3회 운동, 체지방 15%', 'w3 | 주 3회 운동→w3 | 체지방 15%→le:15%=체지방'],
+  // 마감
+  ['6월까지 이사', 'once ~2027-06-30'],
+  ['연말까지 운전면허 따기', 'once ~2026-12-31'],
+  ['상반기 안에 앱 출시', 'once ~2027-06-30'],
+  ['1/15까지 서류 제출', 'once ~2027-01-15'],
+  ['2027년 2월까지 이사', 'once ~2027-02-28'],
+  ['2025년 3월까지 이사', 'once'],
+  ['6월까지 토익 900', 'ge:900점=토익'],
+  ['12월 31일까지 책 10권', 'count:10권'],
+];
+const JA = [
+  ['体脂肪率9%未満・筋肉量31kg以上', 'lt:9%=体脂肪率 + ge:31kg=筋肉量'],
+  ['本24冊・映画12本', 'sum:24冊=本 + sum:12本=映画'],
+  ['血圧120/80', 'le:120=上 + le:80=下'],
+  ['フォロワー1万人', 'ge:10000人=フォロワー'],
+  ['年収600万円', 'ge:600万円=年収'],
+  ['食費 月3万円以下', 'le:3万円=食費'],
+  ['お酒は週1回まで', 'le:1回=お酒'],
+  ['月に2冊読む', 'count:24冊'],
+  ['毎月5万円貯金', 'count:60万円/5'],
+  ['隔週で掃除', 'count:26回'],
+  ['禁煙', DAILY],
+  ['週3回ジム + 毎日1万歩', `w3 | 週3回ジム→w3 | 毎日1万歩→${DAILY}`],
+  ['6月までに引っ越し', 'once ~2027-06-30'],
+];
+const EN = [
+  ['Body fat under 9% • muscle 31 kg or more', 'lt:9%=Body fat + ge:31kg=Muscle'],
+  ['Read 24 books and watch 12 movies', 'sum:24books=Read + sum:12movies=Watch'],
+  ['Launch the app + 100 paying users', 'check=Launch the app + ge:100=Paying users'],
+  ['blood pressure 120/80', 'le:120=Systolic + le:80=Diastolic'],
+  ['Net worth $100k', 'ge:100000dollars=Net worth'],
+  ['save $500 a month', 'count:6000dollars/500'],
+  ['read 2 books a month', 'count:24books'],
+  ['drink at most twice a week', 'le:2times=Drink'],
+  ['date night every other week', 'count:26times'],
+  ['run every other day', 'w3'],
+  ['quit smoking', DAILY],
+  ['Gym 3x a week + 10k steps daily', `w3 | Gym 3x a week→w3 | 10k steps daily→${DAILY}`],
+  ['Move by June', 'once ~2027-06-30'],
+  ['Pass the bar by March 15, 2027', 'once ~2027-03-15'],
+  ['Mon, Wed and Fri yoga', 'd135'],
+  ['travel to Japan and Korea', 'once'],
+];
+for (const [l, table] of [['ko', KO], ['ja', JA], ['en', EN]]) {
+  test(`목표 읽기 — ${l} ${table.length}개`, () => {
+    for (const [text, want] of table) assert.equal(show(text, l), want, text);
+  });
+}
+
+test('한글도 가나도 없는 글은 단위를 앱의 말로 붙인다', () => {
+  assert.equal(show('TOEIC 900', 'ko'), 'ge:900점=TOEIC');
+  assert.equal(show('TOEIC 900', 'ja'), 'ge:900点=TOEIC');
+  assert.equal(show('TOEIC 900', 'en'), 'ge:900points=TOEIC');
+});
+
+test('이름 — 목표 하나는 방향까지, 여럿이면 몇 개인지. 큰돈은 억으로 읽는다', () => {
+  const label = (t, l) => suggestKind(t, l, NOW).label;
+  assert.equal(label('체지방 9% 미만', 'ko'), '목표 9% 미만');
+  assert.equal(label('체지방 9% 미만 • 근육량 31kg 이상', 'ko'), '목표 2개');
+  assert.equal(label('1억 5천만원 모으기', 'ko'), '1억 5,000만 원 쌓기');
+  assert.equal(label('1億円貯める', 'ja'), '1億円の積み上げ');
+});
+
+test('어떤 글에도 멈추거나 깨지지 않는다 — 길고 이상한 글, 구분점만, 큰 수', () => {
+  const odd = ['···', '+', '/', ',,,', '1/2/3/4/5', '9% 9% 9% 9% 9% 9%', '99999999999999억', `${'가나 1% '.repeat(200)}`, '-', '~', '1.2.3', '(체지방)', '체지방 %', '월 월 월', '1억2천3백4', '0kg', '5월 32일까지', '13월까지 이사', '\uE000\uE100'];
+  for (const l of ['ko', 'ja', 'en']) for (const t of odd) {
+    const s = suggestKind(t, l, NOW);
+    if (s?.targets) for (const x of s.targets) assert.ok(Number.isFinite(x.goal) && x.name.length <= 20, t);
+  }
+});

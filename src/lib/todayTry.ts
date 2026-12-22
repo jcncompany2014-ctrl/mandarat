@@ -16,10 +16,11 @@
 import type { Action, MandaratDoc } from '../types';
 import { DUE_SOON, dayNum, daysBetween, kindOf, todayItems, ymd } from './routine';
 import { addDays, cleanNum, countInfo, countSpeech, countText } from './kinds';
+import { targetsInfo, targetsLine } from './targets';
 import { msg, type Lang } from '../i18n';
 
 /** 권하는 까닭 — 마감 없는 한 번 · 쌓기 · 마감이 먼 한 번 */
-export type TryWhy = 'noDue' | 'count' | 'later';
+export type TryWhy = 'noDue' | 'count' | 'target' | 'later';
 
 export interface TodayTry {
   ti: number;
@@ -64,6 +65,7 @@ export function tryWhy(a: Action | undefined, todayKey: string): TryWhy | null {
   if (!a || !a.text.trim() || a.done) return null;
   const kind = kindOf(a);
   if (kind === 'count') return countInfo(a).reached ? null : 'count';
+  if (kind === 'target') return targetsInfo(a).all ? null : 'target';
   if (kind !== 'once') return null;
   if (!a.due) return 'noDue';
   return daysBetween(todayKey, a.due) > DUE_SOON ? 'later' : null;
@@ -95,6 +97,7 @@ function areaActivity(dayLog: Doc['dayLog'], todayKey: string): number[] {
 
 /** 쌓기에 마지막으로 더한 날 'YYYY-MM-DD' — 더한 적이 없으면 ''(가장 오래된 것으로 친다) */
 function lastAdded(a: Action, todayKey: string): string {
+  if (kindOf(a) === 'target') return targetsInfo(a, undefined, todayKey).last;
   let last = '';
   for (const [day, v] of Object.entries(a.log ?? {})) {
     if (day <= todayKey && day > last && (cleanNum(v) ?? 0) > 0) last = day;
@@ -148,7 +151,7 @@ export function todayTry(doc: Doc, today: Date, max = TRY_MAX): TodayTry[] {
       const why = tryWhy(a, tk);
       if (!why) continue;
       const pick: TodayTry = { ti, ai, key, why };
-      if (why === 'count') counts.push({ pick, at: lastAdded(a, tk) });
+      if (why === 'count' || why === 'target') counts.push({ pick, at: lastAdded(a, tk) });
       else if (why === 'noDue') open.push({ pick, at: '' });
       else if (a.due && (!far || a.due < far.at)) far = { pick, at: a.due };
     }
@@ -165,8 +168,8 @@ export function todayTry(doc: Doc, today: Date, max = TRY_MAX): TodayTry[] {
     const area = byArea(x, y);
     if (area) return area;
     // 같은 처지의 영역끼리는 쌓기가 먼저(손댄 지 오래된 것부터) — 쌓기는 담아도 그날 하루만 목록에 있어 다시 권해야 한다
-    const xc = x.pick.why === 'count';
-    const yc = y.pick.why === 'count';
+    const xc = x.pick.why === 'count' || x.pick.why === 'target';
+    const yc = y.pick.why === 'count' || y.pick.why === 'target';
     if (xc !== yc) return xc ? -1 : 1;
     if (xc && x.at !== y.at) return x.at < y.at ? -1 : 1;
     return x.turn - y.turn;
@@ -208,6 +211,11 @@ export function tryMeta(doc: Pick<MandaratDoc, 'themes'>, pick: TodayTry, today:
   if (a && pick.why === 'count' && kindOf(a) === 'count') {
     const c = countInfo(a);
     return { text: `${m.kinds.labelCount} ${countText(c, l)}`, speech: `${m.kinds.labelCount}${m.core.listSep}${countSpeech(c, l)}` };
+  }
+  if (a && pick.why === 'target' && kindOf(a) === 'target') {
+    const line = targetsLine(targetsInfo(a), l);
+    // 목표가 하나면 계획에 유형 이름이 이미 있다('목표 9% 미만')
+    return { text: line.long, speech: line.speech };
   }
   if (a?.due && pick.why === 'later') {
     const d = keyDate(a.due);

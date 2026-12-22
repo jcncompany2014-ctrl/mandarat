@@ -12,7 +12,7 @@ import type { Action, ActionKind, HabitSchedule, MandaratDoc } from '../types';
 import { lang, msg, type Lang } from '../i18n';
 import { liveList } from '../i18n/live';
 
-export const KINDS: readonly ActionKind[] = ['once', 'habit', 'count', 'mind'];
+export const KINDS: readonly ActionKind[] = ['once', 'habit', 'count', 'target', 'mind'];
 /** 마감 D-3부터(지난 것 포함) '오늘'에 저절로 담긴다 */
 export const DUE_SOON = 3;
 
@@ -196,11 +196,13 @@ export function weekTarget(a: Pick<Action, 'kind' | 'days' | 'perWeek' | 'since'
   return Math.max(1, Math.min(n, left));
 }
 
-/** 오늘 했는가 — 습관은 오늘 체크, 쌓기는 오늘 더한 수, 한 번은 칸 달성. 마음가짐은 늘 거짓. */
+/** 오늘 했는가 — 습관은 오늘 체크, 쌓기는 오늘 더한 수, 목표치는 오늘 하나라도 적었는지, 한 번은 칸 달성. 마음가짐은 늘 거짓. */
 export function doneToday(doc: Pick<MandaratDoc, 'dayLog'>, a: Action, key: string, todayKey: string): boolean {
   const kind = kindOf(a);
   if (kind === 'habit') return doneOn(doc.dayLog, key, todayKey);
   if (kind === 'count') return (a.log?.[todayKey] ?? 0) > 0;
+  // 목표치 — 오늘 잰 값 · 더한 수가 하나라도 있으면(targets.ts targetsOn과 같은 판정, 서로 불러오지 않게 여기서 센다)
+  if (kind === 'target') return (a.targets ?? []).some((t) => a.tlog?.[t.id]?.[todayKey] !== undefined);
   if (kind === 'once') return a.done;
   return false;
 }
@@ -582,7 +584,7 @@ export function computeTodayItems(doc: Pick<MandaratDoc, 'themes' | 'dayLog' | '
 
 /**
  * '오늘' 목록에서의 급한 정도 — 작을수록 위.
- * 마감 지남 0 · 오늘 마감 1 · 마감 D-1~3 2 · 그 밖의 한 번(직접 담은 것) 3 · 쌓기 4 · 습관 5 · 그 밖 6
+ * 마감 지남 0 · 오늘 마감 1 · 마감 D-1~3 2 · 그 밖의 한 번(직접 담은 것) 3 · 쌓기 · 목표치 4 · 습관 5 · 그 밖 6
  */
 export function todayRank(item: Pick<TodayItem, 'ti' | 'ai' | 'kind'>, doc: Pick<MandaratDoc, 'themes'>, todayKey: string): number {
   if (item.kind === 'once') {
@@ -593,7 +595,7 @@ export function todayRank(item: Pick<TodayItem, 'ti' | 'ai' | 'kind'>, doc: Pick
     if (days <= DUE_SOON) return 2;
     return 3;
   }
-  if (item.kind === 'count') return 4;
+  if (item.kind === 'count' || item.kind === 'target') return 4;
   if (item.kind === 'habit') return 5;
   return 6;
 }

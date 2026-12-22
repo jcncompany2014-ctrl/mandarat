@@ -60,6 +60,34 @@ export default {
   /** 오늘 줄의 '+1권' 버튼 */
   plusShort: (p: Amount) => `+${amt(p)}`,
 
+  // ── 목표치 — 목표마다 한 묶음(이름 · 지금 값 · 적는 칸) ──
+  /** 제목 아래 — '둘 다 닿으면 달성' · '3개 모두 닿으면 달성' */
+  targetsAll: ({ n }: { n: number }) => (n === 2 ? '둘 다 닿으면 달성' : `${n}개 모두 닿으면 달성`),
+  /** 이름이 빈 목표의 묶음 이름 — '목표 2' */
+  targetN: ({ n }: { n: number }) => `목표 ${n}`,
+  targetNone: '아직 적은 값이 없어요',
+  targetPlaceholder: '오늘 잰 값',
+  targetInputA11y: ({ name, unit }: { name: string; unit: string }) => `${name} 오늘 잰 값${unit ? `, 단위 ${unit}` : ''}`,
+  targetLog: '적기',
+  targetLogA11y: ({ name }: { name: string }) => `${name} 적기`,
+  targetClear: '오늘 적은 값 지우기',
+  targetClearA11y: ({ name }: { name: string }) => `${name} 오늘 적은 값 지우기`,
+  targetNumbers: '숫자만 적어 주세요',
+  /** 적은 뒤 — '체지방 12.5%로 적었어요' */
+  targetLogged: ({ name, amount }: { name: string; amount: string }) => `${name ? `${name} ` : ''}${josa(amount, '으로/로')} 적었어요`,
+  targetCleared: '오늘 적은 값을 지웠어요',
+  /** 목표 하나에 닿은 순간 */
+  targetHit: ({ name }: { name: string }) => (name ? `${name} 목표에 닿았어요` : '목표에 닿았어요'),
+  /** 모두 닿은 순간 */
+  targetsHit: ({ n }: { n: number }) => (n === 1 ? '목표에 닿아 칸이 달성됐어요' : `목표 ${n}개에 모두 닿아 칸이 달성됐어요`),
+  /** 마지막에 잰 날 — '12월 20일에 잰 값' */
+  targetWhen: ({ date }: { date: string }) => `${date}에 잰 값`,
+  /** 지난 값 그림을 읽는 말 — '지난 값 5번, 14%에서 12.5%로' */
+  targetTrend: ({ n, first, last }: { n: number; first: string; last: string }) => `지난 값 ${n}번, ${first}에서 ${josa(last, '으로/로')}`,
+  /** 잘못 읽힌 칸 — 한 번 눌러 목표치로 바꾼다. 줄의 정보에는 바뀔 목표를 적는다 */
+  retarget: ({ n }: { n: number }) => (n === 1 ? '잰 값으로 적기' : `목표 ${n}개로 나눠 적기`),
+  retargeted: ({ n }: { n: number }) => (n === 1 ? '이제 잰 값을 적을 수 있어요' : `목표 ${n}개를 따로 적을 수 있어요`),
+
   // ── 한 번 ──
   onceDone: '다 했어요',
   /** 마감 묶음의 이름 */
@@ -122,6 +150,8 @@ export default {
   undoAdd: (p: Amount) => `오늘 더한 ${josa(amt(p), '을/를')} 뺐어요`,
   extraRemoved: '할 일을 지웠어요',
   hintMark: '했어요로 남겨요',
+  /** 목표치 줄의 체크 칸 — 시트가 열린다 */
+  hintRecord: '값을 적는 창을 열어요',
   hintUnlog: '오늘 더한 것을 빼요',
   hintUndone: '했어요를 지워요',
   /** 체크하고 읽어 주는 한 문장 */

@@ -34,6 +34,7 @@ export function rowStatus(doc: AreaDoc, ti: number, ai: number, now: Date, l?: L
     return c.weekCount({ done: w.done, total: w.planned });
   }
   if (kind === 'count') return countText(countInfo(a));
+  if (kind === 'target') return kindLine(doc, ti, ai, now, l)?.short ?? '';
   if (kind === 'mind') {
     const r = ratingOf(a, now);
     return r ? c.points({ n: r }) : '—';

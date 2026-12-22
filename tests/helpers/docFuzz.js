@@ -46,7 +46,7 @@ function tools(r) {
 function fuzzAction(r) {
   const { int, chance, one, date, monday, time, record, amount, text } = tools(r);
   const a = { text: text(), note: one(['', '', '메모', 'note/1']), done: chance(0.3) };
-  if (chance(0.7)) a.kind = one(['once', 'habit', 'count', 'mind']);
+  if (chance(0.7)) a.kind = one(['once', 'habit', 'count', 'target', 'target', 'mind']);
   if (chance(0.4)) a.days = [...new Set(Array.from({ length: 1 + int(5) }, () => int(7)))];
   if (chance(0.2)) a.perWeek = 1 + int(6);
   if (chance(0.4)) a.since = date();
@@ -57,6 +57,13 @@ function fuzzAction(r) {
   if (chance(0.2)) a.step = one([0.5, 2, 5]);
   if (chance(0.4)) a.count = one([0, 0, 1, 2.5, 7, 300, 1234.56]);
   if (chance(0.35)) a.log = record(1 + int(5), date, amount);
+  if (chance(0.3) || a.kind === 'target') {
+    a.targets = Array.from({ length: 1 + int(5) }, () => {
+      const mode = one(['level', 'level', 'sum', 'check']);
+      return { id: `t${1 + int(9)}`, name: one(['체지방', '근육량', '', 'a/b', '  책  ']), mode, goal: one([9, 31, 0.5, 0, 100, -3]), ...(chance(0.6) ? { unit: one(['%', 'kg', '만원']) } : {}), ...(chance(0.6) ? { op: one(['ge', 'gt', 'le', 'lt', 'to', '?']) } : {}), ...(chance(0.3) ? { step: one([0.5, 1, 10]) } : {}), ...(chance(0.3) ? { base: one([0, 3, 7.5]) } : {}) };
+    });
+    a.tlog = record(1 + int(4), () => `t${1 + int(9)}`, () => record(1 + int(4), date, () => one([9, 12.5, 0, -1, 31, 0.25])));
+  }
   if (chance(0.25)) a.due = date();
   if (chance(0.3)) a.ratings = record(1 + int(4), monday, () => 1 + int(5));
   if (chance(0.25)) a.remindAt = time();
@@ -137,6 +144,11 @@ function fullDoc() {
     goal: 12, unit: '권', step: 0.5, count: 7.5,
     log: { '2026-09-01': 1.5, '2026-09-02': 0.25 },
     due: '2026-12-31', ratings: { '2026-08-31': 4, '2026-09-07': 2 }, remindAt: '07:30',
+  };
+  themes[2].actions[1] = {
+    text: '체지방 9% 미만 · 책 24권', note: '', done: false, kind: 'target',
+    targets: [{ id: 't1', name: '체지방', mode: 'level', goal: 9, unit: '%', op: 'lt' }, { id: 't3', name: '책', mode: 'sum', goal: 24, unit: '권', step: 2, base: 3 }],
+    tlog: { t1: { '2026-09-01': 14.2, '2026-09-08': 12.5 }, t3: { '2026-09-01': 2 } },
   };
   const review = { at: '2026-09-06', next: ['0-1', '2-0'], note: '좋은 주' };
   return migrate({

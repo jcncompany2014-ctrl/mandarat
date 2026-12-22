@@ -397,6 +397,8 @@ export function TodayKanban({ M }: { M: M }) {
   const stageOf = (c: Card): Stage => (c.done ? 2 : doing.get(c.key) === c.text ? 1 : 0);
   const advance = (c: Card) => {
     const st = stageOf(c);
+    // 목표치 — 했는지는 시트에서 적은 값이 정한다. 카드는 적고 나면 스스로 옮겨 간다
+    if (st !== 0 && c.item?.kind === 'target') { tc.toggle(c.item); return; }
     animateLayout();
     if (st === 0) {
       tap();

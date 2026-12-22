@@ -25,6 +25,7 @@ function params(lang) {
       if (NUMERIC.has(k)) return 7;
       if (DATES.has(k)) return FIXED[k];
       if (k === 'dows') return [1, 3, 5];
+      if (k === 'op') return 'ge';
       return SAMPLE[lang];
     },
   });

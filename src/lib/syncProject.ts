@@ -23,7 +23,7 @@ export const COUNTER_SCALE = 100;
 export const LOCAL_FIELDS: readonly (keyof MandaratDoc)[] = ['version', 'todayDate'];
 
 /** 실천 칸에서 c/<k>/cfg 한 레지스터로 묶는 설정 값 — 한 번에 함께 바뀌는 값들(유형을 바꾸면 같이 바뀐다) */
-export const CFG_KEYS = ['kind', 'days', 'perWeek', 'since', 'habitUntil', 'schedule', 'goal', 'unit', 'step', 'due', 'remindAt'] as const;
+export const CFG_KEYS = ['kind', 'days', 'perWeek', 'since', 'habitUntil', 'schedule', 'goal', 'unit', 'step', 'targets', 'due', 'remindAt'] as const;
 
 // ── 경로 ─────────────────────────────────────────────────────────────────────
 
@@ -53,7 +53,7 @@ export function isElementPath(path: string): boolean {
     case 'tk': case 'x': case 'd': case 'm': case 'cd': case 'rv': case 'ar':
       return s.length >= 2;
     case 'c':
-      return s.length === 4 && (s[2] === 'log' || s[2] === 'r');
+      return (s.length === 4 && (s[2] === 'log' || s[2] === 'r')) || (s.length === 5 && s[2] === 't');
     default:
       return false;
   }
@@ -166,7 +166,7 @@ export function project(doc: MandaratDoc, parts: Parts = {}): Registers {
   if (s.reminders?.review !== undefined) put(s.reminders.review, 's', 'reminders', 'review');
   if (s.paper !== undefined) put(s.paper, 's', 'paper');
 
-  // R3 영역과 칸 — 칸은 글·메모·달성·설정 묶음·쌓기 수(카운터)·그날 더한 수(카운터 원소)·주별 점수(원소)
+  // R3 영역과 칸 — 칸은 글·메모·달성·설정 묶음·쌓기 수(카운터)·그날 더한 수(카운터 원소)·목표치에 적은 값(원소)·주별 점수(원소)
   doc.themes.forEach((t, ti) => {
     put(t.title, 't', ti, 'title');
     put(t.color, 't', ti, 'color');
@@ -180,6 +180,11 @@ export function project(doc: MandaratDoc, parts: Parts = {}): Registers {
       if (a.count !== undefined) put(counter(a.count, parts, pathOf('c', k, 'n')) as unknown as Json, 'c', k, 'n');
       for (const day of Object.keys(a.log ?? {})) {
         put(counter((a.log as Record<string, number>)[day], parts, pathOf('c', k, 'log', day)) as unknown as Json, 'c', k, 'log', day);
+      }
+      // 목표치의 적은 값 — 목표 · 날마다 한 원소(두 기기에서 같은 날 같은 목표를 적으면 나중 것)
+      for (const id of Object.keys(a.tlog ?? {})) {
+        const days = (a.tlog as Record<string, Record<string, number>>)[id];
+        for (const day of Object.keys(days)) put(days[day], 'c', k, 't', id, day);
       }
       for (const wk of Object.keys(a.ratings ?? {})) put((a.ratings as Record<string, number>)[wk], 'c', k, 'r', wk);
     });
@@ -247,6 +252,7 @@ export function assemble(regs: ReadonlyMap<string, Json>, local: MandaratDoc): M
 
   // D1 원소 경로를 모은다(한 번 훑어서)
   const logs = new Map<string, Record<string, number>>(); // k → day → 수
+  const tlogs = new Map<string, Record<string, Record<string, number>>>(); // k → 목표 id → day → 값
   const ratings = new Map<string, Record<string, number>>(); // k → wk → 점수
   const tk: string[] = [];
   const extraIds: string[] = [];
@@ -267,6 +273,13 @@ export function assemble(regs: ReadonlyMap<string, Json>, local: MandaratDoc): M
       const rec = logs.get(s[1]) ?? {};
       rec[s[3]] = t / COUNTER_SCALE;
       logs.set(s[1], rec);
+    } else if (top === 'c' && s.length === 5 && s[2] === 't') {
+      if (typeof v !== 'number') continue;
+      const rec = tlogs.get(s[1]) ?? {};
+      const days = own(rec, s[3]) ? rec[s[3]] : {};
+      days[s[4]] = v;
+      rec[s[3]] = days;
+      tlogs.set(s[1], rec);
     } else if (top === 'c' && s.length === 4 && s[2] === 'r') {
       if (typeof v !== 'number') continue;
       const rec = ratings.get(s[1]) ?? {};
@@ -333,6 +346,7 @@ export function assemble(regs: ReadonlyMap<string, Json>, local: MandaratDoc): M
       const cfg: Record<string, unknown> = isRecord(cfgV) ? cfgV : Object.fromEntries(CFG_KEYS.filter((f) => la[f] !== undefined).map((f) => [f, la[f]]));
       const nTotal = total(pathOf('c', k, 'n'));
       const log = logs.get(k);
+      const tlog = tlogs.get(k);
       const rt = ratings.get(k);
       const a: Record<string, unknown> = {
         text: str(pathOf('c', k, 'text')) ?? la.text,
@@ -343,6 +357,7 @@ export function assemble(regs: ReadonlyMap<string, Json>, local: MandaratDoc): M
       // 함께 줄인 수가 0 밑으로 내려가도 쌓기 수는 0에서 멈춘다(지우지 않는다)
       if (nTotal !== null) a.count = Math.min(MAX_NUM, Math.max(0, nTotal) / COUNTER_SCALE);
       if (log) a.log = log;
+      if (tlog) a.tlog = tlog;
       if (rt) a.ratings = rt;
       return a as unknown as Action;
     }),

@@ -15,6 +15,7 @@ export default {
   kindOnce: '単発',
   kindHabit: '習慣',
   kindCount: '積み上げ',
+  kindTarget: '目標値',
   kindMind: '心がけ',
   appName: 'マンダラート',
   sheetHead: '印刷用PDF',

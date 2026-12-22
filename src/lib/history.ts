@@ -9,6 +9,7 @@
 import type { Action, MandaratDoc, WeekReviewEntry } from '../types';
 import { daysBetween, kindOf, setDayLog, weekDates, ymd } from './routine';
 import { addDays, applyConfig, type KindConfig } from './kinds';
+import { targetDays, targetsOn } from './targets';
 
 type DayLog = MandaratDoc['dayLog'];
 
@@ -62,6 +63,23 @@ export function archiveCellLog(dayLog: DayLog, key: string, time: number, onDay?
   if (!m) return dayLog;
   const renamed = archivedKey(Number(m[1]), Number(m[2]), time);
   return renameKeys(dayLog, (k) => (k === key ? renamed : null), onDay);
+}
+
+/** 떼어 둔 이 칸의 기록 가운데 가장 늦게 떼어 낸 것을 칸 키로 되돌린다 — days의 날만(그날 칸 키가 이미 있으면 그대로) */
+function reattach(dayLog: DayLog, ti: number, ai: number, days: ReadonlySet<string>): DayLog {
+  const key = `${ti}-${ai}`;
+  let out = dayLog;
+  for (const day of days) {
+    const list = dayLog[day] ?? [];
+    if (list.includes(key)) continue;
+    const mine = list.filter((k) => ARCHIVED_RE.test(k) && k.startsWith(`${ti}-xh`) && k.endsWith(`_${ai}`));
+    if (mine.length === 0) continue;
+    // 시각은 36진 글 — 길이가 같아 글자 차례가 곧 시간 차례다(짧으면 더 이르다)
+    const latest = mine.reduce((m, k) => (k.length > m.length || (k.length === m.length && k > m) ? k : m));
+    if (out === dayLog) out = { ...dayLog };
+    out[day] = list.map((k) => (k === latest ? key : k));
+  }
+  return out;
 }
 
 /** 64칸 모두의 지난 기록을 떼어 둔다(템플릿·예시로 차트를 통째로 바꿀 때). 직접 추가한 할 일 기록은 그대로 */
@@ -198,10 +216,20 @@ export function configCell<T extends CellDoc>(doc: T, ti: number, ai: number, cf
   // 습관 ↔ 쌓기는 습관 체크를 칸에 남긴다(되돌리면 이어지게). 한 번·마음가짐이 되면 습관 체크도 떼어 둔다 —
   // 남겨 두면 '달성 풀기'가 마지막 기록 날(lastLogDay)의 습관 체크를 지운다
   const archived = was !== kind && (was !== 'habit' || kind === 'once' || kind === 'mind');
-  const counted = (d: string) => (prev.log?.[d] ?? 0) > 0;
-  let dayLog = archived ? archiveCellLog(doc.dayLog, key, time, was === 'count' && kind === 'habit' ? counted : undefined) : doc.dayLog;
+  const counted = (d: string) => (prev.log?.[d] ?? 0) > 0 || (was === 'target' && targetsOn(prev, d));
+  // 쌓기에서 목표치로 바꾸며 이어받은 날(targets.targetsConfig)은 칸에 남긴다 — 떼어 두면 그날을 두 번 센다
+  const kept = kind === 'target' ? targetDays(next) : null;
+  const only = (was === 'count' || was === 'target') && kind === 'habit' ? counted : kept ? (d: string) => !kept.has(d) : undefined;
+  let dayLog = archived ? archiveCellLog(doc.dayLog, key, time, only) : doc.dayLog;
   if (kind === 'count' && was !== 'count' && next.log) next = withLoggedDaysOnly(next, dayLog, key);
   if (kind === 'count' && (was === 'count' || archived)) dayLog = setDayLog(dayLog, key, day, (next.log?.[day] ?? 0) > 0);
+  if (kind === 'target') {
+    // 다시 목표치가 된 칸 — 예전에 떼어 둔 그날 기록을 칸으로 되돌린다(남겨 두면 그날을 두 번 센다)
+    if (was !== 'target' && prev.tlog) dayLog = reattach(dayLog, ti, ai, kept ?? new Set());
+    // 정한 목표를 지우면 그 목표에만 적은 날은 그날 기록에서도 뺀다
+    if (was === 'target') for (const d of targetDays(prev)) dayLog = setDayLog(dayLog, key, d, targetsOn(next, d));
+    for (const d of targetDays(next)) dayLog = setDayLog(dayLog, key, d, true);
+  }
   return withAction(doc, ti, ai, next, dayLog);
 }
 
@@ -215,7 +243,7 @@ export function toggleCellDone<T extends CellDoc>(doc: T, ti: number, ai: number
   const nowDone = !a.done;
   const kind = kindOf(a);
   const key = `${ti}-${ai}`;
-  const dayLog = kind === 'habit' || kind === 'count'
+  const dayLog = kind === 'habit' || kind === 'count' || kind === 'target'
     ? doc.dayLog
     : setDayLog(doc.dayLog, key, nowDone ? day : lastLogDay(doc.dayLog, key) ?? day, nowDone);
   return withAction(doc, ti, ai, { ...a, done: nowDone }, dayLog);

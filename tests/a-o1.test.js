@@ -36,7 +36,8 @@ test('O1: 입력 칸이 먼저 — 부품 상자 Field(editorText, 글자 수 n/
   assert.match(ed, /<Field\s+ref=\{inputRef\}\s+M=\{M\}\s+testID=\{TID\.editorText\}/);
   assert.match(ed, /count=\{`\$\{text\.length\}\/\$\{m\.max\}`\}/);
   assert.match(ed, /accessibilityHint=\{ed\.charCount\(\{ n: text\.length, max: m\.max \}\)\}/);
-  assert.match(ed, /\{action \? <GuideChips M=\{M\} text=\{text\} \/> : preview \? <Note M=\{M\} text=\{preview\} live \/> : null\}/);
+  // 재는 목표에는 '언제 · 어디서'를 권하지 않는다
+  assert.match(ed, /\{action \? \(cfg\.kind === 'target' \? null : <GuideChips M=\{M\} text=\{text\} dated=\{dueRead\} \/>\) : preview \? <Note M=\{M\} text=\{preview\} live \/> : null\}/);
   // 입력 칸이 유형보다 위
   assert.ok(ed.indexOf('testID={TID.editorText}') < ed.indexOf('<KindRows'), '입력 칸 → 유형');
   // 점검은 인쇄된 한 줄(시트 안내 400 13/18 print) — 네모 칸 · 체크 획을 더 그리지 않는다
@@ -49,7 +50,8 @@ test('O1: 입력 칸이 먼저 — 부품 상자 Field(editorText, 글자 수 n/
 
 test('O1: 고르기는 세 가지뿐 — 분절 선택기(유형 · 반복 · 마감), 요일 칸(DayBoxes), 고르기 줄(알림). 칩 · 밑줄 탭 · 옛 체크는 없다', () => {
   assert.doesNotMatch(ed, /PaperChip|SegmentedControl|<Check\b|variant="underline"/);
-  assert.equal((ed.match(/<Segment\b/g) ?? []).length, 3, '유형 · 반복 · 마감');
+  assert.equal((ed.match(/<Segment\b/g) ?? []).length, 5, '유형 · 반복 · 마감 · 목표치의 적는 방법 · 방향');
+  assert.equal((fn('TargetFields', 'DueRows').match(/<Segment\b/g) ?? []).length, 2);
   assert.match(fn('KindRows', 'HabitRows'), /<Segment\s+M=\{M\}\s+role="radio"\s+value=\{cfg\.kind\}/);
   assert.match(fn('KindRows', 'HabitRows'), /testID: TID\.editorKind\(k\)/);
   assert.match(fn('HabitRows', 'RemindRows'), /options=\{\[\{ value: 'days', label: ed\.byDays \}, \{ value: 'week', label: ed\.byCount \}\]\}/);

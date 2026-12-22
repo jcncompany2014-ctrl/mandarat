@@ -11,7 +11,8 @@ import type { M } from '../theme/usePalette';
 import { useUIActions, useUIState } from '../navigation/ui';
 import { useMandarat } from '../store/MandaratContext';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
-import { suggestKind } from '../lib/kindSuggest';
+import { suggestKind, withSuggestion } from '../lib/kindSuggest';
+import { configOf } from '../lib/kinds';
 import { quickAside, sheetLines } from '../lib/quickAdd';
 import { todayProgress } from '../lib/routine';
 import { todaySummary } from '../lib/a11y';
@@ -180,10 +181,7 @@ function WriteCell({ M, text, ti, ai, area }: { M: M; text: string; ti: number; 
     const snapshot = doc;
     setActionText(ti, ai, value);
     const s = suggestKind(value);
-    if (s) {
-      const { label: _label, ...cfg } = s;
-      setActionConfig(ti, ai, cfg);
-    }
+    if (s) setActionConfig(ti, ai, withSuggestion(configOf(doc.themes[ti].actions[ai]), s));
     lastArea.ti = ti;
     // 바꾼 직후에 불러야 되돌리기가 이 변경을 알아본다
     undo(m.today.quickWroteCell({ area, n: ai + 1 }), snapshot);

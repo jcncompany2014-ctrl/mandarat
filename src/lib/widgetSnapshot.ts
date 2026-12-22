@@ -100,10 +100,13 @@ export function widgetProps(doc: WidgetDoc, date: Date, { pat, lang }: WidgetTim
     ...p.extras.map((x) => ({ k: `x:${x.id}`, t: x.text.trim(), d: x.done, a: x.ti, r: '' })),
   ];
   // 남은 것부터 — 그중 이번 주 중점이 먼저, 같은 무게끼리는 순서를 지킨다
+  // 목표치는 위젯의 체크로 적을 수 없다(값을 적어야 한다) — 줄 대신 '외 n개'에 넣어 앱으로 이끈다
+  const typed = new Set(p.items.filter((i) => i.kind === 'target').map((i) => i.key));
+  const rows = listed.filter((i) => !typed.has(i.k));
   const ordered = [
-    ...listed.filter((i) => !i.d && focus.has(i.k)),
-    ...listed.filter((i) => !i.d && !focus.has(i.k)),
-    ...listed.filter((i) => i.d),
+    ...rows.filter((i) => !i.d && focus.has(i.k)),
+    ...rows.filter((i) => !i.d && !focus.has(i.k)),
+    ...rows.filter((i) => i.d),
   ];
   return {
     v: 1,
@@ -112,7 +115,7 @@ export function widgetProps(doc: WidgetDoc, date: Date, { pat, lang }: WidgetTim
     done: p.done,
     total: p.total,
     items: ordered.slice(0, WIDGET_MAX_ITEMS),
-    more: Math.max(0, ordered.length - WIDGET_MAX_ITEMS),
+    more: Math.max(0, ordered.length - WIDGET_MAX_ITEMS) + typed.size,
     goal: doc.centerGoal.trim(),
     cells: actionStates(doc),
     names: doc.themes.map((t) => (t.title ?? '').trim()),
