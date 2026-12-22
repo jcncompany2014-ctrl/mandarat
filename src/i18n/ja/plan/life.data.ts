@@ -41,7 +41,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
     items: {
       prep: '週2回20分旅の準備をする',
       pick: '今年行く場所を3つ決める',
-      trips: { text: '大小あわせて旅を6回する', unit: '回' },
+      trips: { text: '大小あわせて旅行に6回行く', unit: '回' },
       near: '土曜は近場におでかけする',
       night: '1泊2日の旅行に行く',
       stops: '予定は1日3か所まで',
@@ -72,7 +72,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
     keys: ['デジタル', 'スマホ', 'sns', 'スクリーンタイム', 'デジタルデトックス', '携帯', 'インターネット', '画面', 'スマートフォン'],
     items: {
       morning: '毎朝30分はスマホを見ない',
-      apps: '使わないアプリと通知を整理',
+      apps: '使わないアプリと通知を整理する',
       halfday: { text: 'スマホなしの半日を12回', unit: '回' },
       evening: '水曜の夜は画面を見ずに過ごす',
       day: '丸1日スマホなしで過ごす',
@@ -85,7 +85,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
   },
   create: {
     name: '創作',
-    keys: ['創作', '制作', 'コンテンツ', 'ブログ', 'youtube', '動画', 'イラスト', '音楽', '作曲', 'ものづくり', '作品', '写真', '絵'],
+    keys: ['創作', '制作', 'コンテンツ', 'ブログ', 'youtube', '動画', 'イラスト', '音楽', 'ものづくり', '作品', '写真', '絵'],
     items: {
       make: '平日20分つくる時間をとる',
       theme: '今年の作品のテーマを決める',

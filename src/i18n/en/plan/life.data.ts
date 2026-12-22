@@ -5,7 +5,7 @@ import type { LifeId, PlanGroupText } from '../../../data/plan/types';
 export const TEXT: Record<LifeId, PlanGroupText> = {
   hobby: {
     name: 'Hobbies',
-    keys: ['hobby', 'hobbies', 'fun', 'leisure', 'play', 'pastime', 'free time', 'game', 'gaming'],
+    keys: ['hobby', 'hobbies', 'fun', 'leisure', 'play', 'pastime', 'free time', 'games', 'gaming'],
     items: {
       time: 'Hobby time 3 times a week',
       pick: 'Pick one hobby for this year',
@@ -37,7 +37,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
   },
   travel: {
     name: 'Travel',
-    keys: ['travel', 'trip', 'vacation', 'holiday', 'getaway', 'traveling', 'travelling', 'sightseeing', 'camping', 'abroad'],
+    keys: ['travel', 'trip', 'vacation', 'holiday', 'getaway', 'traveling', 'travelling', 'sightseeing', 'camping'],
     items: {
       prep: 'Plan trips 20 min twice a week',
       pick: 'Pick 3 places to go this year',
@@ -53,7 +53,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
   },
   home: {
     name: 'Home',
-    keys: ['home', 'house', 'household', 'housework', 'chores', 'cleaning', 'tidying', 'tidy', 'declutter', 'decluttering', 'organizing', 'apartment'],
+    keys: ['home', 'household', 'housework', 'housekeeping', 'chores', 'cleaning', 'tidying', 'tidy', 'declutter', 'decluttering', 'organizing'],
     items: {
       tidy: 'Tidy for 10 minutes every day',
       chart: 'Make a weekly chore chart',
@@ -71,8 +71,8 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
     name: 'Screen time',
     keys: ['screen time', 'screen', 'phone', 'smartphone', 'digital', 'digital detox', 'social media', 'sns', 'internet', 'devices'],
     items: {
-      morning: 'No phone for the first 30 min',
-      apps: 'Clear out apps and alerts',
+      morning: 'No phone for 30 min after waking',
+      apps: 'Delete unused apps, mute alerts',
       halfday: { text: 'Take 12 phone-free half-days', unit: 'times' },
       evening: 'Screen-free Wednesday evening',
       day: 'Spend a full day phone-free',

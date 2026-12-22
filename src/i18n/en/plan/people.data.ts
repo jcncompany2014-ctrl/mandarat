@@ -86,7 +86,7 @@ export const TEXT: Record<PeopleId, PlanGroupText> = {
   },
   community: {
     name: 'Community',
-    keys: ['community', 'volunteer', 'volunteering', 'club', 'book club', 'neighbor', 'neighbour', 'neighborhood', 'neighbourhood', 'giving back', 'meetup', 'charity'],
+    keys: ['community', 'volunteer', 'volunteering', 'club', 'neighbor', 'neighbour', 'neighborhood', 'neighbourhood', 'giving back', 'meetup', 'charity'],
     items: {
       hello: 'Say hello first 3 times a week',
       join: 'Find a group and sign up',
