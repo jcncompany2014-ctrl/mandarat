@@ -181,6 +181,8 @@ export function areaGroup(doc: Pick<MandaratDoc, 'themes'>, ti: number): GroupId
 // ── 영역 → 빈칸의 실천 ───────────────────────────────────────────────────────
 
 const DUE_DAYS: Readonly<Record<DueIn, number>> = { week: 7, month: 30, quarter: 90, half: 180, year: 365 };
+/** 영역의 자리마다 마감을 벌리는 날 수 — 표를 한 번에 채워도 첫걸음 여덟 개가 같은 날 몰리지 않고 하나씩 오늘에 나온다 */
+const DUE_STEP: Readonly<Record<DueIn, number>> = { week: 1, month: 3, quarter: 5, half: 5, year: 0 };
 
 /** 예상 실천 하나 — 글과 그 칸의 유형 설정(요일 · 주 N회 · 목표와 단위 · 마감) */
 export interface PlanSuggestion {
@@ -196,7 +198,7 @@ export interface PlanCell extends PlanSuggestion {
   ai: number;
 }
 
-function configFor(item: PlanItemShape, unit: string | undefined, today: Date): KindConfig {
+function configFor(item: PlanItemShape, unit: string | undefined, today: Date, ti: number): KindConfig {
   if (item.kind === 'habit') {
     if (item.perWeek && !item.days?.length) return { kind: 'habit', perWeek: item.perWeek };
     return { kind: 'habit', days: [...(item.days?.length ? item.days : [0, 1, 2, 3, 4, 5, 6])] };
@@ -204,7 +206,7 @@ function configFor(item: PlanItemShape, unit: string | undefined, today: Date): 
   if (item.kind === 'count') {
     return { kind: 'count', goal: item.goal ?? 1, count: 0, ...(unit ? { unit } : {}), ...(item.step && item.step !== 1 ? { step: item.step } : {}) };
   }
-  if (item.kind === 'once') return item.dueIn ? { kind: 'once', due: addDays(ymd(today), DUE_DAYS[item.dueIn]) } : { kind: 'once' };
+  if (item.kind === 'once') return item.dueIn ? { kind: 'once', due: addDays(ymd(today), DUE_DAYS[item.dueIn] + ti * DUE_STEP[item.dueIn]) } : { kind: 'once' };
   return { kind: 'mind' };
 }
 
@@ -220,14 +222,14 @@ function itemKeys(id: GroupId, item: PlanItemShape): string[] {
   return LANGS.map((l) => planKey(itemText(id, item, l)?.text ?? '')).filter(Boolean);
 }
 
-function suggestions(group: GroupId, taken: ReadonlySet<string>, l: Lang, today: Date): PlanSuggestion[] {
+function suggestions(group: GroupId, ti: number, taken: ReadonlySet<string>, l: Lang, today: Date): PlanSuggestion[] {
   const shape = SHAPES.get(group);
   if (!shape) return [];
   const out: PlanSuggestion[] = [];
   for (const item of shape.items) {
     const t = itemText(group, item, l);
     if (!t || itemKeys(group, item).some((k) => taken.has(k))) continue;
-    out.push({ id: `${group}.${item.id}`, text: t.text, config: configFor(item, t.unit, today) });
+    out.push({ id: `${group}.${item.id}`, text: t.text, config: configFor(item, t.unit, today, ti) });
   }
   return out;
 }
@@ -235,7 +237,7 @@ function suggestions(group: GroupId, taken: ReadonlySet<string>, l: Lang, today:
 /** 영역 ti에 권할 실천 — 표에 아직 없는 것만, 권하는 차례대로. 이름을 모르는 영역은 [] */
 export function planFor(doc: Pick<MandaratDoc, 'themes'>, ti: number, l: Lang = appLang(), today: Date = new Date()): PlanSuggestion[] {
   const group = areaGroup(doc, ti);
-  return group ? suggestions(group, writtenKeys(doc), l, today) : [];
+  return group ? suggestions(group, ti, writtenKeys(doc), l, today) : [];
 }
 
 function fillArea(doc: Pick<MandaratDoc, 'themes'>, ti: number, taken: Set<string>, l: Lang, today: Date): PlanCell[] {
@@ -244,7 +246,7 @@ function fillArea(doc: Pick<MandaratDoc, 'themes'>, ti: number, taken: Set<strin
   if (!t || !group) return [];
   const empties = t.actions.map((a, ai) => (a.text.trim() ? -1 : ai)).filter((ai) => ai >= 0);
   if (empties.length === 0) return [];
-  const picks = suggestions(group, taken, l, today).slice(0, empties.length);
+  const picks = suggestions(group, ti, taken, l, today).slice(0, empties.length);
   return picks.map((s, i) => {
     taken.add(planKey(s.text));
     return { ...s, ti, ai: empties[i] };

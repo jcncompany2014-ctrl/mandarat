@@ -203,6 +203,21 @@ test('표 채우기: 같은 무리의 영역이 둘이어도 같은 글을 두 �
   assert.equal(new Set(cells.map((c) => planKey(c.text))).size, cells.length);
 });
 
+test('표를 한 번에 채워도 마감이 같은 날 몰리지 않는다: 영역 자리마다 며칠씩 벌린다', () => {
+  const doc = { ...blankDoc(), themes: planThemes('balance', 'ko') };
+  const cells = fillChartPlan(doc, 'ko', TODAY);
+  const perDay = new Map();
+  for (const c of cells) if (c.config.due) perDay.set(c.config.due, (perDay.get(c.config.due) ?? 0) + 1);
+  const soon = [...perDay].filter(([d]) => d < '2027-09-01');
+  assert.ok(soon.length >= 12, `마감 날이 ${soon.length}가지`);
+  assert.ok(Math.max(...soon.map(([, n]) => n)) <= 2, `같은 날 마감 ${Math.max(...soon.map(([, n]) => n))}개`);
+  // 권할 때 보이는 마감과 채울 때의 마감이 같다
+  for (let ti = 0; ti < 8; ti++) {
+    const shown = planFor(doc, ti, 'ko', TODAY).slice(0, 8);
+    assert.deepEqual(cells.filter((c) => c.ti === ti).map((c) => c.config), shown.map((x) => x.config));
+  }
+});
+
 test('채운 문서: 글과 유형이 함께 적히고, 그 사이에 쓴 칸은 덮지 않는다', () => {
   let doc = docWith(['달리기']);
   const cells = fillAreaPlan(doc, 0, 'ko', TODAY);
