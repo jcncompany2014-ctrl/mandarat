@@ -1,0 +1,253 @@
+// 영역 화면이 내놓는 권하는 실천(src/lib/planArea.ts · src/components/plan/PlanArea.tsx).
+// 앞쪽은 순수 도우미(줄의 정보 한 줄 · 구역에 보일 줄), 뒤쪽은 화면이 지키는 것.
+require('./register');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { blankDoc } = require('../src/data/defaults');
+const { GROUPS } = require('../src/data/plan');
+const { msg } = require('../src/i18n');
+const { fillAreaPlan, fillPlanCells, groupName, planFor } = require('../src/lib/plan');
+const { PLAN_FILL_MIN, PLAN_ROWS, areaPlan, offersFill, planMeta, planRows } = require('../src/lib/planArea');
+const { textProblems } = require('./i18nLint');
+
+const LANGS = ['ko', 'ja', 'en'];
+const TODAY = new Date(2026, 9, 14, 9, 30); // 2026-10-14 수요일
+const DAY = '2026-10-14';
+const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+/** 첫 영역의 이름만 정한 빈 표 */
+function docWith(title) {
+  const d = blankDoc();
+  return { ...d, themes: d.themes.map((t, i) => (i === 0 ? { ...t, title } : t)) };
+}
+const write = (doc, ti, ai, text) => ({
+  ...doc,
+  themes: doc.themes.map((t, i) => (i === ti ? { ...t, actions: t.actions.map((a, j) => (j === ai ? { ...a, text } : a)) } : t)),
+});
+const RUN = () => docWith('달리기');
+
+// ── 줄의 정보 한 줄 ───────────────────────────────────────────────────────────
+
+test('planMeta(ko): 그 칸이 무엇이 되는지 — 유형 제안의 이름 그대로, 한 번은 마감 날짜까지', () => {
+  const at = (c) => planMeta(c, 'ko', TODAY);
+  assert.equal(at({ kind: 'habit', perWeek: 3 }), '주 3회 습관');
+  assert.equal(at({ kind: 'habit', days: [6] }), '토요일 습관');
+  assert.equal(at({ kind: 'habit', days: [0, 1, 2, 3, 4, 5, 6] }), '매일 습관');
+  assert.equal(at({ kind: 'habit', days: [1, 2, 3, 4, 5] }), '평일 습관');
+  assert.equal(at({ kind: 'habit', days: [1, 3, 5] }), '월·수·금 습관');
+  assert.equal(at({ kind: 'count', goal: 12, count: 0, unit: '권' }), '12권 쌓기');
+  assert.equal(at({ kind: 'count', goal: 300, count: 0, unit: 'km', step: 5 }), '300km 쌓기');
+  assert.equal(at({ kind: 'count', goal: 1000, count: 0, unit: '만 원' }), '1,000만 원 쌓기');
+  assert.equal(at({ kind: 'mind' }), '마음가짐');
+  assert.equal(at({ kind: 'once' }), '한 번');
+  assert.equal(at({ kind: 'once', due: '2026-11-13' }), '한 번 · 11월 13일까지');
+  // 해가 다르면 해까지
+  assert.equal(at({ kind: 'once', due: '2027-10-14' }), '한 번 · 2027년 10월 14일까지');
+  // 꼴이 아닌 마감은 없는 것으로
+  assert.equal(at({ kind: 'once', due: 'soon' }), '한 번');
+});
+
+test('planMeta: 요일이 비어 있으면 주 N회, 요일이 있으면 요일, 일정이 없으면 매일', () => {
+  assert.equal(planMeta({ kind: 'habit', days: [], perWeek: 4 }, 'ko', TODAY), '주 4회 습관');
+  // 요일이 있으면 요일이 먼저다(주 N회 값이 남아 있어도)
+  assert.equal(planMeta({ kind: 'habit', days: [2, 4], perWeek: 3 }, 'ko', TODAY), '화·목 습관');
+  // 일정이 없는 습관은 매일
+  assert.equal(planMeta({ kind: 'habit' }, 'ko', TODAY), '매일 습관');
+});
+
+test('planMeta(ja · en): 같은 낱말장 — 영어는 줄 머리를 대문자로', () => {
+  const ja = (c) => planMeta(c, 'ja', TODAY);
+  assert.equal(ja({ kind: 'habit', perWeek: 3 }), '週3回の習慣');
+  assert.equal(ja({ kind: 'habit', days: [6] }), '土曜日の習慣');
+  assert.equal(ja({ kind: 'count', goal: 300, count: 0, unit: 'km' }), '300kmの積み上げ');
+  assert.equal(ja({ kind: 'mind' }), '心がけ');
+  assert.equal(ja({ kind: 'once' }), '単発');
+  assert.equal(ja({ kind: 'once', due: '2026-10-21' }), '単発・10月21日まで');
+  assert.equal(ja({ kind: 'once', due: '2027-10-14' }), '単発・2027年10月14日まで');
+  const en = (c) => planMeta(c, 'en', TODAY);
+  assert.equal(en({ kind: 'habit', perWeek: 3 }), 'A habit, 3 times a week');
+  assert.equal(en({ kind: 'habit', perWeek: 1 }), 'A weekly habit');
+  assert.equal(en({ kind: 'habit', days: [6] }), 'A Saturday habit');
+  assert.equal(en({ kind: 'habit', days: [0, 1, 2, 3, 4, 5, 6] }), 'A daily habit');
+  assert.equal(en({ kind: 'count', goal: 300, count: 0, unit: 'km' }), 'A count to 300 km');
+  assert.equal(en({ kind: 'mind' }), 'A mindset');
+  assert.equal(en({ kind: 'once' }), 'Once');
+  assert.equal(en({ kind: 'once', due: '2026-10-21' }), 'Once · by Oct 21');
+  assert.equal(en({ kind: 'once', due: '2027-10-14' }), 'Once · by Oct 14, 2027');
+});
+
+test('planMeta는 둘째 낱말장을 만들지 않는다 — kinds.suggest*(권하는 글을 적은 뒤의 말)와 같은 이름', () => {
+  for (const l of ['ko', 'ja']) {
+    const k = msg(l).kinds;
+    assert.equal(planMeta({ kind: 'habit', perWeek: 2 }, l, TODAY), k.suggestPerWeek({ n: 2 }), l);
+    assert.equal(planMeta({ kind: 'habit', days: [0, 6] }, l, TODAY), k.suggestDays({ dows: [0, 6] }), l);
+    assert.equal(planMeta({ kind: 'count', goal: 50, count: 0, unit: 'km' }, l, TODAY), k.suggestCount({ n: 50, unit: 'km' }), l);
+    assert.equal(planMeta({ kind: 'mind' }, l, TODAY), k.suggestMind, l);
+    assert.equal(planMeta({ kind: 'once' }, l, TODAY), k.labelOnce, l);
+  }
+  const k = msg('en').kinds;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  assert.equal(planMeta({ kind: 'habit', perWeek: 2 }, 'en', TODAY), cap(k.suggestPerWeek({ n: 2 })));
+  assert.equal(planMeta({ kind: 'count', goal: 50, count: 0, unit: 'km' }, 'en', TODAY), cap(k.suggestCount({ n: 50, unit: 'km' })));
+  // 소스도 글에서 유형을 알아보지 않는다(설정이 정해져 있다)
+  const lib = src('src/lib/planArea.ts');
+  assert.doesNotMatch(lib, /kindSuggest|suggestKind|pickedConfig/);
+  assert.match(lib, /k\.suggestPerWeek\(\{ n: pw \}\)/);
+  assert.match(lib, /k\.suggestCount\(\{ n: c\.goal \?\? 0, unit: c\.unit \?\? '' \}\)/);
+});
+
+test('planMeta: 글이 있는 무리의 모든 실천에 한 줄이 붙고, 세 언어의 글 규칙을 지킨다', () => {
+  let seen = 0;
+  for (const g of GROUPS) {
+    for (const l of LANGS) {
+      const name = groupName(g.id, l);
+      if (!name) continue;
+      for (const s of planFor(docWith(name), 0, l, TODAY)) {
+        const meta = planMeta(s.config, l, TODAY);
+        assert.ok(meta.trim().length > 0, `${l} ${s.id}`);
+        // 해는 마감이 내년일 때 그 날짜에서 나온다 — 바구니에 적어 둔 해(금지)가 아니라 그때의 날짜
+        assert.deepEqual(textProblems(l, meta.replace(/20\d\d/, '')), [], `${l} ${s.id}: ${meta}`);
+        assert.doesNotMatch(meta, /undefined|NaN|null/, `${l} ${s.id}: ${meta}`);
+        seen += 1;
+      }
+    }
+  }
+  assert.ok(seen >= 30, '달리기 무리(열 개 × 세 언어)는 늘 있다');
+});
+
+// ── 영역 화면의 구역 ──────────────────────────────────────────────────────────
+
+test('areaPlan: 빈칸이 있고 권할 것이 있을 때만 — 줄의 +는 첫 빈칸에, 한 번에 채우기는 빈칸마다 하나씩', () => {
+  const doc = RUN();
+  const p = areaPlan(doc, 0, 'ko', TODAY);
+  assert.equal(p.ai, 0);
+  assert.equal(p.all.length, 10);
+  assert.deepEqual(p.all, planFor(doc, 0, 'ko', TODAY));
+  assert.deepEqual(p.fill, fillAreaPlan(doc, 0, 'ko', TODAY));
+  assert.deepEqual(p.fill.map((c) => c.ai), [0, 1, 2, 3, 4, 5, 6, 7]);
+  // 앞의 두 칸을 적은 뒤 — 첫 빈칸은 3번 칸, 적은 글은 다시 권하지 않는다
+  const some = write(write(doc, 0, 0, '아침 조깅'), 0, 1, p.all[0].text);
+  const q = areaPlan(some, 0, 'ko', TODAY);
+  assert.equal(q.ai, 2);
+  assert.equal(q.all.length, 9);
+  assert.ok(!q.all.some((s) => s.text === p.all[0].text));
+  assert.equal(q.fill.length, 6);
+});
+
+test('areaPlan: 이름을 모르는 영역 · 다 적은 영역 · 없는 영역은 null — 범용 글로 메우지 않는다', () => {
+  assert.equal(areaPlan(docWith('우리 강아지'), 0, 'ko', TODAY), null);
+  assert.equal(areaPlan(docWith(''), 0, 'ko', TODAY), null);
+  assert.equal(areaPlan(RUN(), 9, 'ko', TODAY), null);
+  let full = RUN();
+  for (let ai = 0; ai < 8; ai++) full = write(full, 0, ai, `내가 쓴 글 ${ai}`);
+  assert.equal(areaPlan(full, 0, 'ko', TODAY), null);
+});
+
+test('areaPlan: 마지막 빈칸까지 적으면 구역이 사라진다 — 한 번에 채운 뒤에도, 줄을 하나씩 눌러도', () => {
+  const doc = RUN();
+  const p = areaPlan(doc, 0, 'ko', TODAY);
+  assert.equal(areaPlan(fillPlanCells(doc, p.fill, DAY, TODAY.getTime()), 0, 'ko', TODAY), null);
+  // 줄의 +를 여덟 번 — 늘 그때의 첫 빈칸에 첫 줄을 적는다
+  let d = doc;
+  for (let n = 0; n < 8; n++) {
+    const now = areaPlan(d, 0, 'ko', TODAY);
+    assert.equal(now.ai, n);
+    d = fillPlanCells(d, [{ ...now.all[0], ti: 0, ai: now.ai }], DAY, TODAY.getTime());
+  }
+  assert.equal(areaPlan(d, 0, 'ko', TODAY), null);
+  assert.equal(d.themes[0].actions.filter((a) => a.text.trim()).length, 8);
+});
+
+test('areaPlan: 한 칸만 비었어도 줄은 권한다(고를 수 있게) — 한 번에 채우기는 두 칸부터', () => {
+  let d = RUN();
+  for (let ai = 0; ai < 7; ai++) d = write(d, 0, ai, `내가 쓴 글 ${ai}`);
+  const p = areaPlan(d, 0, 'ko', TODAY);
+  assert.equal(p.ai, 7);
+  assert.equal(p.all.length, 10);
+  assert.equal(p.fill.length, 1);
+  assert.equal(offersFill(p), false);
+  assert.equal(PLAN_FILL_MIN, 2);
+  const two = areaPlan(write(d, 0, 6, ''), 0, 'ko', TODAY);
+  assert.equal(two.fill.length, 2);
+  assert.equal(offersFill(two), true);
+});
+
+test('planRows: 처음에는 셋, 더 보기를 누르면 모두', () => {
+  assert.equal(PLAN_ROWS, 3);
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  assert.deepEqual(planRows(all, false), { rows: [1, 2, 3], more: 7 });
+  assert.deepEqual(planRows(all, true), { rows: all, more: 0 });
+  assert.deepEqual(planRows([1, 2], false), { rows: [1, 2], more: 0 });
+  assert.deepEqual(planRows([], false), { rows: [], more: 0 });
+  // 받은 배열을 고치지 않는다
+  planRows(all, true).rows.push(11);
+  assert.equal(all.length, 10);
+});
+
+// ── 말 ───────────────────────────────────────────────────────────────────────
+
+test('말: 세 언어에 같은 새 낱말 — 권하는 실천 · 채우기(권할 때) · 더 보기', () => {
+  const keys = ['areaPlanTitle', 'areaPlanMeta', 'areaPlanMore', 'areaPlanMoreSay', 'areaPlanFill', 'areaPlanFillRow'];
+  for (const l of LANGS) for (const k of keys) assert.ok(msg(l).chart[k] != null, `${l}.${k}`);
+  const ko = msg('ko').chart;
+  assert.equal(ko.areaPlanTitle, '권하는 실천');
+  assert.equal(ko.areaPlanMore, '더 보기');
+  assert.equal(ko.areaPlanMoreSay({ n: 7 }), '권하는 실천 7개 더 보기');
+  assert.equal(ko.areaPlanFill({ n: 7 }), '빈칸 7개 한 번에 채우기');
+  assert.equal(ko.areaPlanFillRow, '권하는 실천으로 채우기');
+  assert.equal(msg('ja').chart.areaPlanTitle, 'おすすめの行動');
+  assert.equal(msg('ja').chart.areaPlanFill({ n: 7 }), '空き7マスをまとめて埋める');
+  assert.equal(msg('en').chart.areaPlanTitle, 'Suggested actions');
+  assert.equal(msg('en').chart.areaPlanFill({ n: 7 }), 'Fill 7 empty squares at once');
+  assert.equal(msg('en').chart.areaPlanMoreSay({ n: 1 }), 'Show 1 more suggested action');
+  // 줄을 읽는 말은 무엇을 어디에 적는지까지 — '주 3회 30분 달리기, 주 3회 습관, 3번 칸에 쓰기'
+  const s = planFor(RUN(), 0, 'ko', TODAY)[0];
+  assert.equal(ko.suggestSay({ text: `${s.text}${msg('ko').core.listSep}${planMeta(s.config, 'ko', TODAY)}`, n: 3 }), '주 3회 30분 달리기, 주 3회 습관, 3번 칸에 쓰기');
+  // 알고리즘 · 자동 · AI 같은 말은 쓰지 않는다 — 그냥 목록이다
+  for (const l of LANGS) {
+    for (const k of keys) {
+      const v = msg(l).chart[k];
+      const text = typeof v === 'function' ? v({ n: 3, label: 'x', d: null, y: 0 }) : v;
+      assert.doesNotMatch(text, /AI|알고리즘|자동|스마트|smart|auto|アルゴリズム|自動/i, `${l}.${k}`);
+      assert.doesNotMatch(text, /[!！]/, `${l}.${k}`);
+    }
+  }
+});
+
+// ── 화면 ─────────────────────────────────────────────────────────────────────
+
+test('영역 화면: 빈칸에 권할 것이 있으면 구역을, 없으면(이름을 모르는 영역) 이전의 안내 한 줄을', () => {
+  const p = src('src/screens/area/AreaPage.tsx');
+  assert.match(p, /const plan = useMemo\(\(\) => \(showRest \? areaPlan\(doc, ti, undefined, new Date\(\)\) : null\), \[doc, ti, clock, m, showRest\]\);/);
+  // 안내 한 줄은 구역이 없을 때만 — 이름을 모르는 영역은 그대로다
+  assert.match(p, /\{showRest && p\.filled === 0 && !plan && \(\s*<Text[^>]*>\{m\.chart\.emptyHint\}<\/Text>/);
+  // 구역은 적은 실천(이번 주 습관 · 그 밖의 실천) 아래 — 영역이 바뀌면 '더 보기'는 다시 접힌다(key)
+  assert.match(p, /\{plan && \(\s*<PlanArea\s+key=\{ti\}\s+M=\{M\}\s+ti=\{ti\}\s+plan=\{plan\}/);
+  assert.ok(p.indexOf('<PlanArea') > p.indexOf('label={m.chart.otherActions}'), '그 밖의 실천 아래');
+  assert.ok(p.indexOf('<PlanArea') < p.indexOf('{more && <AreaMore'), '쪽 안에');
+});
+
+test('권하는 실천 구역: 줄(kit Row) · 끝의 + · 더 보기 · 한 번에 채우기, 적는 일은 모두 usePlanFill', () => {
+  const c = src('src/components/plan/PlanArea.tsx');
+  assert.match(c, /const fill = usePlanFill\(\);/);
+  assert.doesNotMatch(c, /setActionText|setActionConfig|fillCells|kindSuggest|showToast/, '저장 · 알림 · 되돌리기는 usePlanFill이 맡는다');
+  assert.match(c, /<Section M=\{M\} label=\{m\.chart\.areaPlanTitle\} \/>/);
+  assert.match(c, /<Row\s+key=\{s\.id\}\s+M=\{M\}\s+bare\s+title=\{s\.text\}\s+titleLines=\{2\}\s+meta=\{metas\[i\]\}\s+divider=\{i > 0\}/);
+  assert.match(c, /trailing=\{<Icon name="plus" size=\{PLAN\.plus\} color=\{M\.ink\} \/>\}/);
+  // 줄의 +는 첫 빈칸 한 칸에, 한 번에 채우기는 빈칸마다 — 누를 때만 적는다
+  assert.match(c, /onPress=\{\(\) => \{ tap\(\); fill\(\[\{ \.\.\.s, ti, ai: plan\.ai \}\]\); \}\}/);
+  assert.match(c, /onPress=\{\(\) => \{ tap\(\); fill\(plan\.fill\); \}\}/);
+  assert.equal((c.match(/\bfill\(/g) ?? []).length, 2, '적는 곳은 두 군데뿐(둘 다 onPress 안)');
+  assert.doesNotMatch(c, /useEffect/, '그리는 것만으로는 아무것도 적지 않는다');
+  assert.match(c, /testID=\{TID\.planRow\(i\)\}/);
+  assert.match(c, /testID=\{TID\.planMore\}/);
+  assert.match(c, /testID=\{TID\.planFillArea\}/);
+  // 읽는 말: 무엇을 어디에 적는지 · 더 보기는 몇 개가 더 있는지
+  assert.match(c, /accessibilityLabel=\{m\.chart\.suggestSay\(\{ text: `\$\{s\.text\}\$\{m\.core\.listSep\}\$\{metas\[i\]\}`, n \}\)\}/);
+  assert.match(c, /accessibilityLabel=\{m\.chart\.areaPlanMoreSay\(\{ n: more \}\)\}/);
+  assert.match(c, /\{canFill && \(\s*<QuietAction\s+M=\{M\}\s+label=\{m\.chart\.areaPlanFill\(\{ n: plan\.fill\.length \}\)\}/);
+  // 카드 · 칩 · 배지 · 색 면 없이 — 줄과 조용한 글뿐
+  assert.doesNotMatch(c, /borderRadius|backgroundColor|shadow|Pill|PaperChip|M\.dye|M\.tint|#[0-9A-Fa-f]{3,8}\b/);
+});

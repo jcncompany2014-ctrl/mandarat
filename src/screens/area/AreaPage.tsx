@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon';
 import { CheckBox, LinkRow, Row, Section } from '../../components/kit';
 import { BlockGrid, Locator, PagerMark, type BlockCellInfo } from '../../components/chart';
 import { HabitWeek } from './HabitWeek';
+import { PlanArea } from '../../components/plan/PlanArea';
 import { ROLE } from '../../theme/type';
 import { GEO } from '../../theme/tokens';
 import { CELL_POS } from '../../theme/chart';
@@ -23,6 +24,7 @@ import { kindLine } from '../../lib/kinds';
 import { doneOn, kindOf, routineWeekCount, todayItems, weekDates } from '../../lib/routine';
 import { areaTitle, neighborArea, rowLabelFor, rowStatus } from '../../lib/areaPage';
 import { areaWeek } from '../../lib/areaWeek';
+import { areaPlan } from '../../lib/planArea';
 import { TID } from '../../lib/testIds';
 import { useMsg } from '../../i18n/react';
 import type { Action, MandaratDoc } from '../../types';
@@ -99,6 +101,8 @@ export const AreaPage = memo(function AreaPage({
   // 이번 주 습관 표 — 문서 · 날짜가 그대로면 다시 세지 않는다
   const week = useMemo(() => areaWeek(doc, ti, new Date()), [doc, ti, clock]); // eslint-disable-line react-hooks/exhaustive-deps
   const others = useMemo(() => otherCells(doc, ti), [doc, ti]);
+  // 빈칸에 권할 실천 — 빈칸이 없거나 이름을 모르는 영역이면 null(그때는 이전처럼 안내 한 줄만). 블록만 그리는 쪽에는 없다
+  const plan = useMemo(() => (showRest ? areaPlan(doc, ti, undefined, new Date()) : null), [doc, ti, clock, m, showRest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 누르기는 고정된 함수로 — 최신 문서는 ref로(블록 · 줄이 체크마다 다시 그려지지 않게)
   const docRef = useRef(doc);
@@ -183,7 +187,7 @@ export const AreaPage = memo(function AreaPage({
             <Pager M={M} doc={doc} ti={ti} onStep={onStep} />
           </>
         )}
-        {showRest && p.filled === 0 && (
+        {showRest && p.filled === 0 && !plan && (
           <Text style={[ROLE.note, { color: M.print, marginTop: showBlock ? AREA_PAGE.sectionTop : AREA_PAGE.blockTop }]}>{m.chart.emptyHint}</Text>
         )}
         {showRest && week.rows.length > 0 && (
@@ -214,6 +218,15 @@ export const AreaPage = memo(function AreaPage({
               );
             })}
           </View>
+        )}
+        {plan && (
+          <PlanArea
+            key={ti}
+            M={M}
+            ti={ti}
+            plan={plan}
+            style={{ marginTop: week.rows.length > 0 || others.length > 0 ? GEO.sectionGap : showBlock ? AREA_PAGE.sectionTop : AREA_PAGE.blockTop }}
+          />
         )}
       </View>
       {more && <AreaMore M={M} ti={ti} onClose={() => setMore(false)} />}

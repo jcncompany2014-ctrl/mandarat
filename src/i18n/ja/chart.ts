@@ -6,6 +6,13 @@ export default {
   areaN: ({ n }) => `分野${n}`,
   done: '達成',
   fillAction: ({ n }) => `行動${n}を書く`,
+  areaPlanTitle: 'おすすめの行動',
+  areaPlanMeta: ({ label, d, y }) => (d ? `${label}・${y ? `${y}年` : ''}${d.getMonth() + 1}月${d.getDate()}日まで` : label),
+  areaPlanMore: 'もっと見る',
+  // 残りは多くても7つ（1つの分野に10まで、初めに3つ）なので「つ」で数える
+  areaPlanMoreSay: ({ n }) => `おすすめの行動をあと${n}つ見る`,
+  areaPlanFill: ({ n }) => `空き${n}マスをまとめて埋める`,
+  areaPlanFillRow: 'おすすめの行動で埋める',
   sep: '、',
   coreGoal: '中心の目標',
   goalPrompt: '中心の目標を決めてください',
