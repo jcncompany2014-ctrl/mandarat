@@ -5,7 +5,7 @@ import type { WorkId, PlanGroupText } from '../../../data/plan/types';
 export const TEXT: Record<WorkId, PlanGroupText> = {
   career: {
     name: '仕事',
-    keys: ['仕事', 'キャリア', '業務', '職場', '会社', '本業', '働き方', '職業', 'プロジェクト', '昇進'],
+    keys: ['仕事', 'キャリア', '業務', '職場', '会社', '本業', '働き方', '職業', '昇進'],
     items: {
       log3: '週3回その日の仕事を3行書く',
       goals: '今年の仕事の目標を3つ書く',
@@ -14,7 +14,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
       strength: '3人に自分の強みを聞く',
       ask: 'わからないことはすぐ聞く',
       coffee: { text: '学びたい人6人に話を聞く', unit: '人' },
-      page: '今年の成果を1枚にまとめる',
+      page: '一年の成果を1枚にまとめる',
       study: '週2回30分仕事の勉強をする',
       role: '新しい役割に1つ手を挙げる',
     },
@@ -26,7 +26,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
       drill: '週3回30分ひとつの技を磨く',
       focus: '今年深めるテーマを1つ決める',
       books: { text: '専門書を6冊じっくり読む', unit: '冊' },
-      deep: '土曜の午前に2時間集中して学ぶ',
+      deep: '土曜に2時間集中して学ぶ',
       expert: '詳しい人に仕事を見てもらう',
       edge: '少し難しいほうを選ぶ',
       cases: { text: '優れた事例を12件読み解く', unit: '件' },
@@ -106,7 +106,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
       posts: '週3回求人をチェックする',
       resume: '履歴書を新しく書き直す',
       apply: { text: '20社に応募する', unit: '社' },
-      wed: '水曜の夜に1社分の応募を書く',
+      wed: '水曜の夜に応募書類を書く',
       mock: '模擬面接を1回やってみる',
       fit: '不採用は合わなかっただけ',
       insiders: { text: 'その仕事の人5人に話を聞く', unit: '人' },
@@ -117,12 +117,12 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
   },
   lead: {
     name: 'リーダーシップ',
-    keys: ['リーダーシップ', 'リーダー', 'チーム', 'チームワーク', 'チームマネジメント', 'マネージャー', '管理職', '部下', '人材育成', 'メンタリング', '後輩', '組織'],
+    keys: ['リーダーシップ', 'リーダー', 'チーム', 'チームワーク', 'チームマネジメント', 'マネージャー', '管理職', '部下', '人材育成', 'メンタリング', '後輩', '組織づくり'],
     items: {
       praise: '週3回メンバーを具体的にほめる',
       oneonone: 'メンバー全員と1on1を1回ずつ',
       talks: { text: '1on1を24回行う', unit: '回' },
-      monday: '月曜にチームの優先3つを共有',
+      monday: '月曜にチームの優先事項を共有',
       mirror: '自分への意見をチームに聞く',
       question: '答えを言う前に問いかける',
       openly: 'ほめるのは皆の前、注意は個別に',
