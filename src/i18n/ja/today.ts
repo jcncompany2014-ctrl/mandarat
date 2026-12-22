@@ -2,6 +2,7 @@
 import type ko from '../ko/today';
 import type { Like } from '../types';
 import { tsu } from './counter';
+import fmt from './fmt';
 
 export default {
   viewsLabel: '表示方法',
@@ -124,4 +125,8 @@ export default {
   guideFill: ({ n }) => `行動のマスを${tsu(n)}埋める`,
   guideToday: '今日やることを選ぶ',
   guideCheck: 'ひとつやってみる',
+
+  tryTitle: '今日やってみること',
+  tryBy: ({ d, y }) => `${y ? fmt.year({ y }) : ''}${fmt.monthDay({ d })}まで`,
+  trySay: ({ text, area, meta }) => `${text}、${area}、${meta}、今日やることに追加`,
 } satisfies Like<typeof ko>;
