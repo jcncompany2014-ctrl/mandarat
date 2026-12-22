@@ -1,5 +1,7 @@
 # Release checklist — 만다라트
 
+- **Current release: update 1.1.0.** 1.0 was built from `release/ios-1.0.0` (2026-11-17), whose settings (EAS project, copyright, review contact) are now on `main`. Steps for an update: `docs/MAC_RELEASE_KO.md` › 업데이트 내기. Everything below was written for the first submission.
+
 - **v2** is the section directly below. It is the current release list. "v2" is the name of the plan (`docs/v2/plan.md`), not the store version: this is the **first App Store submission, version 1.0.0**.
 - **v1** follows it and is kept for history and for its device-QA regression items. It was never submitted.
 - Where the two disagree, v2 wins. For example, `supportsTablet` and the screenshot sets changed.

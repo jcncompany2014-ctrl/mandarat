@@ -78,13 +78,21 @@ test('영어 블록: 사실만 적는다', () => {
   for (const l of ['en', 'ko', 'ja']) assert.ok(BLOCK.includes(JSON.parse(read(`locales/${l}.json`)).ios.CFBundleDisplayName), l);
 });
 
-test('출시 점검 문서: 처음 내는 1.0.0, 저작권에 © 없이, 스크린샷은 두 가지', () => {
+test('출시 점검 문서: 업데이트 1.1.0, 저작권에 © 없이, 스크린샷은 두 가지', () => {
   const list = read('docs/RELEASE_CHECKLIST.md');
   const mac = read('docs/MAC_RELEASE_KO.md');
   const version = JSON.parse(read('app.json')).expo.version;
-  assert.equal(version, '1.0.0');
+  // 판은 네 곳이 같다 — 앱 · package.json · 스토어 설정 · 업데이트 안내
+  assert.equal(version, '1.1.0');
+  assert.equal(JSON.parse(read('package.json')).version, version);
+  const store = JSON.parse(read('store.config.json')).apple;
+  assert.equal(store.version, version);
+  assert.ok(mac.includes(`앱스토어 업데이트 ${version}`) && list.includes(`update ${version}`));
+  // 1.0을 낸 설정이 main에 있다 — 없으면 맥에서 새 EAS 프로젝트를 만들게 된다
+  assert.match(JSON.parse(read('app.json')).expo.extra.eas.projectId, /^[0-9a-f-]{36}$/);
+  assert.equal(store.review.notes, BLOCK.replace('<SUPPORT_EMAIL>', SUPPORT_EMAIL), '심사 메모는 docs/v2/review-notes.md 그대로');
   assert.doesNotMatch(list, /proposed `2\.0\.0`|# v2 — 2\.0 release/);
-  assert.ok(list.includes(`**DONE — ${version}**`));
+  assert.ok(list.includes('**DONE — 1.0.0**'));
   // 저작권 칸에는 '2026 이름'만 — ©는 App Store가 붙인다
   for (const doc of [list, mac]) assert.doesNotMatch(doc, /`© 2026/);
   // 저장소에 있는 스크린샷은 6.9″ iPhone과 13″ iPad뿐

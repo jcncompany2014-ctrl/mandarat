@@ -12,7 +12,8 @@ export const BACKUP_APP = 'mandarat';
 // 3: 한 주 돌아보기(reviews)·영역을 정했는지(areasSet)·마지막 백업 날(settings.lastBackupAt)이 생긴 문서.
 //    이전 앱은 더 새로운 백업을 거절한다(불러오면 이 값들을 조용히 잃으므로).
 // 4: 알림(settings.reminders · action.remindAt) · 종이 무늬(settings.paper) · 지난 표(archives · chartStart · focusStart). 이전 앱은 거절한다
-export const BACKUP_SCHEMA = 4;
+// 5: 목표치(kind target · targets · tlog). 1.0 앱은 이 값을 모른다 — 받아 합치면 지우고 되돌려 보내므로, 업데이트할 때까지 합치지 않게 한다
+export const BACKUP_SCHEMA = 5;
 
 export interface BackupSummary {
   goal: string;

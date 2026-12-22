@@ -38,7 +38,7 @@
           "양식",
           "디데이"
         ],
-        "releaseNotes": "작은 문제를 고치고 더 다듬었어요.",
+        "releaseNotes": "• 한 칸에 목표를 네 개까지 적고 따로 기록해요. '체지방 9% 미만 • 근육량 31kg 이상'처럼 적으면 둘 다 알아봐요.\n• 핵심 목표를 적으면 어울리는 여덟 영역과 실천을 권해요.\n• 오늘 해 볼 만한 실천을 골라 보여 줘요.\n• '6월까지 이사'처럼 글에 적은 마감을 알아봐요.\n• iCloud 동기화를 더 튼튼하게 고쳤어요. iPhone과 iPad를 모두 업데이트해 주세요.",
         "privacyPolicyUrl": "https://mandarat-delta.vercel.app/privacy?lang=ko",
         "supportUrl": "https://mandarat-delta.vercel.app/support?lang=ko",
         "screenshots": {
@@ -88,7 +88,7 @@
           "タイマー",
           "9マス"
         ],
-        "releaseNotes": "細かな不具合を直し、使いやすくしました。",
+        "releaseNotes": "・1つのマスに目標を4つまで書き、別々に記録できます。「体脂肪率9%未満・筋肉量31kg以上」のように書くと、両方を読み取ります。\n・中心の目標を書くと、合う8つの分野と行動をおすすめします。\n・今日できそうな行動を選んで表示します。\n・「6月までに引っ越し」のように書いた締め切りを読み取ります。\n・iCloud同期をより確実にしました。iPhoneとiPadの両方をアップデートしてください。",
         "privacyPolicyUrl": "https://mandarat-delta.vercel.app/privacy?lang=ja",
         "supportUrl": "https://mandarat-delta.vercel.app/support?lang=ja",
         "screenshots": {
@@ -132,7 +132,7 @@
           "timer",
           "okr"
         ],
-        "releaseNotes": "Small fixes and polish.",
+        "releaseNotes": "• Keep up to four goals in one square and log each on its own. Write “Body fat under 9% • muscle 31 kg or more” and both are picked up.\n• Write your core goal and get eight areas and actions that fit it.\n• Today suggests a few actions worth trying.\n• A deadline in your text, like “Move by June”, sets the due date.\n• iCloud sync is more reliable. Please update both your iPhone and iPad.",
         "privacyPolicyUrl": "https://mandarat-delta.vercel.app/privacy?lang=en",
         "supportUrl": "https://mandarat-delta.vercel.app/support?lang=en",
         "screenshots": {
@@ -154,6 +154,15 @@
           ]
         }
       }
-    }
+    },
+    "copyright": "© 2026 FOLDRY",
+    "review": {
+      "firstName": "성민",
+      "lastName": "안",
+      "email": "jcncompany2014@gmail.com",
+      "demoRequired": false,
+      "notes": "Thank you for reviewing this app. Its Home Screen name is Mandalart (Korean 만다라트, Japanese マンダラート). It is a goal planner: one core goal, 8 areas and 64 actions on a 9x9 chart.\n\nNO LOGIN, NO SERVER\nNo accounts and no sign-in, so no demo account is needed. All data is stored on the device. Optional iCloud sync uses the user's own iCloud container. We run no server.\n\nNO PURCHASES\nNo in-app purchases and no ads. Every feature is free. A StoreKit 2 module kept for a possible later purchase is compiled in but dormant: at launch it only starts StoreKit's transaction listener. The app requests no product and has no purchase or restore screen.\n\nSUGGESTED TEST PATH (about 5 minutes)\n1. First run: type a goal and tap \"Start\". To fill the chart quickly: Home tab › gear icon (Settings) › Start over › \"Fill in examples\".\n2. Home or Today tab: tap the square on a row to check it off. When every row is checked, Today shows \"That’s it for today.\" and folds the list into one line. \"Show\" opens it again.\n3. Chart tab: tap an area on the colour map to open its page. Share icon (top right) › \"Printable PDF\" › \"Print\" or \"Export PDF\" (AirPrint).\n4. Settings › Appearance: Theme (Auto / Light / Dark) and Paper pattern (Plain / Dots / Grid / Lined).\n5. Settings › Reminders: turning on a reminder (for example \"Morning: Today’s list\") asks for notification permission. The app never asks at launch. Notifications are local only.\n6. Focus timer: on Today, tap the text of an action to open its sheet, then \"Focus for 25 min\". On iPhone a Live Activity appears on the Lock Screen and in the Dynamic Island.\n7. The Add button in the tab bar adds a to-do to Today.\n\nWIDGETS (interactive on iOS 17+, view only on iOS 16.4-16.x)\nPlease open the app once before adding the widget. The widget draws a layout that the app saves on first launch. A widget added before that shows an error box.\nAdd the \"Today\" widget (Korean 오늘, Japanese 今日): small, medium and large on the Home Screen, and inline, circular and rectangular on the Lock Screen. On iOS 17+, the squares in the medium and large widgets check items off without opening the app.\n\nLIVE ACTIVITY\nThe 25-minute focus timer shows a Live Activity with a self-updating countdown. No push notifications are used. If the timer ends while the device is locked, the countdown stops at 0:00 and a local notification marks the end (when notifications are allowed). The Live Activity ends the next time the app is opened.\n\nSIRI AND SHORTCUTS\nApp Shortcuts (App Intents). No SiriKit entitlement is used. Open the app once first, so Today's list exists. Phrases (the device language decides the set):\n- \"What's left today in Mandalart\" / \"Show Today in Mandalart\" / \"Check off the next one in Mandalart\" / \"Start focus in Mandalart\"\n- Korean: \"만다라트 오늘 남은 일\" / \"만다라트 오늘 보기\" / \"만다라트 다음 할 일 체크\" / \"만다라트 집중 시작\"\n- Japanese: \"マンダラートで今日の残り\" / \"マンダラートで今日を見る\" / \"マンダラートで次を「できた」にする\" / \"マンダラートで集中を始める\"\nThey are also listed in the Shortcuts app under App Shortcuts.\n\nICLOUD SYNC (optional, off by default)\nSettings › iCloud and backup › \"Sync devices with iCloud\". Syncing needs two devices signed in to the same Apple Account (for example an iPhone and an iPad). With one device, the switch and its status can still be seen. Data goes to the app's hidden iCloud container and never to a server of ours.\n\nPRIVACY\nThe app collects no data: no server, no crash-reporting or analytics SDK, no tracking and no ads. Records stay on the device and, if the user turns on iCloud sync, in their own iCloud.\n\nLanguages: Korean (primary), Japanese, English (Settings › Language). iPhone and iPad.\nContact: ian020529@gmail.com"
+    },
+    "version": "1.1.0"
   }
 }

@@ -264,3 +264,15 @@ test('한 해 채워져 간 모습 — 목표치 칸도 그 장면까지 적은 
   const f = fillFrames(d, '2026-01-01', '2026-12-31').map((x) => x.themes[0].actions[0]);
   assert.deepEqual(f.map((a) => [a.done, Object.keys(a.tlog.t1).length]), [[false, 1], [false, 1], [false, 1], [true, 2]]);
 });
+
+test('1.0 앱과 섞여 쓰기 — 목표치가 든 복제본은 1.0(schema 4)이 합치지 않는 판으로 쓰고, 1.0이 쓴 것은 읽는다', () => {
+  const { encodeReplica, decodeReplica } = require('../src/lib/syncFile');
+  const { newSyncMeta } = require('../src/lib/syncMeta');
+  const { epoch, clock, parts, dev } = newSyncMeta(() => 0.5);
+  const text = encodeReplica({ dev, epoch, clock, parts, doc: docWith({ kind: 'target', targets: [FAT] }), at: 1 });
+  // 1.0은 targets · tlog를 모른다: 합치면 지우고 그 지운 것을 되돌려 보낸다 — schema가 4보다 커야 '더 새 앱'으로 알아본다
+  assert.ok(JSON.parse(text).schema > 4);
+  const old = decodeReplica(text.replace(/"schema":\d+/, '"schema":4'));
+  assert.equal(old.newer, undefined);
+  assert.equal(old.doc.themes[0].actions[0].targets.length, 1);
+});

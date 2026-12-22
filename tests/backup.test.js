@@ -32,9 +32,9 @@ test('내보낸 백업을 그대로 불러오면 같은 문서가 된다', () =>
 });
 
 test('스키마 3: 돌아보기·영역 표시·마지막 백업 날이 백업을 오가도 그대로다', () => {
-  assert.equal(B.BACKUP_SCHEMA, 4);
+  assert.equal(B.BACKUP_SCHEMA, 5);
   const text = B.makeBackup(sampleDoc(), new Date(2026, 9, 14));
-  assert.equal(JSON.parse(text).schema, 4);
+  assert.equal(JSON.parse(text).schema, 5);
   const r = B.parseBackup(text);
   assert.equal(r.ok, true);
   assert.deepEqual(r.doc.reviews, { '2026-10-05': { at: '2026-10-11', next: ['0-2', '3-1'], note: '아침 운동부터' } });
@@ -42,9 +42,9 @@ test('스키마 3: 돌아보기·영역 표시·마지막 백업 날이 백업�
   assert.equal(r.doc.settings.lastBackupAt, '2026-10-12');
 });
 
-test('더 새로운 스키마(5)의 백업은 거절하고, 이전 스키마(2)는 받아들인다', () => {
+test('더 새로운 스키마의 백업은 거절하고, 이전 스키마(2)는 받아들인다', () => {
   const doc = sampleDoc();
-  const v5 = B.parseBackup(JSON.stringify({ app: 'mandarat', schema: 5, exportedAt: '2026-10-14T00:00:00.000Z', doc }));
+  const v5 = B.parseBackup(JSON.stringify({ app: 'mandarat', schema: B.BACKUP_SCHEMA + 1, exportedAt: '2026-10-14T00:00:00.000Z', doc }));
   assert.equal(v5.ok, false);
   assert.equal(v5.error, 'newer');
   const v4 = B.parseBackup(JSON.stringify({ app: 'mandarat', schema: 4, exportedAt: '2026-10-14T00:00:00.000Z', doc }));
