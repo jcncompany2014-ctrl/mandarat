@@ -85,7 +85,7 @@ export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
       { id: 'floss', kind: 'habit', days: DAILY },
       { id: 'due', kind: 'once', dueIn: 'month' },
       { id: 'dental', kind: 'count', goal: 2 },
-      { id: 'body', kind: 'habit', days: [4] },
+      { id: 'feel', kind: 'habit', days: [4] },
       { id: 'exam', kind: 'once', dueIn: 'quarter' },
       { id: 'eyes', kind: 'mind' },
       { id: 'putoff', kind: 'count', goal: 3 },

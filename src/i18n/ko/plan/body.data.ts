@@ -91,7 +91,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       floss: '매일 자기 전 치실 쓰기',
       due: '올해 받을 검진 확인하기',
       dental: { text: '치과 검진 2번 받기', unit: '번' },
-      body: '목요일 몸 상태 한 줄 적기',
+      feel: '목요일 몸 상태 한 줄 적기',
       exam: '건강검진 받기',
       eyes: '20분마다 20초 먼 곳 보기',
       putoff: { text: '미뤄 둔 진료 3가지 받기', unit: '가지' },

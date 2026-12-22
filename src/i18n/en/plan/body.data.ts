@@ -89,7 +89,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       floss: 'Floss every night',
       due: 'List the checkups I’m due for',
       dental: { text: 'Get 2 dental checkups', unit: 'visits' },
-      body: 'Note how I feel on Thursday',
+      feel: 'Note how I feel on Thursday',
       exam: 'Go to my annual checkup',
       eyes: 'Look far away every 20 minutes',
       putoff: { text: 'Get 3 put-off appointments done', unit: 'visits' },
