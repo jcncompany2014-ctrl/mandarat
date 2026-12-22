@@ -142,4 +142,7 @@ export const TID = {
   onbPredictedOff: 'onb-predicted-off',
   todayTry: (i: number) => `today-try-${i}`,
   todayTryAdd: (i: number) => `today-try-add-${i}`,
+
+  // 만다라트 탭의 쓰기 안내 — 접힌 한 줄(누르면 펼친다)
+  planCoach: 'plan-coach',
 } as const;

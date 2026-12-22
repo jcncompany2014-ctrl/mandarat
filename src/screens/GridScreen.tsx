@@ -1,23 +1,20 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, PanResponder, PixelRatio, View } from 'react-native';
 import { Text, a11yLangProp } from '../components/AppText';
-import { Button, Header } from '../components/common';
+import { Header } from '../components/common';
 import { Icon } from '../components/Icon';
-import { DyeMark, Row, Section } from '../components/kit';
+import { Row, Section } from '../components/kit';
 import { BlockGrid, PagerMark } from '../components/chart';
+import { ChartCoach, useChartCoach } from '../components/plan/ChartCoach';
 import { AREA_BLOCK_CHROME, AREA_PAGE, AreaPage } from './area/AreaPage';
 import { FullGrid } from './FullGrid';
 import { gridMemory, stepArea, swipeStep, type GridFocus } from './gridMemory';
 import { nextStep } from '../lib/nextStep';
-import { exampleGroup, suggestActions } from '../lib/suggest';
-import { pickedConfig } from '../lib/kindSuggest';
 import { chartYear } from '../lib/archive';
-import { GUIDE_FILL_TARGET, firstAreaWithEmpty } from '../lib/pick';
 import { areaTitle } from '../lib/areaPage';
 import { todayItems } from '../lib/routine';
 import { tap } from '../lib/haptics';
 import { announce, reducedMotion, screenReader } from '../lib/useReducedMotion';
-import { noOrphan } from '../lib/text';
 import { usePageScrollTop, useWindowDimensions } from '../lib/screen';
 import { CELL_POS, CHART_POS } from '../theme/chart';
 import { DUR, EASE } from '../theme/motion';
@@ -26,14 +23,12 @@ import { GEO } from '../theme/tokens';
 import type { M } from '../theme/usePalette';
 import { usePalette } from '../theme/usePalette';
 import { useUIActions, useUIState, type EditorTarget } from '../navigation/ui';
-import { totalDone, useActions, useDoc } from '../store/MandaratContext';
+import { totalDone, useDoc } from '../store/MandaratContext';
 import { TID } from '../lib/testIds';
 import { useMsg } from '../i18n/react';
 
-/** 처음 화면의 자리(목업 first.html .invite) — 지도 아래 24, 줄 사이 6, 권하는 글(줄 셋) 위 18 · 줄 끝의 + 16, 단추 위 24 */
-const INVITE = { top: 24, gap: 6, picksTop: 18, ctaTop: 24, plus: 16 } as const;
-/** 다음 할 일(목업 chart.html .next) — 지도 아래 26, 줄 60, 제목 17/24(fieldTextSmall), 꺾쇠 20 */
-const NEXT = { top: 26, row: 60, chevron: 20 } as const;
+/** 다음 할 일(목업 chart.html .next) — 지도 아래 26(쓰기 안내 아래에서는 18), 줄 60, 제목 17/24(fieldTextSmall), 꺾쇠 20 */
+const NEXT = { top: 26, topAfterCoach: 18, row: 60, chevron: 20 } as const;
 /** 크게 본 채로 이웃 영역으로 넘길 때 새 쪽이 들어오는 거리 */
 const SLIDE = 24;
 
@@ -61,21 +56,24 @@ function coreSlot(editor: EditorTarget | null): number | null {
 
 // ── 다음 할 일 ─────────────────────────────────────────────────────────────────
 
-/** 다음 할 일 — 지금 가장 의미 있는 한 칸을 하나만, 60pt 줄 하나로(제목 · 영역 · 꺾쇠) */
-const NextStepRow = memo(function NextStepRow({ M }: { M: M }) {
+/**
+ * 다음 할 일 — 지금 가장 의미 있는 한 칸을 하나만, 60pt 줄 하나로(제목 · 영역 · 꺾쇠).
+ * coach: 위에 쓰기 안내가 있다 — 빈칸을 가리키는 줄은 안내가 이미 말하니 그리지 않는다.
+ */
+const NextStepRow = memo(function NextStepRow({ M, coach = false }: { M: M; coach?: boolean }) {
   const { doc, clock } = useDoc();
   const m = useMsg();
   const { openAction, openEditor } = useUIActions();
   // 문서·날짜(clock)가 그대로면 다시 찾지 않는다
   const step = useMemo(() => nextStep(doc, new Date()), [doc, clock]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!step) return null;
+  if (!step || (coach && step.kind === 'empty')) return null;
   const th = doc.themes[step.ti];
   const area = areaTitle(doc, step.ti);
   const empty = step.kind === 'empty';
   const blanks = doc.themes.reduce((s, t) => s + t.actions.filter((a) => !a.text.trim()).length, 0);
   const title = empty ? m.chart.nextBlanks({ n: blanks, area }) : th.actions[step.ai].text.trim();
   return (
-    <View style={{ marginTop: NEXT.top, paddingHorizontal: GEO.gutter }}>
+    <View style={{ marginTop: coach ? NEXT.topAfterCoach : NEXT.top, paddingHorizontal: GEO.gutter }}>
       <Section M={M} label={m.chart.next} />
       <Row
         M={M}
@@ -93,62 +91,6 @@ const NextStepRow = memo(function NextStepRow({ M }: { M: M }) {
         accessibilityLabel={empty ? m.chart.nextStepSay({ title }) : m.chart.nextStepAreaSay({ title, area })}
         style={{ minHeight: NEXT.row }}
       />
-    </View>
-  );
-});
-
-// ── 처음 화면 ──────────────────────────────────────────────────────────────────
-
-/**
- * 처음 화면(목업 first.png) — 쓴 칸이 8칸이 되기 전. 먹 테두리 칸이 어디인지('■ 건강 · 1번 칸부터'),
- * 묻는 말, 안내, 권하는 글 셋(누르면 그 칸에 적히고 테두리가 다음 빈 칸으로), '직접 쓰기'(그 칸의 편집 창, 차례로 쓰기).
- * 권하는 글은 한 줄에 하나씩 본문 폭 그대로(칸 편집 창의 '이런 실천은 어때요' 줄과 같은 kit Row) — 세 칸을 옆으로 나누면
- * '주 3회 30분…'처럼 셋 다 잘린다. 이름을 바꿔 맞는 예시가 없는 영역에는 범용 예시를 권하지 않는다(묻는 말과 '직접 쓰기'만).
- */
-const FirstRun = memo(function FirstRun({ M, ti, ai, area, taken, onPick, onWrite }: {
-  M: M;
-  ti: number;
-  ai: number;
-  area: string;
-  /** 이 영역에 이미 적은 글(줄바꿈으로 이은 것) — 권하는 글에서 뺀다 */
-  taken: string;
-  onPick: (text: string) => void;
-  onWrite: () => void;
-}) {
-  const m = useMsg();
-  const picks = useMemo(() => {
-    // 영역 이름에 맞는 예시 무리가 없으면(주인이 바꾼 이름) '주 3회 실천하기' 같은 범용 예시는 내놓지 않는다
-    if (!exampleGroup(area)) return [];
-    const have = new Set(taken.split('\n').filter(Boolean));
-    return suggestActions(area).filter((t) => !have.has(t)).slice(0, 3);
-  }, [area, taken]);
-  return (
-    <View style={{ marginTop: INVITE.top, paddingHorizontal: GEO.gutter }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <DyeMark M={M} area={ti} />
-        <Text style={[ROLE.label, { color: M.print, flexShrink: 1 }]} numberOfLines={1}>{m.chart.startFrom({ area, n: ai + 1 })}</Text>
-      </View>
-      <Text accessibilityRole="header" style={[ROLE.prompt, { color: M.ink, marginTop: INVITE.gap }]}>
-        {noOrphan(m.chart.startPrompt({ area }))}
-      </Text>
-      <Text style={[ROLE.note, { color: M.print, marginTop: INVITE.gap }]}>{m.chart.startNote}</Text>
-      {picks.length > 0 && (
-        <View style={{ marginTop: INVITE.picksTop }}>
-          {picks.map((t, i) => (
-            <Row
-              key={t}
-              M={M}
-              bare
-              title={t}
-              divider={i > 0}
-              trailing={<Icon name="plus" size={INVITE.plus} color={M.ink} />}
-              onPress={() => onPick(t)}
-              accessibilityLabel={m.chart.suggestSay({ text: t, n: ai + 1 })}
-            />
-          ))}
-        </View>
-      )}
-      <Button M={M} label={m.chart.startWrite} onPress={onWrite} style={{ marginTop: INVITE.ctaTop }} />
     </View>
   );
 });
@@ -231,8 +173,7 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
   const M = usePalette();
   const m = useMsg();
   const { doc, clock } = useDoc();
-  const { getDoc, setActionText, setActionConfig } = useActions();
-  const { openEditor, openShare, showToast } = useUIActions();
+  const { openEditor, openShare } = useUIActions();
   // 편집 창이 열려 있으면 그 칸에 먹 테두리(시트 뒤 지도) — 값이 같으면 같은 배열
   const { editor } = useUIState();
   const editKey = editor ? JSON.stringify(editor) : '';
@@ -346,35 +287,22 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
 
   // ── 지도 ──
   const goal = doc.centerGoal.trim();
-  const written = doc.themes.reduce((s, t) => s + t.actions.filter((a) => a.text.trim()).length, 0);
-  const start = written < GUIDE_FILL_TARGET;
-  const startTi = start ? firstAreaWithEmpty(doc) : -1;
-  const startAi = startTi >= 0 ? doc.themes[startTi].actions.findIndex((a) => !a.text.trim()) : -1;
+  // 쓰기 안내(components/plan/ChartCoach) — 쓴 칸이 8칸 전이면 처음 화면, 그 뒤로는 64칸을 다 쓸 때까지 지도 아래 한 줄.
+  // 안내가 펼쳐진 동안 그 칸에 먹 테두리. 알림의 '다음 영역 쓰기'가 안내를 부르면 크게 보던 블록을 접고 지도로
+  const coach = useChartCoach(() => {
+    scrollTop();
+    gridMemory.focus = null;
+    slide.setValue(0);
+    setFocus(null);
+  });
+  const start = coach.view.mode === 'first';
+  const startTi = coach.open ? coach.view.ti : -1;
+  const startAi = coach.open ? coach.view.ai : -1;
   const startCell = useMemo(
     () => (startTi >= 0 && startAi >= 0 ? cellAt(startTi, startAi) : null),
     [startTi, startAi],
   );
   const todayKeys = useMemo(() => new Set(todayItems(doc, new Date()).map((it) => it.key)), [doc, clock]); // eslint-disable-line react-hooks/exhaustive-deps
-  const startArea = startTi >= 0 ? areaTitle(doc, startTi) : '';
-  const taken = startTi >= 0 ? doc.themes[startTi].actions.map((a) => a.text.trim()).filter(Boolean).join('\n') : '';
-  const startRef = useRef({ ti: startTi, ai: startAi });
-  startRef.current = { ti: startTi, ai: startAi };
-  const onPick = useCallback((text: string) => {
-    const { ti, ai } = startRef.current;
-    if (ti < 0 || ai < 0) return;
-    tap();
-    // 글만 적으면 모든 칸이 '한 번'으로 남는다 — 편집 창이 저장할 때와 같은 규칙으로 유형 · 일정도 함께 정하고 한 줄로 알린다
-    const picked = pickedConfig(getDoc(), ti, ai, text, new Date());
-    setActionText(ti, ai, text);
-    if (picked.cfg) setActionConfig(ti, ai, picked.cfg);
-    if (picked.line) showToast(picked.line);
-  }, [getDoc, setActionText, setActionConfig, showToast]);
-  const onWrite = useCallback(() => {
-    const { ti, ai } = startRef.current;
-    if (ti < 0 || ai < 0) return;
-    tap();
-    openEditor({ kind: 'action', ti, ai, seq: true });
-  }, [openEditor]);
   const editGoal = () => { tap(); openEditor({ kind: 'center' }); };
 
   if (focus != null) {
@@ -416,17 +344,14 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
         goal={doc.centerGoal}
         year={chartYear(doc, new Date())}
         todayKeys={todayKeys}
-        start={start}
         focus={editCell ?? startCell}
         availH={availH}
         onOpen={openBlock}
         folioRef={folioRef}
       />
-      {start && startTi >= 0 && startAi >= 0 ? (
-        <FirstRun M={M} ti={startTi} ai={startAi} area={startArea} taken={taken} onPick={onPick} onWrite={onWrite} />
-      ) : (
-        <NextStepRow M={M} />
-      )}
+      {/* 빈칸이 있는 동안은 쓰기 안내가 지도 아래에(처음 화면은 안내만), 그 아래 다음 할 일 */}
+      <ChartCoach M={M} coach={coach} />
+      {!start && <NextStepRow M={M} coach={coach.view.mode !== 'none'} />}
     </Animated.View>
   );
 }
