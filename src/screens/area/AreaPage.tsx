@@ -25,6 +25,8 @@ import { doneOn, kindOf, routineWeekCount, todayItems, weekDates } from '../../l
 import { areaTitle, neighborArea, rowLabelFor, rowStatus } from '../../lib/areaPage';
 import { areaWeek } from '../../lib/areaWeek';
 import { areaPlan } from '../../lib/planArea';
+import { fillAreaPlan } from '../../lib/plan';
+import { usePlanFill } from '../../store/usePlanFill';
 import { TID } from '../../lib/testIds';
 import { useMsg } from '../../i18n/react';
 import type { Action, MandaratDoc } from '../../types';
@@ -365,6 +367,9 @@ function AreaMoreRows({ M, ti }: { M: Palette; ti: number }) {
   const { afterOverlays, openEditor } = useUIActions();
   const { doc } = useDoc();
   const empty = doc.themes[ti]?.actions.findIndex((a) => !a.text.trim()) ?? -1;
+  // 빈칸마다 하나씩 권하는 실천 — 권할 것이 없으면(이름을 모르는 영역 · 다 적은 영역) 줄도 없다
+  const fill = usePlanFill();
+  const cells = empty >= 0 ? fillAreaPlan(doc, ti) : [];
   // 시트가 다 내려간 뒤에 편집 창을 연다(한 번에 하나만)
   const choose = (fn: () => void) => {
     tap();
@@ -381,6 +386,17 @@ function AreaMoreRows({ M, ti }: { M: Palette; ti: number }) {
           title={m.chart.fillAction({ n: empty + 1 })}
           divider
           onPress={() => choose(() => openEditor({ kind: 'action', ti, ai: empty, seq: true }))}
+        />
+      )}
+      {cells.length > 0 && (
+        <LinkRow
+          M={M}
+          glyph="grid"
+          title={m.chart.areaPlanFillRow}
+          meta={m.home.areaBlank({ n: cells.length })}
+          divider
+          // 시트가 내려간 뒤에 적는다 — '빈칸 n개에 실천을 적었어요 · 되돌리기'가 쪽 위에 뜬다
+          onPress={() => choose(() => { fill(cells); })}
         />
       )}
     </>

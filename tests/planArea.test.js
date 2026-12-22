@@ -251,3 +251,25 @@ test('권하는 실천 구역: 줄(kit Row) · 끝의 + · 더 보기 · 한 번
   // 카드 · 칩 · 배지 · 색 면 없이 — 줄과 조용한 글뿐
   assert.doesNotMatch(c, /borderRadius|backgroundColor|shadow|Pill|PaperChip|M\.dye|M\.tint|#[0-9A-Fa-f]{3,8}\b/);
 });
+
+test('··· 시트: 채울 수 있으면 "권하는 실천으로 채우기" 줄 — n번 칸 채우기 아래, 시트가 내려간 뒤 usePlanFill로', () => {
+  const p = src('src/screens/area/AreaPage.tsx');
+  const rows = p.slice(p.indexOf('function AreaMoreRows('));
+  assert.match(rows, /const fill = usePlanFill\(\);/);
+  // 빈칸이 있을 때만 권할 것을 찾는다 — 이름을 모르는 영역은 빈 목록이라 줄이 없다
+  assert.match(rows, /const cells = empty >= 0 \? fillAreaPlan\(doc, ti\) : \[\];/);
+  assert.match(rows, /\{cells\.length > 0 && \(\s*<LinkRow\s+M=\{M\}\s+glyph="grid"\s+title=\{m\.chart\.areaPlanFillRow\}\s+meta=\{m\.home\.areaBlank\(\{ n: cells\.length \}\)\}\s+divider/);
+  // 누를 때만, 시트가 다 내려간 뒤에(choose → afterOverlays) 적는다
+  assert.match(rows, /onPress=\{\(\) => choose\(\(\) => \{ fill\(cells\); \}\)\}/);
+  assert.equal((rows.match(/\bfill\(/g) ?? []).length, 1);
+  assert.ok(rows.indexOf('m.chart.areaPlanFillRow') > rows.indexOf('m.chart.fillAction('), 'n번 칸 채우기 아래');
+  // 줄의 정보는 채울 칸 수 — 세 언어
+  assert.equal(msg('ko').home.areaBlank({ n: 5 }), '빈칸 5개');
+  assert.equal(msg('ja').home.areaBlank({ n: 5 }), '空き5マス');
+  assert.equal(msg('en').home.areaBlank({ n: 1 }), '1 empty square');
+  // 이름을 모르는 영역 · 다 적은 영역에는 채울 것이 없다
+  assert.deepEqual(fillAreaPlan(docWith('우리 강아지'), 0, 'ko', TODAY), []);
+  let full = RUN();
+  for (let ai = 0; ai < 8; ai++) full = write(full, 0, ai, `내가 쓴 글 ${ai}`);
+  assert.deepEqual(fillAreaPlan(full, 0, 'ko', TODAY), []);
+});
