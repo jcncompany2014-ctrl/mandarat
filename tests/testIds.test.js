@@ -22,7 +22,18 @@ const files = walk(SRC).map((p) => ({ rel: path.relative(ROOT, p), text: fs.read
 
 // 같은 웨이브(5)의 다른 묶음이 자기 파일에 붙이는 이름 — 그 묶음이 합쳐지기 전에는 src에 없을 수 있다.
 // 합쳐진 뒤에는 아래 '모두 쓰인다' 검사가 이 이름들도 잡는다(찾으면 통과). 리드가 웨이브 5를 합친 뒤 지운다.
-const PENDING = {};
+const PENDING = {
+  // 예상 실천(빈칸 채우기) — 화면 묶음이 합쳐지면 지운다
+  planRow: 'plan src/screens/GridScreen.tsx',
+  planFillArea: 'plan src/screens/GridScreen.tsx',
+  planFillAll: 'plan src/screens/GridScreen.tsx',
+  planFillConfirm: 'plan src/screens/GridScreen.tsx',
+  planMore: 'plan src/screens/area/AreaPage.tsx',
+  onbPredicted: 'plan src/screens/Onboarding.tsx',
+  onbPredictedOff: 'plan src/screens/Onboarding.tsx',
+  todayTry: 'plan src/screens/Today.tsx',
+  todayTryAdd: 'plan src/screens/Today.tsx',
+};
 
 /** testID 자리(testID={…} 또는 옵션의 testID: …)에서 TID.<name>을 쓰는 줄이 있는 파일들 */
 function usedAt(name) {
