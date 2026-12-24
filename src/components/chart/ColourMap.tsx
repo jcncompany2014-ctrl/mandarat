@@ -19,7 +19,7 @@ import { lang } from '../../i18n';
 import { areaLabel } from '../../lib/chartSpeech';
 import { areaCounts, mapCells, mapKey, type MapCell } from '../../lib/mapCells';
 import { CHART_POS, SLOT_INDEX } from '../../theme/chart';
-import { BLOCK, MAP_LABEL, TICK_PATH, mapGeometry, scaleMapLabel, type MapLabelKind, type MapLevel, type Rect } from './geometry';
+import { BLOCK, TICK_PATH, mapGeometry, scaleMapLabel, type MapLabelKind, type MapLevel, type Rect } from './geometry';
 import type { Theme } from '../../types';
 
 /** 처음 그릴 때 페이드(ms) — 동작 줄이기면 없음 */
@@ -87,16 +87,20 @@ const Tile = memo(function Tile({ x, y, w, h, r, bg }: { x: number; y: number; w
   return <View style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: r, backgroundColor: bg }} />;
 });
 
-/** 영역 이름 · 핵심 목표 — 줄을 미리 나눈 글(geometry mapLabel)이라 기기마다 같은 자리에서 끊긴다. fixed: 글자 크기 설정을 따르지 않는다 */
-const Label = memo(function Label({ x, y, w, h, pad, text, fs, lh, ls, lines, color, core, fixed }: {
-  x: number; y: number; w: number; h: number; pad: number; text: string; fs: number; lh: number; ls: number; lines: number; color: string;
+/**
+ * 영역 이름 · 핵심 목표 — 줄을 미리 나눈 글(geometry mapLabel)이라 기기마다 같은 자리에서 끊긴다. fixed: 글자 크기 설정을 따르지 않는다.
+ * 좌우 여백(MAP_LABEL.pad)은 줄을 나눌 때 이미 뺐다 — 여기서 또 좁히지 않는다: 기기의 글꼴(가나 · 한자는 기기 글꼴로 그린다)이
+ * 어림한 폭보다 조금 넓어도 그 여백 안에서 그려지고, 줄이 한 번 더 꺾여 말줄임표로 잘리지 않는다.
+ */
+const Label = memo(function Label({ x, y, w, h, text, fs, lh, ls, lines, color, core, fixed }: {
+  x: number; y: number; w: number; h: number; text: string; fs: number; lh: number; ls: number; lines: number; color: string;
   core: boolean; fixed: boolean;
 }) {
   return (
     <View
       pointerEvents="none"
       style={{
-        position: 'absolute', left: x, top: y, width: w, height: h, paddingHorizontal: pad,
+        position: 'absolute', left: x, top: y, width: w, height: h,
         alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
       }}
     >
@@ -321,7 +325,7 @@ export const ColourMap = memo(function ColourMap({
       {shown && labels.map((t) => (
         <Label
           key={`l${t.c.row}-${t.c.col}`}
-          x={t.x} y={t.y} w={t.w} h={t.h} pad={MAP_LABEL.pad * scale}
+          x={t.x} y={t.y} w={t.w} h={t.h}
           text={t.lab.text} fs={t.lab.fs * scale} lh={t.lab.lh * scale} ls={t.lab.letterSpacing * scale} lines={t.lab.lines}
           color={t.c.kind === 'core' ? P.onCore : P.onDye}
           core={t.c.kind === 'core'}

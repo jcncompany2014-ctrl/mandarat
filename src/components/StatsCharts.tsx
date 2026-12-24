@@ -2,7 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { PixelRatio, Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, a11yLangProp } from './AppText';
 import { DyeMark } from './kit';
-import { MAP_LABEL, mapGeometry, mapLabel } from './chart';
+import { mapGeometry, mapLabel } from './chart';
 import { ROLE } from '../theme/type';
 import { PRETENDARD } from '../theme/fonts';
 import type { M } from '../theme/usePalette';
@@ -350,7 +350,7 @@ export function ActivityChart({
               accessible
               accessibilityLabel={[goal ? m.chart.coreSay({ goal }) : m.chart.coreGoal, m.chart.doneOf64Say({ done }), `${overall}%`].join(m.core.listSep)}
               {...a11yLangProp()}
-              style={[box, { backgroundColor: M.core, paddingHorizontal: MAP_LABEL.pad, alignItems: 'center', justifyContent: 'center' }]}
+              style={[box, { backgroundColor: M.core, alignItems: 'center', justifyContent: 'center' }]}
             >
               {lab && (
                 <Text
@@ -382,7 +382,7 @@ export function ActivityChart({
               // 지도 글은 글자 크기를 따라 커지지 않는다 — 길게 누르면 큰 글자로 보여 준다
               accessibilityShowsLargeContentViewer
               accessibilityLargeContentTitle={`${name} ${p.pct}%`}
-              style={({ pressed }) => [box, { backgroundColor: M.dye[ti], paddingHorizontal: MAP_LABEL.pad, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 }]}
+              style={({ pressed }) => [box, { backgroundColor: M.dye[ti], alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 }]}
             >
               <Text
                 style={[ROLE.mapHead, { fontSize: lab.fs, lineHeight: lab.lh, letterSpacing: lab.letterSpacing, color: M.onDye, textAlign: 'center' }]}

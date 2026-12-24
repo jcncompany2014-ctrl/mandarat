@@ -155,7 +155,9 @@ test('ColourMap: 색 한 벌(tokens) · 빈 표(blank) · 이름 배율(textScal
   assert.match(map, /const ratio = scale === 1 \? base : device;/);
   assert.match(map, /const fit = scale === 1 \? g : mapGeometry\(\{ level, width, cell, ratio: base \}\);/);
   assert.match(map, /scaleMapLabel\(c\.text, kind, fit\.cells\[c\.col\], fit\.cells\[c\.row\], kind === 'core' \? coreK : headK, l\)/);
-  assert.match(map, /pad=\{MAP_LABEL\.pad \* scale\}/);
+  // 좌우 여백은 줄을 나눌 때(mapLabel) 이미 뺐다 — 그릴 때 또 좁히면 기기 글꼴이 조금만 넓어도 줄이 꺾여 잘린다
+  assert.doesNotMatch(map, /paddingHorizontal: pad/);
+  assert.doesNotMatch(map, /pad=\{MAP_LABEL\.pad/);
   assert.match(map, /fs=\{t\.lab\.fs \* scale\} lh=\{t\.lab\.lh \* scale\} ls=\{t\.lab\.letterSpacing \* scale\}/);
   // 그림 한 장: 글자 크기 설정을 따르지 않고(allowFontScaling false) 화면 읽기 요소가 아니다
   assert.match(map, /allowFontScaling=\{fixed \? false : undefined\}/);
