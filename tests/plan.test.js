@@ -469,3 +469,25 @@ test('목표 → 묶음: 낱말 속에 든 열쇠말에 속지 않는다', () =>
   ];
   for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
 });
+
+test('목표 → 묶음: 낱말 하나로는 뜻이 갈리던 말(raise · house · 이사)과 빠져 있던 말(임신 · 共通テスト · サブ4)', () => {
+  const table = [
+    // 임신 · 출산은 건강(운동)이 아니라 가족
+    ['건강한 임신과 출산', 'family'], ['Have a healthy pregnancy', 'family'], ['妊活をがんばる', 'family'], ['Lose the baby weight', 'diet'],
+    // raise: 월급을 올리는 말일 때만 성장 — 키우다 · 모으다는 아니다
+    ['Get a raise', 'growth'], ['Negotiate a pay raise', 'growth'], ['Raise happy kids', 'family'], ['Raise chickens', null],
+    // house: 사는(buy) 말일 때만 저축 — 치우다 · 옮기다는 아니다
+    ['Buy a house', 'saving'], ['Save for a house', 'saving'], ['Clean the house', null], ['Keep the house tidy', 'living'], ['Move house by spring', 'living'],
+    // 이사: 집을 옮기는 일은 살림, 자리(이사 승진)는 성장 — 낱말 속의 이사(대표이사)는 아니다
+    ['이사 잘 마치기', 'living'], ['봄에 이사하기', 'living'], ['이사 승진', 'growth'], ['이사 되기', 'growth'], ['대표이사 취임', null],
+    ['引越しの見積もりを取る', 'living'], ['部屋をきれいに保つ', 'living'], ['相撲部屋に入門する', null], ['部屋で筋トレ', 'fitness'],
+    // 대학교 1학년 · 대학생은 시험이 아니라 대학 생활
+    ['대학교 1학년 잘 보내기', 'campus'], ['알찬 대학생 방학', 'campus'], ['서울대학생 되기', 'exam'], ['Make the most of college', 'campus'],
+    // 음악 · 그림
+    ['작곡해서 음원 내기', 'hobby'], ['絵が上手くなりたい', 'hobby'], ['絵本を出版する', 'writer'], ['Record an album', 'hobby'],
+    // 그 밖에 빠져 있던 말
+    ['共通テスト8割', 'exam'], ['模試でA判定', 'exam'], ['サブ4達成', 'marathon'], ['Land my first job', 'jobchange'],
+    ['Earn $1k/month side income', 'startup'], ['Get six-pack abs', 'fitness'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
