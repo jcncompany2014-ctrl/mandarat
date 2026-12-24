@@ -70,3 +70,23 @@ test('autoLine: 이름 둘까지, 나머지는 외 N', () => {
   assert.equal(autoLine({ autoCount: 2, autoNames: ['산책', '물'] }), '저절로 담김 2 · 산책, 물');
   assert.equal(autoLine({ autoCount: 4, autoNames: ['산책', '물', '일기', '독서'] }), '저절로 담김 4 · 산책, 물 외 2');
 });
+
+test("nextEmptyCell: '저장하고 다음 칸'은 칸 번호 차례로 — 3번 다음은 4번, 끝에서는 처음의 빈칸으로", () => {
+  const { nextEmptyCell } = require('../src/lib/quickAdd');
+  const d = doc((t) => {
+    [0, 1, 2].forEach((i) => { t[0].actions[i] = { text: `실천${i}`, note: '', done: false }; });
+    return {};
+  });
+  // 1 · 2 · 3번을 쓴 뒤 — 3번에서 4번으로(시계 방향의 5번이 아니다)
+  assert.equal(nextEmptyCell(d, 0, 2), 3);
+  assert.equal(nextEmptyCell(d, 0, 3), 4);
+  // 끝 칸에서는 처음으로 돌아가 첫 빈칸 — 표가 가리키는 첫 빈칸(firstEmptyCell)과 같다
+  assert.equal(nextEmptyCell(d, 0, 7), 3);
+  assert.equal(nextEmptyCell(d, 0, 7), firstEmptyCell(d, 0));
+  // 다 찼으면 없다
+  const full = doc((t) => { t[0].actions.forEach((a, i) => { a.text = `실천${i}`; }); return {}; });
+  assert.equal(nextEmptyCell(full, 0, 2), null);
+  // 자기 칸만 비어 있어도 없다
+  const one = doc((t) => { t[0].actions.forEach((a, i) => { a.text = i === 5 ? '' : `실천${i}`; }); return {}; });
+  assert.equal(nextEmptyCell(one, 0, 5), null);
+});

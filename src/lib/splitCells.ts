@@ -11,7 +11,7 @@ export interface SplitCell {
 }
 
 /**
- * 나눠 적을 자리 — 첫 조각은 이 칸, 나머지는 같은 영역의 빈칸에 차례(order: 차트의 시계 방향)대로.
+ * 나눠 적을 자리 — 첫 조각은 이 칸, 나머지는 같은 영역의 빈칸에 차례(order: 칸 번호 차례)대로.
  * 빈칸이 모자라면 null(권하지 않는다 — 일부만 옮기면 적은 것이 사라진다).
  */
 export function splitCells(doc: Pick<MandaratDoc, 'themes'>, ti: number, ai: number, parts: readonly KindPart[] | undefined, order: readonly number[]): SplitCell[] | null {

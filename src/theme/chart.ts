@@ -24,7 +24,10 @@ export const CENTER_SLOT = 4;
 /** 자리(0~8) → 영역·실천 번호. 가운데 자리는 null (CHART_POS·CELL_POS를 거꾸로 본 표) */
 export const SLOT_INDEX: readonly (number | null)[] = [0, 1, 2, 3, null, 4, 5, 6, 7];
 
-/** 가운데를 한 바퀴 도는 순서(왼쪽 위에서 시계 방향) — 영역·실천 번호로. 차례로 채우거나 보여 줄 때 */
+/** 실천 여덟 칸을 이어 적는 차례 — 칸 번호(1~8)와 같은 읽는 차례. '실천 3/8' 다음이 '4/8'이 되게 */
+export const READING: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+/** 가운데를 한 바퀴 도는 순서(왼쪽 위에서 시계 방향) — 영역·실천 번호로. 영역이 차례로 나타날 때 */
 export const CLOCKWISE: readonly number[] = [0, 1, 2, 4, 7, 6, 5, 3];
 
 /** 81칸 표의 칸 하나가 무엇인가 — 핵심 목표 · 영역 이름표 · 실천 */

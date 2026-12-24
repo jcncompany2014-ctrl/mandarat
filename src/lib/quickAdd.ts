@@ -25,6 +25,19 @@ export function firstEmptyCell(doc: Pick<MandaratDoc, 'themes'>, ti: number): nu
   return th ? th.actions.findIndex((a) => !a.text.trim()) : -1;
 }
 
+/**
+ * 같은 영역에서 이 칸 다음으로 비어 있는 칸 — 칸 번호 차례로, 끝에서는 처음으로 돌아간다. 없으면 null.
+ * 편집기의 '저장하고 다음 칸'이 쓴다: 번호가 3/8 → 4/8로 이어지고, 닫은 뒤 표가 가리키는 첫 빈칸과도 맞는다.
+ */
+export function nextEmptyCell(doc: Pick<MandaratDoc, 'themes'>, ti: number, ai: number): number | null {
+  const acts = doc.themes[ti]?.actions ?? [];
+  for (let k = 1; k < acts.length; k++) {
+    const j = (ai + k) % acts.length;
+    if (!acts[j].text.trim()) return j;
+  }
+  return null;
+}
+
 /** 담기 시트 입력칸 위에 보여 줄, 이 시트에서 담은 줄 수(짧은 목록 — 시트가 키보드 위에서 자라지 않게) */
 export const QUICK_LINES_MAX = 3;
 

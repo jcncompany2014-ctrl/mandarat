@@ -29,6 +29,7 @@ import { useNextAreaToast } from '../components/plan/useNextAreaToast';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSuggest';
 import { splitCells } from '../lib/splitCells';
+import { nextEmptyCell } from '../lib/quickAdd';
 import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, targetGoalText } from '../lib/targets';
 import { parseReading } from '../lib/amount';
 import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
@@ -37,7 +38,7 @@ import { cellTitleSpeech, dueSpeech, nextCellSpeech } from '../lib/sheetSpeech';
 import { EDITOR_DRAFT_KEY, draftDiffers, draftFits, parseDraft, serializeDraft, type EditorDraft } from '../lib/editorDraft';
 import { Snackbar } from './Snackbar';
 import { DayPicker, DayPresets } from '../components/DayPicker';
-import { CLOCKWISE, chartFitHint } from '../theme/chart';
+import { READING, chartFitHint } from '../theme/chart';
 import { RemindRow, timeToMin } from '../components/RemindRow';
 import { useMsg } from '../i18n/react';
 import { msg } from '../i18n';
@@ -95,16 +96,6 @@ function meta(target: EditorTarget, doc: MandaratDoc) {
 
 function areaName(doc: MandaratDoc, ti: number): string {
   return doc.themes[ti].title.trim() || msg().editor.areaN({ n: ti + 1 });
-}
-
-/** 같은 영역에서 이 칸 다음(시계 방향)으로 비어 있는 칸 — 없으면 null */
-function nextEmptyCell(doc: MandaratDoc, ti: number, ai: number): number | null {
-  const start = CLOCKWISE.indexOf(ai);
-  for (let k = 1; k < CLOCKWISE.length; k++) {
-    const j = CLOCKWISE[(start + k) % CLOCKWISE.length];
-    if (j !== ai && !doc.themes[ti].actions[j].text.trim()) return j;
-  }
-  return null;
 }
 
 /** 저장하고 이어서 쓸 다음 자리 — 실천은 같은 영역의 빈 칸, 영역 이름은 차례로 쓰는 중일 때 다음 영역(8번까지) */
@@ -486,7 +477,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   };
 
   // 한 칸에 여러 실천을 적었고 같은 영역에 빈칸이 있으면 나눠 적기를 권한다 — 이 칸에는 첫 실천만 남는다
-  const split = editor.kind === 'action' && !touched && pick !== 'on' ? splitCells(doc, editor.ti, editor.ai, suggestion?.split, CLOCKWISE) : null;
+  const split = editor.kind === 'action' && !touched && pick !== 'on' ? splitCells(doc, editor.ti, editor.ai, suggestion?.split, READING) : null;
   const dueRead = cfg.kind === 'once' && !!cfg.due && cfg.due === suggestion?.due;
   const takeSplit = () => {
     if (!split || editor.kind !== 'action') return;
