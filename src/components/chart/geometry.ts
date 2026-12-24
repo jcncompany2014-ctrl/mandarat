@@ -508,9 +508,12 @@ function greedyLines(units: readonly Unit[], w: number, measure: Measure): strin
 /**
  * 긴 영문 낱말 하나를 두 줄로 — 폭 w에 드는 두 조각(앞 조각에 붙임표). 자연스러운 자리를 먼저 찾고, 없으면 아무 자리.
  * 지도 칸과 같은 규칙(splitWord)을 영역 낱칸(lib/chipFit.ts)도 쓴다. 나눌 수 없으면 null.
+ * only를 주면 그 자리만 본다('good': 자연스러운 자리만 · 'any': 아무 자리).
  */
-export function hyphenTwo(word: string, w: number, measure: (s: string) => number): [string, string] | null {
-  const p = splitWord(word, w, measure, 2, true) ?? splitWord(word, w, measure, 2, false);
+export function hyphenTwo(word: string, w: number, measure: (s: string) => number, only?: 'good' | 'any'): [string, string] | null {
+  const p = only === 'good' ? splitWord(word, w, measure, 2, true)
+    : only === 'any' ? splitWord(word, w, measure, 2, false)
+      : splitWord(word, w, measure, 2, true) ?? splitWord(word, w, measure, 2, false);
   return p && p.length === 2 ? [p[0], p[1]] : null;
 }
 

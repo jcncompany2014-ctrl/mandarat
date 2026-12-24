@@ -30,7 +30,7 @@ const floor1 = (n: number) => Math.floor(n * 10) / 10;
  * 1) 한 줄에 들면 그대로(base). 2) 넘치면 한 줄 안에서 base × minScale까지 줄인다.
  * 3) 그래도 넘치면 끊을 수 있는 자리(띄어쓰기 · 가나/한자 사이)에서 두 줄로 — 두 줄이 다 드는 가장 큰 크기(TWO_MAX 아래)로.
  * 4) 끊을 자리가 없는 긴 영문 낱말('Relationships')은 붙임표로 두 조각(Relation- / ships, 지도 칸과 같은 규칙).
- * 5) 그래도 안 되면 가장 작은 한 줄로 두고, 넘치는 끝은 그리는 쪽이 말줄임표로 줄인다.
+ * 5) 그래도 안 되면 가장 작은 글씨로 — 끊을 자리가 있으면 두 줄, 없으면 한 줄. 넘치는 끝은 그리는 쪽이 말줄임표로 줄인다.
  */
 export function chipFit(name: string, avail: number, base: number, lineHeight: number, minScale: number, l: Lang = lang()): ChipFit {
   const t = name.trim().replace(/\s+/g, ' ');
@@ -54,11 +54,16 @@ export function chipFit(name: string, avail: number, base: number, lineHeight: n
     if (best) {
       const fs = Math.min(TWO_MAX, floor1((base * avail) / best.wide));
       if (fs >= min) return { text: `${best.a}\n${best.b}`, fs, lh: Math.round(fs * LINE_RATIO), lines: 2 };
+      // 가장 작게 해도 긴 줄이 넘친다(아주 좁은 낱칸) — 그래도 끊을 자리에서 두 줄로. 한 줄('My bu…')보다 많이 보인다('My / busin…')
+      return { text: `${best.a}\n${best.b}`, fs: min, lh: Math.round(min * LINE_RATIO), lines: 2 };
     }
   } else if (/^[A-Za-z\u00c0-\u024f'’-]+$/.test(t)) {
-    for (let fs = TWO_MAX; fs >= min; fs = floor1(fs - 0.5)) {
-      const two = hyphenTwo(t, avail, (s) => width(s, fs, l));
-      if (two) return { text: two.join('\n'), fs, lh: Math.round(fs * LINE_RATIO), lines: 2 };
+    // 자연스러운 자리가 작은 글씨에서라도 들면 그쪽을 — 큰 글씨의 어색한 자리('Mindf-ulness')보다 낫다
+    for (const only of ['good', 'any'] as const) {
+      for (let fs = TWO_MAX; fs >= min; fs = floor1(fs - 0.5)) {
+        const two = hyphenTwo(t, avail, (s) => width(s, fs, l), only);
+        if (two) return { text: two.join('\n'), fs, lh: Math.round(fs * LINE_RATIO), lines: 2 };
+      }
     }
   }
   return one(min);

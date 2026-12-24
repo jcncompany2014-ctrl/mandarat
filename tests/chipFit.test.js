@@ -80,3 +80,20 @@ test('영역 고르기는 이 계산으로 그린다', () => {
   assert.equal(ROLE.area.fontSize, AREA.fs);
   assert.equal(ROLE.area.lineHeight, AREA.lh);
 });
+
+test('아주 좁은 낱칸: 자연스러운 자리가 작은 글씨에서라도 들면 그 자리에서 끊는다', () => {
+  // 폭 40에서 'Mindf-/ulness'(11.5pt)가 아니라 'Mind-/fulness'
+  const f = chipFit('Mindfulness', 40, 14, 18, 0.7, 'en');
+  assert.equal(f.text, 'Mind-\nfulness');
+  assert.equal(f.lines, 2);
+});
+
+test('아주 좁은 낱칸: 가장 작게 해도 넘치면 끊을 자리에서 두 줄(한 줄 말줄임보다 많이 보인다)', () => {
+  const f = chipFit('My business', 34, 14, 18, 0.7, 'en');
+  assert.equal(f.text, 'My\nbusiness');
+  assert.equal(f.lines, 2);
+  assert.equal(f.fs, 9.7);
+  // 끊을 자리가 없는 이름은 가장 작은 한 줄 그대로
+  const one = chipFit('체력', 4, 14, 18, 0.7, 'ko');
+  assert.equal(one.lines, 1);
+});
