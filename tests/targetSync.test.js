@@ -185,28 +185,40 @@ test('칸을 비우면 다른 기기에서도 목표와 값이 지워진다 — 
   synced(phone, pad, T0 + 40 * MIN);
   for (const dev of [phone, pad]) assert.deepEqual(at(dev.doc), { text: '', note: '', done: false });
 
-  // 목표를 받지 못한 태블릿에서 비우고, 맞추기 전에 그 칸에 다른 실천을 적었다 — 휴대폰의 목표가 새 실천에 따라붙지 않는다
+  // 목표를 받지 못한 태블릿에서 비운다 — 태블릿에는 지울 목표가 없어 지운 표시도 없다. 글이 빈 칸의 목표는 받은 기기가 치우고 제 도장을 찍는다
   ({ phone, pad } = start());
   pad.act(clear(T0 + 30 * MIN), T0 + 30 * MIN);
-  assert.ok(pad.meta.clock[TG], '비우면 목표들에도 지운 표시를 남긴다');
-  pad.act((d) => H.configCell(setCell(d, (a) => ({ ...a, text: '주 3회 운동' })), 0, 0, { kind: 'habit', perWeek: 3 }, TODAY, T0 + 31 * MIN), T0 + 31 * MIN);
-  synced(phone, pad, T0 + 40 * MIN);
-  for (const dev of [phone, pad]) {
-    const a = at(dev.doc);
-    assert.deepEqual([a.text, K.configOf(a).kind, a.targets, a.tlog], ['주 3회 운동', 'habit', undefined, undefined]);
-  }
-
-  // 1.0에서 비운 칸 — 그 파일에는 목표들의 지운 표시가 없다. 글이 빈 칸의 목표는 받은 기기가 치우고 제 도장을 찍는다
-  ({ phone, pad } = start());
-  pad.act(clear(T0 + 30 * MIN), T0 + 30 * MIN);
+  assert.equal(pad.meta.clock[TG], undefined);
   const before = phone.meta.clock[TG];
-  assert.equal(phone.pull(pad.file(T0 + 40 * MIN, without(TG)), T0 + 40 * MIN), true);
-  assert.deepEqual(at(phone.doc), { text: '', note: '', done: false });
+  synced(phone, pad, T0 + 40 * MIN);
+  for (const dev of [phone, pad]) assert.deepEqual(at(dev.doc), { text: '', note: '', done: false });
   assert.ok(phone.meta.clock[TG] > before, '치운 것에 이 기기 도장을 찍는다');
+  assert.equal(pad.meta.clock[TG], phone.meta.clock[TG]);
   // 그 칸에 새로 적은 목표는 예전 값을 이어받지 않는다
   phone.act((d) => setCell(d, (a) => ({ ...a, text: TEXT })), T0 + 50 * MIN);
   phone.act(retarget(T0 + 51 * MIN), T0 + 51 * MIN);
   assert.equal(at(phone.doc).tlog, undefined);
+});
+
+test('목표를 받지 못한 기기에서 칸을 비웠다가 되돌리면 다른 기기의 목표와 값이 그대로 남는다. 비우고 다른 실천을 적으면 쓰이지 않은 채 남는다', () => {
+  let { phone, pad, goals, values } = start();
+  const kept = pad.doc;
+  pad.act(clear(T0 + 30 * MIN), T0 + 30 * MIN);
+  // '비웠어요 — 되돌리기': 저장소가 비우기 전 문서를 다시 쓴다
+  pad.act(() => kept, T0 + 30 * MIN + 3000);
+  synced(phone, pad, T0 + 40 * MIN);
+  for (const dev of [phone, pad]) {
+    assert.deepEqual([at(dev.doc).text, at(dev.doc).targets, at(dev.doc).tlog], [TEXT, goals, values]);
+  }
+  // 비우고 맞추기 전에 다른 실천을 적었다 — 칸은 그 실천이고, 휴대폰의 목표와 값은 지워지지 않고 쓰이지 않은 채 남는다
+  ({ phone, pad, goals, values } = start());
+  pad.act(clear(T0 + 30 * MIN), T0 + 30 * MIN);
+  pad.act((d) => H.configCell(setCell(d, (a) => ({ ...a, text: '주 3회 운동' })), 0, 0, { kind: 'habit', perWeek: 3 }, TODAY, T0 + 31 * MIN), T0 + 31 * MIN);
+  synced(phone, pad, T0 + 40 * MIN);
+  for (const dev of [phone, pad]) {
+    const a = at(dev.doc);
+    assert.deepEqual([a.text, K.configOf(a).kind, a.perWeek, a.targets, a.tlog], ['주 3회 운동', 'habit', 3, goals, values]);
+  }
 });
 
 test('목표를 설정 묶음에 함께 실어 쓰던 파일(c/<k>/tg의 도장이 없다)도 그대로 읽는다', () => {

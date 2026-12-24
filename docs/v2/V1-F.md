@@ -102,7 +102,7 @@ The plan cites the "icloud memo" §4–§7 for the meta fields, the register map
 | R3 themes | `t/<ti>/title`, `t/<ti>/color`, `t/<ti>/icon` | text | required |
 | R3 cells | `c/<k>/text`, `c/<k>/note`, `c/<k>/done` | text / bool | required |
 | | `c/<k>/cfg` | JSON object holding the present `CFG_KEYS` (`kind`, `days`, `perWeek`, `since`, `habitUntil`, `schedule`, `goal`, `unit`, `step`, `due`, `remindAt`) | required group |
-| | `c/<k>/tg` goals of a target square (`targets`) | JSON array | optional; its own register, not part of `cfg`: a later `cfg` written by a device that never saw the goals (1.0, or not yet synced) must not delete them. Clearing the cell tombstones it (`stampLocal`), also on a device that has no goals. `kind: 'target'` in `cfg` only counts while this register has a value |
+| | `c/<k>/tg` goals of a target square (`targets`) | JSON array | optional; its own register, not part of `cfg`: a later `cfg` written by a device that never saw the goals (1.0, or not yet synced) must not delete them. A cell left with empty text after a merge keeps no goals (`dropClearedGoals`, V2-F §7.3). `kind: 'target'` in `cfg` only counts while this register has a value |
 | | `c/<k>/n` count | counter | optional |
 | | `c/<k>/log/<day>` | counter | element |
 | | `c/<k>/t/<id>/<day>` value logged for one goal of a target square (`tlog`) | number | element; last writer wins per goal and day |

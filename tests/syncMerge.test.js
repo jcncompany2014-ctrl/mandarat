@@ -218,8 +218,6 @@ function world(seed, opts = {}) {
     // 다른 기기가 보는 값은 migrate를 거친 값이다(합친 문서는 늘 migrate를 거친다)
     const after = project(migrate(JSON.parse(JSON.stringify(next))));
     for (const p of changes.keys()) issued.set(`${p}|${meta.clock[p]}`, canon(after.get(p) ?? null));
-    // 칸을 비우면 값이 그대로여도 그 칸의 목표들(c/<k>/tg)에 지운 표시를 함께 찍는다(syncLocal withGoalsCleared) — 그것도 낸 도장이다
-    for (const p of Object.keys(meta.clock)) if (!changes.has(p) && meta.clock[p] !== d.meta.clock[p]) issued.set(`${p}|${meta.clock[p]}`, canon(after.get(p) ?? null));
     d.meta = meta;
     d.doc = next;
   };
