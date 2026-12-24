@@ -94,7 +94,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
       first: 'Release a small first version',
       ship: 'Ship before it feels perfect',
       tests: { text: 'Run 12 small experiments', unit: 'tests' },
-      sale: 'Make my first paid sale',
+      sale: 'Get my first paying customer',
       open: 'Share my progress once a week',
       limit: 'Set a time and money limit',
     },
@@ -128,7 +128,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
       openly: 'Praise openly, correct privately',
       delegate: 'Hand off one big project',
       mentor: 'Mentor someone once a week',
-      retro: 'Hold one team look-back',
+      retro: 'Hold one team retrospective',
     },
   },
 };

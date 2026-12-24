@@ -56,7 +56,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
     keys: ['暮らし', '住まい', '家事', '片づけ', '片付け', '掃除', '整理', '部屋', '収納', 'インテリア', '断捨離', '家'],
     items: {
       tidy: '毎日10分片づける',
-      chart: '家事の曜日表をつくる',
+      chart: '曜日ごとの家事を決める',
       things: { text: '物を100個手放す', unit: '個' },
       clean: '土曜の午前に30分掃除する',
       closet: '衣替えをして服を見直す',

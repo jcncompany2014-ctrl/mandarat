@@ -48,7 +48,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
       eyes: 'Eyes first, camera second',
       dream: 'Visit my dream destination',
       save: 'Pin a place to go once a week',
-      passport: 'Check my passport expiry',
+      passport: 'Check when my passport expires',
     },
   },
   home: {

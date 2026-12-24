@@ -13,7 +13,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       newsport: 'Try one new sport or class',
       sit: 'Get up and move every hour',
       water: 'Drink water before I’m thirsty',
-      walk10: 'Walk 10 km in one go',
+      walk10: 'Walk 6 miles in one go',
       sweat: 'Break a sweat twice a week',
       bottle: 'Get a water bottle to carry',
     },
@@ -24,7 +24,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     items: {
       run3: 'Run 30 minutes 3 times a week',
       shoes: 'Get shoes that fit my feet',
-      km: { text: 'Run 300 km this year', unit: 'km' },
+      km: { text: 'Run 300 miles this year', unit: 'miles' },
       long: 'Long run on Saturday morning',
       race10: 'Sign up for a 10K race',
       easy: 'Run at a pace I can talk at',

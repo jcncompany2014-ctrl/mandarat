@@ -30,7 +30,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       hour: '土曜の午後に1時間読書する',
       putoff: '積ん読の1冊を読み切る',
       drop: '合わない本は途中でやめていい',
-      lines: { text: '心に残った一文を50個書き写す', unit: '個' },
+      lines: { text: '心に残った言葉を50個書き写す', unit: '個' },
       best: '今年のベスト3冊を選ぶ',
       visit: '週1回図書館に行く',
       card: '図書館の利用カードを作る',
@@ -69,7 +69,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
     },
   },
   writing: {
-    name: '書く',
+    name: '文章',
     keys: ['書く', '文章', '執筆', 'ライティング', '作文', 'エッセイ', '書くこと', '文章力', '原稿'],
     items: {
       weekdays: '平日に10分書く',
