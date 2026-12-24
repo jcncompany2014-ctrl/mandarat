@@ -20,7 +20,7 @@ import { kindOf, ymd } from '../lib/routine';
 import { cleanNum, countInfo, countPace, countText, countWeekAdded, dateText, kindLine, ratingHistory, ratingOf } from '../lib/kinds';
 import { targetGoalText, targetNowText, targetSpeech, targetsInfo } from '../lib/targets';
 import { CountBar } from '../components/KindBits';
-import { fmtDateLong, fmtDateShort, fmtDateSpeech, noOrphan } from '../lib/text';
+import { fmtDateLong, fmtDateSpeech, noOrphan } from '../lib/text';
 import { chartRange, chartRangeLabel, yearLabel } from '../lib/archive';
 import { headerMeta } from '../lib/home';
 import { TID } from '../lib/testIds';
@@ -114,8 +114,9 @@ export const Stats = memo(function Stats() {
       const first = map.cols[0]?.[0]?.date ?? tk;
       const last = map.cols[map.cols.length - 1]?.[6]?.date ?? tk;
       if (!map.since) return { text: m.fmt.range({ from: dayOf(first), to: dayOf(last) }) };
-      // 소리로는 '10월 3일 토요일부터' — '10.3 (토)'는 소수로 읽힌다
-      return { text: m.stats.since({ date: fmtDateShort(map.since, l) }), say: m.stats.since({ date: fmtDateLong(map.since, l) }) };
+      // 보이는 글은 달과 날만('10월 3일부터' · 'Since Oct 3') — 요일까지 적으면 영어에서 범위 탭 옆에 들지 않아 잘린다.
+      // 소리로는 '10월 3일 토요일부터'
+      return { text: m.stats.since({ date: m.fmt.monthDay({ d: dayOf(map.since) }) }), say: m.stats.since({ date: fmtDateLong(map.since, l) }) };
     }
     // 지금 쓰는 표의 기간 — 오늘 시작한 표는 '12월 29일부터'
     const { from, to } = chartRange(doc, now);
