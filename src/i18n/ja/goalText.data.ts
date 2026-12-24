@@ -96,6 +96,8 @@ export const GOAL: GoalWords = {
       [/来月\s*(?:までに?|中に|内に)/, 'next'],
     ],
   },
+  // ── 지금 값에서 목표 값으로 — 화살표는 goalText.ts가 읽고, 여기에는 말만 ──
+  FROM_TO: { join: /^\s*から\s*$/, lead: /(?:現在|現状|今)\s*$/, goal: /^\s*[、,]?\s*目標\s*[:：]?\s*$/ },
   LATIN_UNIT: { points: '点', min: '分', sec: '秒', times: '回', days: '日', reps: '回', followers: '人', subscribers: '人', users: '人', members: '人' },
   BP: { re: /血圧\s*(\d{2,3})\s*\/\s*(\d{2,3})/, high: '上', low: '下', unit: '' },
 };

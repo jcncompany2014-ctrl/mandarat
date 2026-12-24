@@ -97,6 +97,8 @@ export const GOAL: GoalWords = {
       [/\bby (?:the end of )?next month\b/i, 'next'],
     ],
   },
+  // ── 지금 값에서 목표 값으로 — 화살표는 goalText.ts가 읽고, 여기에는 말만 ──
+  FROM_TO: { join: /(?!)/, lead: /\bfrom\s*$/i, goal: /^\s*to\s*$/i },
   LATIN_UNIT: {},
   BP: { re: /\bblood pressure\D{0,12}(\d{2,3})\s*\/\s*(\d{2,3})/i, high: 'Systolic', low: 'Diastolic', unit: '' },
 };

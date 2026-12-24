@@ -144,6 +144,9 @@ function readAll(t: string, G: GoalWords, one: (s: string) => Guess | null): Gue
   if (habits > 0) {
     const read = whole();
     if (!reads.every((r) => r.g && r.g.kind !== 'mind')) return read;
+    // 일정이나 시간만 적힌 조각은 따로 할 일이 아니다('기타 연습 20분, 주 5회') — 할 일이 둘 이상일 때만 나눠 적기를 권한다
+    const only = G.SCHEDULE_ONLY;
+    if (only && reads.filter((r) => !only.test(r.text.trim())).length < 2) return read;
     // 통째로는 못 읽어도('필사 매일 1쪽, 독후감 월 2편') 조각을 다 알면 습관으로 두고 나눠 적기를 권한다
     const w = read ?? (reads.find((r) => r.g?.kind === 'habit')?.g as Guess);
     const split = reads.map((r) => ({ text: r.text, cfg: withSuggestion({ kind: 'once' }, { ...(r.g as Guess), label: '' }) }));

@@ -87,6 +87,15 @@ const KO = [
   ['2025년 3월까지 이사', 'once'],
   ['6월까지 토익 900', 'ge:900점=토익'],
   ['12월 31일까지 책 10권', 'count:10권'],
+  // 지금 값 → 목표 값 — 뒤의 수가 목표이고, 방향은 두 수에서 안다
+  ['체중 70→65kg', 'le:65kg=체중'],
+  ['체중 60→65kg', 'ge:65kg=체중'],
+  ['체중 70kg -> 65kg 만들기', 'le:65kg=체중'],
+  ['체중 70→65kg 감량', 'le:65kg=체중'],
+  ['토익 700점에서 900점으로', 'ge:900점=토익'],
+  ['체중 현재 70kg, 목표 65kg', 'le:65kg=체중'],
+  ['체중 70→65kg 체지방 20→15%', 'le:65kg=체중 + le:15%=체지방'],
+  ['체중 현재 70kg, 목표 65kg · 체지방 15% 미만', 'le:65kg=체중 + lt:15%=체지방'],
 ];
 const JA = [
   ['体脂肪率9%未満・筋肉量31kg以上', 'lt:9%=体脂肪率 + ge:31kg=筋肉量'],
@@ -102,6 +111,11 @@ const JA = [
   ['禁煙', DAILY],
   ['週3回ジム + 毎日1万歩', `w3 | 週3回ジム→w3 | 毎日1万歩→${DAILY}`],
   ['6月までに引っ越し', 'once ~2027-06-30'],
+  ['体重70kg→65kg', 'le:65kg=体重'],
+  ['体重を65kgから60kgに', 'le:60kg=体重'],
+  ['体重 現在70kg、目標65kg', 'le:65kg=体重'],
+  ['TOEIC 600点→800点', 'ge:800点=TOEIC'],
+  ['年収400万→500万', 'ge:500万円=年収'],
 ];
 const EN = [
   ['Body fat under 9% • muscle 31 kg or more', 'lt:9%=Body fat + ge:31kg=Muscle'],
@@ -120,6 +134,13 @@ const EN = [
   ['Pass the bar by March 15, 2027', 'once ~2027-03-15'],
   ['Mon, Wed and Fri yoga', 'd135'],
   ['travel to Japan and Korea', 'once'],
+  ['Body fat 18% → 12%', 'le:12%=Body fat'],
+  ['Body fat from 18% to 12%', 'le:12%=Body fat'],
+  ['Weight 80kg -> 75kg', 'le:75kg=Weight'],
+  ['Followers 2k → 10k', 'ge:10000=Followers'],
+  ['Save $1,000,000', 'count:1000000dollars'],
+  // 시각은 지금 값 → 목표 값이 아니다
+  ['Work from 9 to 5 only', null],
 ];
 for (const [l, table] of [['ko', KO], ['ja', JA], ['en', EN]]) {
   test(`목표 읽기 — ${l} ${table.length}개`, () => {
