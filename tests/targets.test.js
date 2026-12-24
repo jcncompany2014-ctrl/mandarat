@@ -245,7 +245,7 @@ test('이번 주 유형 줄 — 잰 값이 있는 주에만, 더하는 목표는
   assert.equal(row(d), undefined, '지난주에 잰 것');
   d = T.readTarget(T.readTarget(d, 0, 0, 't1', 8.5, '2026-10-13'), 0, 0, 't2', 29, D3);
   d = T.addTarget(d, 0, 0, 't3', 2, D3);
-  assert.deepEqual([row(d).value, row(d).sub], ['2번 적음', '목표 2개 중 1개에 닿았어요']);
+  assert.deepEqual([row(d).value, row(d).sub], ['2번 기록', '목표 2개 중 1개에 닿았어요']);
   assert.ok(kindRows(weekReview(d, now), d, now, 'ko').find((r) => r.key === 'count').value.includes('2권'));
 });
 

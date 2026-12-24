@@ -101,7 +101,7 @@ export default {
   coachOpenHint: 'Expands below',
   coachCloseHint: 'Collapses',
   fillAll: 'Fill all empty squares',
-  fillAllHint: 'Shows what would be written first',
+  fillAllHint: 'Shows the actions before writing them',
   fillSheetBody: ({ n }) => `Writes suggested actions in ${n} empty ${plural(n, 'square', 'squares')}. You can edit or clear any square afterwards.`,
   fillSheetCells: ({ n }) => `${n} ${plural(n, 'square', 'squares')}`,
   fillSheetMore: ({ n }) => `and ${n} more`,

@@ -39,6 +39,10 @@ test('이번 주 첫 줄 — 기록 없음 · 달성 0 · 한 문장', () => {
 
 test('지난주 이맘때와 견주기 — 번 단위, 둘 다 0이면 빈 글', () => {
   assert.equal(sv.weekDelta(5, 3), '지난주 이맘때보다 +2번');
+  // 이번 주에 시작한 표 — 견줄 지난주가 없으면 말하지 않는다(지난주 기록이 있으면 그대로 견준다)
+  assert.equal(sv.weekDelta(4, 0, 'ko', false), '');
+  assert.equal(sv.weekDelta(4, 0, 'ko', true), '지난주 이맘때보다 +4번');
+  assert.equal(sv.weekDelta(4, 1, 'ko', false), '지난주 이맘때보다 +3번');
   assert.equal(sv.weekDelta(1, 3), '지난주 이맘때보다 −2번');
   assert.equal(sv.weekDelta(3, 3), '지난주 이맘때와 같아요');
   assert.equal(sv.weekDelta(0, 0), '');

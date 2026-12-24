@@ -67,9 +67,13 @@ export function weekLead(weekTotal: number, totalDone: number, sentence: string,
   return sentence || s.weekDid({ n: weekTotal });
 }
 
-/** 지난주 같은 기간과 견준 짧은 줄 — '지난주 이맘때보다 +2번' · '−1번' · '같아요'. 둘 다 0이면 '' */
-export function weekDelta(total: number, prev: number, l?: Lang): string {
+/**
+ * 지난주 같은 기간과 견준 짧은 줄 — '지난주 이맘때보다 +2번' · '−1번' · '같아요'. 둘 다 0이면 ''.
+ * hadLastWeek가 false면(이번 주에 시작한 표) 견줄 지난주가 없으니 말하지 않는다.
+ */
+export function weekDelta(total: number, prev: number, l?: Lang, hadLastWeek = true): string {
   if (!(total > 0) && !(prev > 0)) return '';
+  if (!hadLastWeek && !(prev > 0)) return '';
   const s = msg(l).stats;
   const d = total - prev;
   if (d === 0) return s.deltaSame;

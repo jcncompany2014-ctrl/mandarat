@@ -283,7 +283,7 @@ const WeekScope = memo(function WeekScope({ M, doc, review, done, ritual, onRitu
   const m = useMsg();
   const l = useLang();
   const reading = weekReading(review, doc, l);
-  const meta = [review.total > 0 ? m.stats.weekAll({ n: review.total }) : '', weekDelta(review.total, review.prev, l)].filter(Boolean).join(m.core.dot);
+  const meta = [review.total > 0 ? m.stats.weekAll({ n: review.total }) : '', weekDelta(review.total, review.prev, l, chartRange(doc, new Date()).from < review.days[0].date)].filter(Boolean).join(m.core.dot);
   const stack = useMemo(() => weekStack(doc.dayLog, review.days), [doc.dayLog, review]);
   const bars: WeekBarDay[] = review.days.map((d, i) => ({
     label: m.fmt.dowNarrow({ i: d.dow }),

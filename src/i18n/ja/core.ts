@@ -55,7 +55,7 @@ export default {
   mgmtStreak: '連続記録',
   mgmtBoard: 'ボード',
   mood0: 'つらい',
-  mood1: 'いまいち',
+  mood1: '微妙',
   mood2: 'ふつう',
   mood3: 'よい',
   mood4: '最高',
