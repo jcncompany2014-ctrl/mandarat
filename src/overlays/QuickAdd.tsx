@@ -195,7 +195,7 @@ function WriteCell({ M, text, ti, ai, area }: { M: M; text: string; ti: number; 
     const snapshot = doc;
     setActionText(ti, ai, value);
     const s = suggestKind(value);
-    if (s) setActionConfig(ti, ai, withSuggestion(configOf(doc.themes[ti].actions[ai]), s));
+    if (s) setActionConfig(ti, ai, withSuggestion(configOf(doc.themes[ti].actions[ai]), s, doc.themes[ti].actions[ai]));
     lastArea.ti = ti;
     // 바꾼 직후에 불러야 되돌리기가 이 변경을 알아본다
     undo(m.today.quickWroteCell({ area, n: ai + 1 }), snapshot);

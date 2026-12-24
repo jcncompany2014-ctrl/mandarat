@@ -143,5 +143,5 @@ test('화면: 만다라트 탭의 권하는 글은 예상한 설정째로 적는
   const ed = src('src/overlays/CellEditor.tsx');
   assert.match(ed, /import \{ suggestKind, withSuggestion, type KindSuggestion \} from '\.\.\/lib\/kindSuggest';/);
   assert.doesNotMatch(ed, /function withSuggestion\(/);
-  assert.match(ed, /const n = withSuggestion\(c, s\);/);
+  assert.match(ed, /const n = withSuggestion\(c, s, savedRef\.current\);/);
 });

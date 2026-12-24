@@ -239,6 +239,9 @@ function Editor({ editor }: { editor: EditorTarget }) {
   const key = targetKey(editor);
   const m = meta(editor, doc);
   const action = editor.kind === 'action' ? doc.themes[editor.ti].actions[editor.ai] : null;
+  // 저장된 칸 — 글에서 읽은 목표의 이름표를 고를 때 본다(이 칸이 쓴 이름표를 다시 쓰지 않고, 적은 기록을 조용히 지우지 않게)
+  const savedRef = useRef(action);
+  savedRef.current = action;
 
   const scrollRef = useRef<ScrollView>(null);
   const inputRef = useRef<RNTextInput>(null);
@@ -300,7 +303,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
     setCfg((cur) => {
       const c = from ?? cur;
       if (!s) return { ...c, kind: 'once' };
-      const n = withSuggestion(c, s);
+      const n = withSuggestion(c, s, savedRef.current);
       // 이미 달성한 칸을 쌓기로 바꾸면 지금까지를 목표만큼 채워 둔다 — 달성이 풀리지 않게
       return wasDone && n.kind === 'count' && !n.count && !countTouched.current ? { ...n, count: n.goal } : n;
     });
@@ -341,7 +344,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   // 이미 있던 칸은 다른 유형으로 읽히면 한 번 물어본다 — 유형을 직접 정해 둔 칸은 글을 고쳤을 때만.
   // 권하는 실천을 고른 글에는 묻지 않는다(설정이 정해진 글이다)
   const offerable = !!action && (action.kind == null || text.trim() !== action.text.trim()) && pick !== 'on';
-  const offer = offerable && !autoKind && !touched && suggestion && !sameConfig(withSuggestion(cfg, suggestion), cfg) ? suggestion : null;
+  const offer = offerable && !autoKind && !touched && suggestion && !sameConfig(withSuggestion(cfg, suggestion, action), cfg) ? suggestion : null;
 
   const toBottom = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: !reducedMotion() }), 60);
 

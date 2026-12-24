@@ -616,25 +616,74 @@ function readEn(original: string): Guess | null {
 
 // ── 제안을 칸에 입히기 ─────────────────────────────────────────────────────────
 
-/** 새로 읽은 목표에 이름표를 — 이름 · 방법 · 단위가 같은 목표는 예전 이름표를 이어받아 적은 기록이 남고, 나머지는 새 번호를 쓴다 */
-export function matchTargets(prev: readonly Target[] | undefined, next: readonly Target[] | undefined): Target[] | undefined {
+/** 저장된 칸에서 이름표를 고를 때 보는 것 — 정해 둔 목표와 적은 기록 */
+type SavedGoals = Pick<Action, 'targets' | 'tlog'>;
+
+/**
+ * 새로 읽은 목표에 이름표를 — 같은 목표로 보이면 예전 이름표를 이어받아 적은 기록이 남는다. prev: 지금 편집 중인 목표들, saved: 저장된 칸.
+ * 1) 이름 · 방법 · 단위가 같은 목표.
+ * 2) 남은 것 가운데 방법 · 단위 · 목표 수가 같은 것이 양쪽에 하나씩이면 같은 목표다.
+ * 3) 그러고도 남은 것 가운데 방법 · 단위가 같은 것이 양쪽에 하나씩이면 같은 목표다(이름만 고친 것 — '체중' → '몸무게').
+ * 짝이 없는 새 목표는 이 칸이 쓴 적 없는 이름표를 쓴다 — 이번 편집에서 뺀 목표와 적은 기록이 남은 이름표도 다시 쓰지 않는다.
+ * 짝이 없는 예전 목표에 적은 기록이 있으면 조용히 지우지 않고 뒤에 그대로 둔다(빼려면 목표 줄에서 직접 뺀다).
+ * 그렇게 두면 네 개를 넘을 때는 null — 바꾸지 않는다(권하지 않는다).
+ */
+export function matchTargets(prev: readonly Target[] | undefined, next: readonly Target[] | undefined, saved?: SavedGoals | null): Target[] | null | undefined {
   const old = cleanTargets(prev) ?? [];
-  const used = new Set<string>();
-  const out: Target[] = [];
-  for (const t of cleanTargets(next) ?? []) {
-    const same = old.find((o) => !used.has(o.id) && o.mode === t.mode && o.name === t.name && (o.unit ?? '') === (t.unit ?? ''));
-    const id = same ? same.id : nextTargetId([...old, ...out]);
-    used.add(id);
-    out.push({ ...t, id, ...(same?.base ? { base: same.base } : {}) });
+  const fresh = cleanTargets(next) ?? [];
+  const pair = new Map<number, Target>();
+  const taken = new Set<string>();
+  const tie = (i: number, o: Target) => {
+    pair.set(i, o);
+    taken.add(o.id);
+  };
+  fresh.forEach((t, i) => {
+    const same = old.find((o) => !taken.has(o.id) && o.mode === t.mode && o.name === t.name && (o.unit ?? '') === (t.unit ?? ''));
+    if (same) tie(i, same);
+  });
+  for (const byGoal of [true, false]) {
+    const groups = new Map<string, { olds: Target[]; news: number[] }>();
+    const group = (t: Target) => {
+      const k = JSON.stringify([t.mode, t.unit ?? '', byGoal ? t.goal : 0]);
+      const g = groups.get(k) ?? { olds: [], news: [] };
+      groups.set(k, g);
+      return g;
+    };
+    for (const o of old) if (!taken.has(o.id)) group(o).olds.push(o);
+    fresh.forEach((t, i) => {
+      if (!pair.has(i)) group(t).news.push(i);
+    });
+    for (const g of groups.values()) if (g.olds.length === 1 && g.news.length === 1) tie(g.news[0], g.olds[0]);
   }
-  return out.length > 0 ? out : undefined;
+  const out: Target[] = [];
+  fresh.forEach((t, i) => {
+    const same = pair.get(i);
+    const id = same ? same.id : nextTargetId([...old, ...(saved?.targets ?? []), ...out], saved?.tlog);
+    out.push({ ...t, id, ...(same?.base ? { base: same.base } : {}) });
+  });
+  // 적은 기록이 있는 목표 — 저장된 칸에서 같은 방법이던 것만(방법을 바꾼 목표의 기록은 뜻이 달라 저장할 때 지워진다)
+  const logged = (o: Target) => {
+    const was = saved?.targets?.find((x) => x.id === o.id);
+    if (!was || was.mode !== o.mode) return false;
+    return Object.keys((saved?.tlog && own(saved.tlog, o.id)) || {}).length > 0 || (was.base ?? 0) > 0;
+  };
+  const kept = old.filter((o) => !taken.has(o.id) && logged(o));
+  if (out.length + kept.length > MAX_TARGETS) return null;
+  const all = [...out, ...kept];
+  return all.length > 0 ? all : undefined;
 }
 
-/** 글에서 알아본 유형을 지금 설정 위에 얹는다(다른 유형의 값은 그대로 둔다) — 편집 창의 저장과 권하는 글 한 번 누르기가 같은 규칙을 쓴다 */
-export function withSuggestion(c: KindConfig, s: KindSuggestion): KindConfig {
+/**
+ * 글에서 알아본 유형을 지금 설정 위에 얹는다(다른 유형의 값은 그대로 둔다) — 편집 창의 저장과 권하는 글 한 번 누르기가 같은 규칙을 쓴다.
+ * saved: 저장된 칸 — 목표의 이름표를 고를 때 본다(matchTargets). 적은 기록을 지우지 않고는 얹을 수 없으면 설정을 그대로 돌려준다.
+ */
+export function withSuggestion(c: KindConfig, s: KindSuggestion, saved?: SavedGoals | null): KindConfig {
   if (s.kind === 'habit') return { ...c, kind: 'habit', days: s.days ?? [], perWeek: s.perWeek ?? c.perWeek };
   if (s.kind === 'count') return { ...c, kind: 'count', goal: s.goal, unit: s.unit, ...(s.step !== undefined && s.step !== 1 ? { step: s.step } : {}) };
-  if (s.kind === 'target') return { ...c, kind: 'target', targets: matchTargets(c.targets, s.targets) };
+  if (s.kind === 'target') {
+    const list = matchTargets(c.targets, s.targets, saved);
+    return list === null ? c : { ...c, kind: 'target', targets: list };
+  }
   if (s.kind === 'once' && s.due) return { ...c, kind: 'once', due: s.due };
   return { ...c, kind: s.kind };
 }
@@ -655,8 +704,8 @@ export function retargetFor(a: Action, l: Lang = appLang(), now: Date = new Date
     if (s.targets.length === 1 && s.targets[0].mode !== 'level') return null;
     if (!s.targets.some((t) => t.mode !== 'check' && t.goal === a.goal)) return null;
   }
-  const cfg = withSuggestion(configOf(a), s);
-  return cfg.targets ? { cfg, targets: cfg.targets } : null;
+  const cfg = withSuggestion(configOf(a), s, a);
+  return cfg.kind === 'target' && cfg.targets ? { cfg, targets: cfg.targets } : null;
 }
 
 /**
@@ -677,7 +726,7 @@ export function pickedConfig(
   const a = doc.themes[ti]?.actions[ai];
   const s = a ? suggestKind(text, l, now) : null;
   if (!a || !s || (s.kind === 'once' && !s.due)) return { cfg: null, line: '' };
-  const cfg = withSuggestion(configOf(a), s);
+  const cfg = withSuggestion(configOf(a), s, a);
   const written = { ...doc, themes: doc.themes.map((th, i) => (i === ti ? { ...th, actions: th.actions.map((x, j) => (j === ai ? { ...x, text } : x)) } : th)) };
   const next = configCell(written, ti, ai, cfg, ymd(now), now.getTime());
   const today = computeTodayItems(next, now).some((it) => it.ti === ti && it.ai === ai);
