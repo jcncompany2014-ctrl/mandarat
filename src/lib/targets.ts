@@ -15,7 +15,8 @@ export const TARGET_OPS: readonly TargetOp[] = ['ge', 'gt', 'le', 'lt', 'to'];
 export const TARGET_MODES: readonly TargetMode[] = ['level', 'sum', 'check'];
 
 const ID_RE = /^t[1-9]\d{0,3}$/;
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** 날짜 'YYYY-MM-DD' — 다른 기록과 같은 규칙(src/data/defaults.ts DATE_RE). 없는 달 · 날에 적힌 값은 받지 않는다 */
+const DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 type Tlog = Record<string, Record<string, number>>;
 

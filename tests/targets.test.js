@@ -193,6 +193,28 @@ test('저장본 다듬기 — 모양이 틀린 목표와 값은 버리고, 목�
   assert.equal(T.cleanTlog(JSON.parse('{"__proto__":{"2026-10-01":1}}'), [FAT]), undefined);
 });
 
+test('저장본 다듬기 — 없는 날에 적힌 값은 받지 않는다(쌓기 · 점수 · 그날 기록과 같은 날짜 규칙)', () => {
+  const { DATE_RE } = require('../src/data/defaults');
+  const { parseBackup } = require('../src/lib/backup');
+  const { materialize } = require('../src/lib/syncMerge');
+  const bad = ['2026-13-45', '9999-99-99', '2026-00-10', '2026-10-00', '2026-10-32'];
+  for (const day of bad) assert.equal(DATE_RE.test(day), false, day);
+  const days = Object.fromEntries([[D1, 72], [D2, 71], ...bad.map((day, i) => [day, 5 + i])]);
+  assert.deepEqual(T.cleanTlog({ t1: days }, [MUSCLE]), undefined);
+  assert.deepEqual(T.cleanTlog({ t1: days }, [FAT]), { t1: { [D1]: 72, [D2]: 71 } });
+  // 백업 파일로 들어와도 같다 — 다른 기록(쌓기의 그날 수 · 점수)이 버리는 날은 목표치의 값에서도 버린다
+  const raw = blankDoc();
+  raw.themes[0].actions[0] = { text: '체지방 9% 미만', note: '', done: false, kind: 'target', targets: [FAT], tlog: { t1: days }, log: days, ratings: { '2026-13-45': 3 } };
+  const read = parseBackup(JSON.stringify({ ...raw, onboarded: true }));
+  assert.equal(read.ok, true);
+  const a = read.doc.themes[0].actions[0];
+  assert.deepEqual([a.tlog, a.log, a.ratings], [{ t1: { [D1]: 72, [D2]: 71 } }, { [D1]: 72, [D2]: 71 }, undefined]);
+  // 마지막에 적은 값은 정말 적은 날의 것 — '9999-99-99'의 값이 지금 값으로 보이지 않는다
+  assert.equal(T.targetsInfo(a).items[0].cur, 71);
+  // 맞추기의 다듬기가 없는 날을 그날 기록에 넣지 않는다
+  assert.deepEqual(Object.keys(materialize(read.doc).dayLog).sort(), [D1, D2]);
+});
+
 test('오늘 · 위젯 · 새 표 — 적은 날은 오늘 한 것, 위젯의 체크로는 적지 않고, 새 표는 목표만 가져간다', () => {
   let d = docWith({ kind: 'target', targets: [{ ...BOOK, base: 3 }] });
   const day = R.ymd(new Date(2026, 9, 15));
