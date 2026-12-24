@@ -275,6 +275,12 @@ Check against the mockups in `docs/design/mockups/a/*.png`, on an iPhone and an 
 ### Store [V5-D, V8-B]
 - [ ] `npx eas-cli@latest metadata:push`. The two screenshot sets (6.9" iPhone, 13" iPad) look right in App Store Connect for ko, ja and en; compare `04-home` 6.9" with a real build. App Store Connect accepts the RGB PNGs.
 
+### Rating request (1.1, `src/lib/reviewAsk.ts` · `reviewPrompt.ts`)
+
+- [ ] It never shows in TestFlight (`isAvailableAsync` is false there); that is expected. It can only be seen in the App Store build.
+- [ ] App Store build: after five closed days, close today and move to 홈 or 통계. Apple's rating card shows once. It does not show again in the same version, at launch, or over an open sheet.
+- To turn it off: `REVIEW_ASK = false` in `src/lib/reviewPrompt.ts`.
+
 ## v2-8. Human string review (X-0 … X-L)
 
 Each X package note has a "native speaker should double-check" section of ja and en strings. Have a native speaker read them, and the full ja/en catalogs, before submission. Plan lens R-5 reviews the same ground.

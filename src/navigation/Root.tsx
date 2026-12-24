@@ -24,6 +24,8 @@ import { TID } from '../lib/testIds';
 import { useActions, useDoc, totalDone, dateKey } from '../store/MandaratContext';
 import { SnapOpenNotice } from '../store/useCrashRecovery';
 import { todayProgress } from '../lib/routine';
+import { REVIEW_WAIT } from '../lib/reviewAsk';
+import { askReviewIfDue } from '../lib/reviewPrompt';
 import { PageScroll, PageSize, useLayout } from '../lib/screen';
 import { BINDING, BINDING_W, SPREAD_TABS_W, companionFor, companionKey, modeFor, spreadPageW, type Companion } from '../lib/spread';
 import { crash } from '../lib/crash';
@@ -120,6 +122,7 @@ export function Root() {
   return (
     <>
       <Milestones />
+      <ReviewAsk />
       {/* 오류 화면에서 저장본으로 열었으면 되돌리기를 한 번 권한다(그리지 않는다) */}
       <SnapOpenNotice />
       {/* 그리지 않는 손잡이 — 알림·위젯·iCloud를 문서에 맞춘다 */}
@@ -137,6 +140,25 @@ export function Root() {
  * 이정표 지켜보기 — 아무것도 그리지 않고, 문서가 바뀔 때 하루 마감 · 영역 8/8 · 64/64를 알아챈다.
  * 토스트는 구독하지 않는다(뜰 때마다 다시 돌지 않게) — 필요할 땐 ui.getToast()로 읽는다.
  */
+/**
+ * 앱스토어 평가 요청 — 아무것도 그리지 않는다. 오늘을 마감한 사람이 홈이나 통계로 옮겨 왔을 때만 청한다(lib/reviewAsk · reviewPrompt).
+ * 앱을 켠 때나 버튼에서는 청하지 않고, 옮긴 화면이 그려진 뒤(REVIEW_WAIT)에 — 그 사이 시트가 열리면 그만둔다.
+ */
+function ReviewAsk() {
+  const { doc } = useDoc();
+  const { screen, anyOpen } = useUIState();
+  const closed = doc.closedDays;
+  const prev = useRef(screen);
+  useEffect(() => {
+    const from = prev.current;
+    prev.current = screen;
+    if (from === screen || anyOpen || (screen !== 'dashboard' && screen !== 'stats')) return;
+    const t = setTimeout(() => { void askReviewIfDue(closed, dateKey()); }, REVIEW_WAIT);
+    return () => clearTimeout(t);
+  }, [screen, anyOpen, closed]);
+  return null;
+}
+
 function Milestones() {
   const { doc } = useDoc();
   const { markClosedDay } = useActions();
