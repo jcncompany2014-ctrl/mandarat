@@ -686,6 +686,8 @@ function navOffset(prev: { screen: Screen; ti: number }, next: { screen: Screen;
   }
   if (isDeep(next.screen) && !isDeep(prev.screen)) return 28; // 들어가기
   if (isDeep(prev.screen) && !isDeep(next.screen)) return -28; // 돌아오기
+  // 깊은 화면끼리 — 한 해(지난 표 보관함)는 설정 안쪽이다: 들어가면 오른쪽에서, 돌아오면 왼쪽에서
+  if (isDeep(prev.screen) && isDeep(next.screen)) return next.screen === 'year' ? 28 : -28;
   const a = TAB_ORDER.indexOf(prev.screen);
   const b = TAB_ORDER.indexOf(next.screen);
   if (a < 0 || b < 0) return 0;
