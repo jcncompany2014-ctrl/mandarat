@@ -69,6 +69,10 @@ export interface GoalWords {
    * join: 두 수 사이에 오면 되는 말('에서' · 'から'). lead + goal: 앞의 수 앞에 lead가 있을 때만 두 수 사이의 goal을 읽는다('from … to' · '현재 … 목표').
    */
   FROM_TO?: { join: RegExp; lead: RegExp; goal: RegExp };
+  /** 돈을 줄여 말하는 큰 수 — 억 뒤의 '5천'은 5천만, 돈 이름 뒤에 홀로 선 '5천' · '3백'은 만을 붙여 읽는다(한국어: 천 → 1e7, 백 → 1e6) */
+  MONEY_SHORT?: Readonly<Record<string, number>>;
+  /** 수 없이 적은 달마다의 일('매달 등산' · '매월 1일 정산') — 한 해 열두 번으로 읽는다. 수가 있는 꼴(MONTH)이 먼저다 */
+  MONTH_EACH?: RegExp;
   /** 주마다 하는 양 — MONTH와 같은 꼴(첫 묶음 숫자, 둘째 말로 적은 수, 셋째 단위). 한 해 쉰두 주로 쌓을 수가 된다 */
   WEEK?: RegExp;
   /** 일정이나 시간만 적힌 조각('주 5회' · '30 min') — 조각 전체에 맞아야 한다. 이런 조각은 따로 할 일로 나눠 적기를 권하지 않는다 */
@@ -92,7 +96,11 @@ export interface Amount {
   money?: string;
   /** 단위를 알아보지 못했는데 글자가 바로 붙어 있다('10권') — 재는 값으로 읽지 않는다 */
   odd: boolean;
+  /** 천 · 백으로만 적은 수('5천' · '3백') — 돈이면 만을 붙여 읽는다(MONEY_SHORT가 있는 언어만) */
+  short?: boolean;
 }
+
+const has = (o: object | undefined, k: string): boolean => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
 const WORD = /[A-Za-z가-힣ァ-ヶぁ-ん一-鿿]/;
 
@@ -105,6 +113,7 @@ export function amounts(t: string, G: GoalWords): Amount[] {
     const start = i;
     let total = 0;
     let scaled = false;
+    let short: boolean | undefined;
     let last = Infinity;
     let end = i;
     for (;;) {
@@ -120,7 +129,10 @@ export function amounts(t: string, G: GoalWords): Amount[] {
         ? new RegExp(`^${w}(?![a-z])`, 'i').test(rest) && (w.length > 1 || gap === 0) && (w !== 'm' || /[$€£]\s*$/.test(t.slice(0, start)))
         : rest.startsWith(w) && !/^만들/.test(rest)));
       if (big && big[1] < last) {
-        total += v * big[1];
+        const small = has(G.MONEY_SHORT, big[0]);
+        // '1억 5천'의 5천은 5천만이다
+        total += v * (small && last < Infinity && last >= 1e8 ? (G.MONEY_SHORT as Record<string, number>)[big[0]] : big[1]);
+        short = small && last === Infinity ? true : small && short === true;
         scaled = true;
         last = big[1];
         j += gap + big[0].length;
@@ -147,7 +159,7 @@ export function amounts(t: string, G: GoalWords): Amount[] {
     const unit = G.UNIT_ALIAS[raw.toLowerCase()] ?? raw;
     const stop = u ? end + gap + raw.length : end;
     out.push({
-      n: total, unit, start, end: stop, scaled,
+      n: total, unit, start, end: stop, scaled, ...(short ? { short } : {}),
       ...(sign ? { sign: sign === '+' ? '+' as const : '-' as const } : {}), ...(money ? { money } : {}),
       odd: !u && WORD.test(t[end] ?? '') && !G.AFTER.some(([re]) => re.test(t.slice(end))) && !G.REACH.test(t.slice(end)),
     });
@@ -254,7 +266,8 @@ function levelOf(t: string, am: Amount, G: GoalWords, m?: Measure, measure?: str
   let n = am.n;
   let unit = am.unit || m?.unit || '';
   if (m?.money || G.MONEY.test(am.unit) || am.money) {
-    const bare = !am.scaled && !am.unit && !am.money && n < 1e5 && G.BIG[0][1] === 1e8 ? 1e4 : 1;
+    // '연봉 6000' · '연봉 5천'은 만 원으로 센다
+    const bare = !am.unit && !am.money && G.BIG[0][1] === 1e8 && (am.short || (!am.scaled && n < 1e5)) ? 1e4 : 1;
     ({ n, unit } = G.moneyUnit(n * bare, true, am.money ?? am.unit));
   }
   // '50kg대' · '체지방 10%대'는 그 자리의 끝보다 아래면 된다
@@ -385,7 +398,8 @@ export function readRepeat(t: string, G: GoalWords): RepeatRead {
     }
   }
   const m = G.MONTH.exec(t);
-  if (!m) return null;
+  // 수 없이 적은 달마다의 일은 한 해 열두 번
+  if (!m) return G.MONTH_EACH?.test(t) ? { count: { goal: 12, unit: G.TIMES, step: 1 } } : null;
   const en = /month/i.test(m[0]);
   if (en) {
     const sign = m[1];
@@ -409,13 +423,14 @@ export function readRepeat(t: string, G: GoalWords): RepeatRead {
 /** 날수 채우기 — '200일 출석' */
 export function readDays(t: string, G: GoalWords): number | null {
   const m = G.DAYS.exec(t);
-  return m ? Number(m[1]) : null;
+  return m ? Number(m[1] ?? m[2]) : null;
 }
 
 /** 큰돈 모으기 — '1억 모으기' · '3천만원 갚기'(작은 단위는 kindSuggest의 COUNT_UNIT이 읽는다) */
 export function readSavings(t: string, G: GoalWords): { goal: number; unit: string } | null {
   if (G.BIG[0][1] !== 1e8) return null;
-  const am = amounts(t, G).find((a) => a.scaled && a.n >= 1e6 && (G.MONEY.test(a.unit) || a.unit === ''));
+  // '5천 모으기'의 5천은 5천만이다
+  const am = amounts(t, G).map((a) => (a.short && !a.unit ? { ...a, n: a.n * 1e4 } : a)).find((a) => a.scaled && a.n >= 1e6 && (G.MONEY.test(a.unit) || a.unit === ''));
   if (!am || am.odd || (!G.MONEY.test(am.unit) && !G.SUM.test(t))) return null;
   const { n, unit } = G.moneyUnit(am.n, false);
   return n <= MAX_NUM ? { goal: round2(n), unit } : null;

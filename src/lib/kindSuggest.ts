@@ -103,8 +103,9 @@ export function suggestKind(text: string, l: Lang = appLang(), now: Date = new D
   if (!t) return null;
   const tl = textLang(t);
   const [G, one]: [GoalWords, (s: string) => Guess | null] = tl === 'ko' ? [KO_GOAL, suggestKo] : tl === 'ja' ? [JA_GOAL, suggestJa] : [EN_GOAL, suggestEn];
-  const { rest, due } = readDue(tl === 'ja' ? t.normalize('NFKC') : t, now, G);
-  let p = readAll(rest || t, G, one);
+  const src = tl === 'ja' ? t.normalize('NFKC') : tl === 'ko' ? t.replace(KO.KILO, (_s, d: string) => `${d}${!KO.KILO_KG.test(t) && KO.KILO_KM.test(t) ? 'km' : 'kg'}`) : t;
+  const { rest, due } = readDue(src, now, G);
+  let p = readAll(rest || src, G, one);
   // 마감이 적힌 일은 끝이 있다 — 다른 유형으로 읽히지 않으면 한 번
   if (due && (!p || p.kind === 'once')) p = { kind: 'once', due };
   return p ? named(tl === 'en' && l !== 'en' ? localUnits(p, (l === 'ko' ? KO_GOAL : JA_GOAL).LATIN_UNIT) : p, l) : null;
@@ -164,6 +165,8 @@ function readAll(t: string, G: GoalWords, one: (s: string) => Guess | null): Gue
 }
 
 const isNumeric = (g: Guess | null): boolean => g?.kind === 'target' || g?.kind === 'count';
+/** 한 번에 해내는 횟수로 볼 만한 수(goalText의 MAX_REPS와 같다) */
+const MAX_REPS = 300;
 
 /** 되풀이하는 말보다 먼저 — 넘지 않을 한도('술 주 1회 이하') */
 function limitGuess(t: string, G: GoalWords): Guess | null {
@@ -211,6 +214,14 @@ function weekdaysKo(t: string): number[] {
     for (const ch of letters) found.add(KO.DOW[ch]);
   }
   for (const m of t.matchAll(KO.DOW_PAIR)) if (m[1][0] !== m[1][1]) for (const ch of m[1]) found.add(KO.DOW[ch]);
+  // 월~금 — 앞 요일에서 뒤 요일까지 차례로
+  for (const m of t.matchAll(KO.DOW_RANGE)) {
+    const to = KO.DOW[m[2]];
+    for (let d = KO.DOW[m[1]], k = 0; k < 7; d = (d + 1) % 7, k++) {
+      found.add(d);
+      if (d === to) break;
+    }
+  }
   return [...found];
 }
 
@@ -259,7 +270,8 @@ function suggestKo(text: string): Guess | null {
       if (n === 1 && KO.SINGLE_UNITS.has(unit)) return { kind: 'once' };
       // 닿을 수준은 쌓는 수가 아니다 — 몸무게 · 드는 무게(덜고 더하는 말이 없을 때), 한 번에 해내는 운동 횟수
       if (unit === 'kg' && (!KO.KG_CHANGE.test(t) || KO.KG_TARGET.test(t))) return { kind: 'once' };
-      if (KO.REP_UNITS.has(unit) && KO.REPS.test(t)) return { kind: 'once' };
+      // 한 번에 해낼 수 없는 큰 수는 쌓아 가는 수다('팔굽혀펴기 1,000개')
+      if (KO.REP_UNITS.has(unit) && KO.REPS.test(t) && n <= MAX_REPS) return { kind: 'once' };
       if (unit === 'km' && n < KO.SHORT_KM) return null;
       return counted(n, unit);
     }
