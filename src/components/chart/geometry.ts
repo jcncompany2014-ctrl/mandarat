@@ -359,13 +359,45 @@ function labelUnits(text: string, bl: Lang): Unit[] {
 
 type Measure = (s: string) => number;
 
-/** 영문 낱말의 끊는 자리가 자연스러운가 — 모음|자음+모음(Rela|tion) · 자음|자음(tion|ships, 두 글자 소리는 빼고) */
-function goodBreak(ch: string[], i: number): boolean {
+/** 낱말 끝의 뜻 조각 — 그 앞에서 끊는 것이 가장 자연스럽다(Meet|ing · tion|ships · busi|ness) */
+const SUFFIX = new Set(['ing', 'ings', 'ship', 'ships', 'ness', 'ment', 'ments', 'ful', 'less']);
+/** 영어 음절이 시작할 수 있는 자음 묶음 — 뒤 조각이 이 밖의 묶음으로 시작하면 읽히지 않는다(Frien|dships · Par|tner) */
+const ONSET = new Set([
+  'bl', 'br', 'ch', 'cl', 'cr', 'dr', 'fl', 'fr', 'gl', 'gr', 'kn', 'ph', 'pl', 'pr', 'sc', 'sh', 'sk', 'sl', 'sm', 'sn', 'sp', 'st', 'sw', 'th', 'tr', 'tw', 'wh', 'wr',
+  'chr', 'phr', 'sch', 'scr', 'shr', 'spl', 'spr', 'str', 'thr',
+]);
+/** 본디 겹자음으로 끝나는 말(spell · bless · stuff · buzz) — 그 밖의 겹자음은 붙이며 겹친 것(run|ning)이라 사이에서 끊는다 */
+const OWN_DOUBLE = new Set(['ll', 'ss', 'ff', 'zz']);
+
+const isVowel = (c: string | undefined): boolean => !!c && VOWEL.test(c);
+
+/**
+ * 영문 낱말을 i에서 끊을 때의 등급 — 작을수록 좋다.
+ * 0: 뜻 조각 앞(Meet|ing) · 1: 자연스러운 자리 — 모음|자음+모음(Rela|tion) · 자음|자음(Net|work, 두 글자 소리는 빼고)
+ * 2: 어색한 자리 · 3: 모음 없는 조각이 남는 자리(St|rength · Frien|ds · Grow|th) — 소리 낼 수 없는 조각.
+ */
+function breakGrade(ch: string[], i: number): number {
+  let headVowel = false;
+  for (let k = 0; k < i; k++) if (isVowel(ch[k])) { headVowel = true; break; }
+  let tailVowel = false;
+  for (let k = i; k < ch.length; k++) if (isVowel(ch[k])) { tailVowel = true; break; }
+  if (!headVowel || !tailVowel) return 3;
   const a = ch[i - 1];
   const b = ch[i];
-  const v = (c: string | undefined) => !!c && VOWEL.test(c);
-  if (v(a) && !v(b) && v(ch[i + 1])) return true;
-  return !v(a) && !v(b) && !DIGRAPH.has(`${a}${b}`.toLowerCase());
+  const rest = ch.slice(i).join('').toLowerCase();
+  if (SUFFIX.has(rest) && i >= 3) {
+    const end = `${ch[i - 2]}${a}`.toLowerCase();
+    const doubled = !isVowel(a) && ch[i - 2]?.toLowerCase() === a.toLowerCase();
+    if (!doubled || OWN_DOUBLE.has(end)) return 0;
+  }
+  if (isVowel(b)) return 2;
+  // 뒤 조각이 시작하는 자음 묶음 — 한 글자이거나 영어 음절이 시작할 수 있는 묶음이어야 한다
+  let n = i;
+  while (n < ch.length && !isVowel(ch[n])) n++;
+  const onset = ch.slice(i, n).join('').toLowerCase();
+  if (onset.length > 1 && !ONSET.has(onset)) return 2;
+  if (isVowel(a)) return isVowel(ch[i + 1]) ? 1 : 2;
+  return DIGRAPH.has(`${a}${b}`.toLowerCase()) ? 2 : 1;
 }
 
 /**
@@ -381,7 +413,8 @@ function splitWord(t: string, w: number, measure: Measure, maxPieces: number, go
     const pick = (cuts: number[]) => {
       const edges = [0, ...cuts, ch.length];
       const pieces: string[] = [];
-      let bad = 0;
+      let grade = 0;
+      let worst = 0;
       let widest = 0;
       for (let j = 0; j < k; j++) {
         if (edges[j + 1] - edges[j] < minPiece) return;
@@ -390,10 +423,14 @@ function splitWord(t: string, w: number, measure: Measure, maxPieces: number, go
         if (pw > w) return;
         widest = Math.max(widest, pw);
         pieces.push(p);
-        if (latin && j < k - 1 && !goodBreak(ch, edges[j + 1])) bad++;
+        if (latin && j < k - 1) {
+          const g = breakGrade(ch, edges[j + 1]);
+          grade += g;
+          worst = Math.max(worst, g);
+        }
       }
-      if (goodOnly && bad > 0) return;
-      const score = bad * 1000 + widest;
+      if (goodOnly && worst > 1) return;
+      const score = grade * 1000 + widest;
       if (!best || score < best.score) best = { pieces, score };
     };
     // 고른 자리 i·len/k 둘레 ±2만 본다(조합이 늘 작다)

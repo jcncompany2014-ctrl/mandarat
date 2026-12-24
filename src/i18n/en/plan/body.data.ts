@@ -35,7 +35,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     },
   },
   strength: {
-    name: 'Strength',
+    name: 'Muscle',
     keys: ['strength', 'gym', 'weights', 'lifting', 'muscle', 'workout', 'weight training', 'strength training', 'bodyweight', 'toning'],
     items: {
       lift: 'Strength train twice a week',

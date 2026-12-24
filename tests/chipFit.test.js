@@ -97,3 +97,52 @@ test('아주 좁은 낱칸: 가장 작게 해도 넘치면 끊을 자리에서 �
   const one = chipFit('체력', 4, 14, 18, 0.7, 'ko');
   assert.equal(one.lines, 1);
 });
+
+test('영문 낱말은 뜻 조각 앞에서 먼저 끊고, 소리 낼 수 없는 조각을 남기지 않는다', () => {
+  const { hyphenTwo } = require('../src/components/chart/geometry');
+  const count = (s) => s.length;
+  // 뜻 조각(-ing · -ship · -ness) 앞 — Mee-ting · Frien-dships · Min-dfulness로 끊겼다
+  for (const [word, w, head, tail] of [
+    ['Meeting', 6, 'Meet-', 'ing'], ['Friendships', 8, 'Friend-', 'ships'], ['Mindfulness', 9, 'Mindful-', 'ness'],
+    ['Investing', 8, 'Invest-', 'ing'], ['Leadership', 8, 'Leader-', 'ship'], ['Business', 6, 'Busi-', 'ness'],
+    // 붙이며 겹친 자음은 사이에서(run-ning), 본디 겹자음은 뜻 조각 앞에서(spell-ing)
+    ['Running', 6, 'Run-', 'ning'], ['Shopping', 6, 'Shop-', 'ping'], ['Spelling', 7, 'Spell-', 'ing'],
+    // 뒤 조각이 영어 음절로 시작해야 한다 — Par-tner가 아니라 Part-ner
+    ['Partner', 6, 'Part-', 'ner'], ['Network', 6, 'Net-', 'work'],
+  ]) {
+    assert.deepEqual(hyphenTwo(word, w, count, 'good'), [head, tail], word);
+  }
+  // 한 음절 낱말에는 자연스러운 자리가 없다 — St-rength · Frien-ds · Grow-th를 자연스럽다고 하지 않는다
+  for (const [word, w] of [['Strength', 7], ['Friends', 6], ['Growth', 5], ['Spring', 5], ['Thoughts', 7]]) {
+    assert.equal(hyphenTwo(word, w, count, 'good'), null, word);
+  }
+});
+
+test('영어 기본 영역 이름은 지도 칸에서 소리 낼 수 없는 조각으로 끊기지 않는다', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { mapGeometry, mapLabel, mapLabelBox } = require('../src/components/chart/geometry');
+  const dir = path.join(__dirname, '..', 'src', 'i18n', 'en', 'plan');
+  const names = new Set();
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.endsWith('.data.ts') || f.startsWith('packs')) continue;
+    for (const v of Object.values(require(path.join(dir, f)))) {
+      for (const g of Object.values(v ?? {})) if (g && typeof g === 'object' && typeof g.name === 'string') names.add(g.name);
+    }
+  }
+  assert.ok(names.size > 40, `영역 이름을 찾지 못했다(${names.size})`);
+  const bad = [];
+  // 아이폰 폭 393 · 430의 지도(양옆 24씩) — 375 폭은 'Friends' 하나가 한 줄에 들지 않아 따로 본다
+  for (const width of [345, 382]) {
+    const box = mapLabelBox(mapGeometry({ width, ratio: 1 }));
+    for (const n of names) {
+      const lab = mapLabel(n, 'head', box.w, box.h, 'en');
+      for (const line of lab.text.split('\n')) {
+        const piece = line.replace(/-$/, '');
+        for (const word of piece.split(' ')) if (/^[A-Za-z]+$/.test(word) && !/[aeiouy]/i.test(word)) bad.push(`${n} → ${lab.text.replace(/\n/g, '|')} @${width}`);
+      }
+      assert.equal(lab.cut, false, `${n} @${width}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
