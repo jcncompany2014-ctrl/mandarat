@@ -30,6 +30,19 @@ const write = (doc, ti, ai, text) => ({
 });
 const written = (doc) => doc.themes.reduce((s, t) => s + t.actions.filter((a) => a.text.trim()).length, 0);
 
+/**
+ * 열쇠말의 꼴 — 머리표는 '~'(여린 말) 다음에 '='(낱말 단위), 저마다 한 번까지. 그 뒤의 말은 다듬은 소문자.
+ * 걸린 까닭들을 돌려준다(없으면 [])
+ */
+function keyProblems(k) {
+  const [, weak, word, body] = /^(~?)(=?)([\s\S]*)$/.exec(k);
+  const out = [];
+  if (!body) out.push('말이 비었다');
+  if (body !== body.trim().toLowerCase()) out.push('다듬은 소문자가 아니다');
+  if (/^[~=]/.test(body)) out.push(`머리표가 겹치거나 차례가 바뀌었다(${weak}${word} 뒤)`);
+  return out;
+}
+
 // ── 엔진 ─────────────────────────────────────────────────────────────────────
 
 test('견줄 꼴: 띄어쓰기 · 대소문자 · 전각을 가리지 않는다', () => {
@@ -146,7 +159,12 @@ test('묶음은 스물셋, 저마다 서로 다른 여덟 무리이고 모두 �
     for (const l of LANGS) {
       const keys = PACK_TEXT[l][p.id].keys;
       assert.ok(keys.length >= 3, `${l} ${p.id}`);
-      for (const k of keys) assert.equal(k, k.trim().toLowerCase(), `${l} ${p.id}: ${k}`);
+      for (const k of keys) assert.deepEqual(keyProblems(k), [], `${l} ${p.id}: ${k}`);
+      // 여린 말만으로 된 묶음은 없다 — 제 말이 하나는 있어야 다른 묶음과 겨룬다
+      assert.ok(keys.some((k) => !k.startsWith('~')), `${l} ${p.id}: 여린 말뿐이다`);
+      // 같은 말을 여리게도 여느 말로도 적지 않는다(여느 말이 이겨서 여린 표시가 헛것이 된다)
+      const bodies = keys.map((k) => k.replace(/^~/, ''));
+      assert.equal(new Set(bodies).size, bodies.length, `${l} ${p.id}: 같은 말이 둘`);
     }
   }
   for (const id of ids) assert.ok(ICON_NAMES.includes(GROUP_ICON[id]), id);
@@ -341,7 +359,7 @@ test('자료: 세 언어의 글 — 모든 실천에 글, 쌓기에는 단위, �
       assert.ok(!names.has(planKey(t.name)), `${l}: 이름 '${t.name}'이 ${names.get(planKey(t.name))}와 ${g.id}에 둘`);
       names.set(planKey(t.name), g.id);
       assert.ok(t.keys.length >= 3, `${l} ${g.id}: 열쇠말`);
-      for (const k of t.keys) assert.equal(k, k.trim().toLowerCase(), `${l} ${g.id}: 열쇠말 '${k}'`);
+      for (const k of t.keys) assert.deepEqual(keyProblems(k), [], `${l} ${g.id}: 열쇠말 '${k}'`);
       assert.deepEqual(Object.keys(t.items).sort(), g.items.map((x) => x.id).sort(), `${l} ${g.id}: 실천의 id`);
       for (const it of g.items) {
         const at = `${l} ${g.id}.${it.id}`;
@@ -490,4 +508,63 @@ test('목표 → 묶음: 낱말 하나로는 뜻이 갈리던 말(raise · house
     ['Earn $1k/month side income', 'startup'], ['Get six-pack abs', 'fitness'],
   ];
   for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('열쇠말의 꼴: 머리표는 ~ 다음에 =, 그 뒤는 다듬은 소문자', () => {
+  for (const k of ['건강', '~건강', '=아이', '~=아이', 'a raise', '~healthy', '% raise', '10km']) assert.deepEqual(keyProblems(k), [], k);
+  for (const k of ['', '~', '=', '~=', ' 건강', '~ 건강', '건강 ', 'Health', '~Health', '=~아이', '~~건강', '==아이', '~=~아이']) assert.notDeepEqual(keyProblems(k), [], `'${k}'`);
+});
+
+test('여린 열쇠말(~): 그 말만 있으면 그 묶음이고, 다른 열쇠말이 하나라도 맞으면 그쪽이 이긴다', () => {
+  // 자료에 여린 말로 적혀 있다
+  assert.ok(PACK_TEXT.ko.fitness.keys.includes('~건강'));
+  assert.ok(PACK_TEXT.ja.exam.keys.includes('~勉強'));
+  assert.ok(PACK_TEXT.en.fitness.keys.includes('~healthy'));
+  const table = [
+    // 그 말만 있는 목표는 그대로
+    ['건강 챙기기', 'fitness'], ['행복하게 살기', 'wellness'], ['대학 가기', 'exam'], ['매일 30분 공부하기', 'exam'], ['마음 다스리기', 'wellness'], ['실력 키우기', 'growth'],
+    ['健康になる', 'fitness'], ['幸せになる', 'wellness'], ['大学に行く', 'exam'], ['毎日勉強する', 'exam'],
+    ['Get healthy', 'fitness'], ['Be happy', 'wellness'], ['Get into college', 'exam'], ['Study more', 'exam'], ['Build my skills', 'growth'],
+    // 꾸밈말로 붙었을 때는 좁은 말이 이긴다 — 길이가 같아도('건강' · '가족'), 더 길어도('healthy' · 'family')
+    ['건강한 가족', 'family'], ['건강한 노후', 'retire'], ['부모님 건강 챙기기', 'family'], ['건강한 마음 갖기', 'wellness'], ['행복한 노후', 'retire'],
+    ['대학 친구들과 여행', 'travel'], ['마음껏 여행하기', 'travel'], ['졸업 여행 가기', 'travel'], ['졸업 논문 쓰기', 'thesis'], ['골프 점수 80대', 'hobby'], ['요리 실력 늘리기', 'hobby'],
+    ['家族の健康', 'family'], ['健康な老後', 'retire'], ['幸せな老後', 'retire'], ['大学の友達と旅行', 'travel'], ['卒業旅行に行く', 'travel'],
+    ['Healthy family', 'family'], ['Keep my kids healthy', 'family'], ['Healthy mind', 'wellness'], ['Happy wife, happy life', 'family'], ['Save for college', 'saving'],
+    ['Stronger marriage', 'family'], ['Improve my piano skills', 'hobby'], ['Better conversations with my wife', 'family'], ['Graduate and get a job', 'jobchange'],
+    // 공부 · 勉強 · study는 무엇을 공부하는지가 이긴다 — 시험 · 유학의 말이 함께 있으면 그쪽(앞 묶음)
+    ['영어 공부', 'language'], ['영어공부 매일 하기', 'language'], ['어학 공부 꾸준히', 'language'], ['수능 영어 공부', 'exam'], ['유학 대비 영어 공부', 'abroad'], ['코딩 공부', 'skill'],
+    ['英語の勉強', 'language'], ['英語を勉強する', 'language'], ['受験英語の勉強', 'exam'], ['留学のために英語の勉強', 'abroad'], ['Study Spanish daily', 'language'],
+    // 한 글자 열쇠말(1)보다도 낮다
+    ['건강과 돈', 'saving'], ['마음껏 책 읽기', 'reading'],
+    // 여린 말끼리는 앞 묶음
+    ['건강하고 행복하게', 'fitness'], ['Healthy and happy', 'fitness'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('여린 열쇠말(~): 낱말 단위(=)에도 붙는다 — 낱말로 떨어져 있을 때만 여리게 맞는다', () => {
+  const kept = PACK_TEXT.ko.balance.keys;
+  PACK_TEXT.ko.balance.keys = [...kept, '~=가나', '~다라마'];
+  try {
+    assert.equal(matchedPack('가나 채우기'), 'balance');
+    assert.equal(matchedPack('가나를 채우기'), 'balance');
+    assert.equal(matchedPack('가나다 채우기'), null, '낱말 속에 든 말');
+    assert.equal(matchedPack('다라마 채우기'), 'balance');
+    // 길이가 셋인 여린 말도 두 글자 열쇠말에 진다 — 길이를 세지 않는다
+    assert.equal(matchedPack('다라마 여행'), 'travel');
+    assert.equal(matchedPack('가나 여행'), 'travel');
+  } finally {
+    PACK_TEXT.ko.balance.keys = kept;
+  }
+  assert.equal(matchedPack('가나 채우기'), null);
+  // 영역 이름 → 무리의 열쇠말도 같은 맞추기를 쓴다
+  const run = GROUP_TEXT.ko.run;
+  GROUP_TEXT.ko.run = { ...run, keys: [...run.keys, '~다라마'] };
+  try {
+    assert.equal(groupForArea('다라마'), 'run');
+    assert.equal(groupForArea('다라마 독서'), 'reading');
+  } finally {
+    GROUP_TEXT.ko.run = run;
+  }
+  assert.equal(groupForArea('다라마'), null);
 });

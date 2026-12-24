@@ -1,21 +1,23 @@
 // Goal pack keywords (English): when the goal text has one of these, the pack’s eight areas are predicted (src/lib/plan.ts).
 // English keywords match whole words (a trailing s or es is allowed).
+// A key that starts with "~" is a weak key: a word that rides along on any goal ("healthy family", "happy retirement",
+// "study Spanish"). It picks this pack only when nothing else matches; any other matching key wins.
 import type { PackId, PlanPackText } from '../../../data/plan/types';
 
 export const PACK_TEXT: Record<PackId, PlanPackText> = {
   marathon: { keys: ['marathon', 'half marathon', '10k', '5k', 'run', 'running', 'race', 'triathlon', 'trail'] },
   diet: { keys: ['lose weight', 'weight loss', 'body weight', 'diet', 'body fat', 'pounds', 'lbs', 'kg', 'slim', 'pregnancy weight', 'baby weight'] },
-  fitness: { keys: ['muscle', 'fitness', 'fit', 'gym', 'workout', 'exercise', 'strength', 'bench press', 'squat', 'pull-up', 'swim', 'health', 'healthy', 'pilates', 'yoga', 'shape', 'quit smoking', 'stop smoking', 'drink less', 'sober', 'healthier', 'fitter', 'stronger', 'six-pack'] },
-  exam: { keys: ['exam', 'test', 'pass', 'certificate', 'certification', 'license', 'degree', 'college', 'university', 'gpa', 'grade', 'toefl', 'ielts', 'sat', 'bar exam', 'graduate', 'score', 'study', 'studying', 'grad school', 'graduate school', 'med school', 'law school', 'admission', 'get accepted', 'mcat', 'lsat', 'gre', 'gmat', 'finals'] },
-  language: { keys: ['english', 'spanish', 'french', 'german', 'japanese', 'korean', 'chinese', 'mandarin', 'language', 'fluent', 'conversation', 'speak'] },
+  fitness: { keys: ['muscle', 'fitness', 'fit', 'gym', 'workout', 'exercise', 'strength', 'bench press', 'squat', 'pull-up', 'swim', '~health', '~healthy', 'pilates', 'yoga', 'shape', 'quit smoking', 'stop smoking', 'drink less', 'sober', '~healthier', 'fitter', '~stronger', 'six-pack'] },
+  exam: { keys: ['exam', 'test', 'pass', 'certificate', 'certification', 'license', 'degree', '~college', '~university', 'gpa', 'grade', 'toefl', 'ielts', 'sat', 'bar exam', '~graduate', '~score', '~study', '~studying', 'grad school', 'graduate school', 'med school', 'law school', 'admission', 'get accepted', 'mcat', 'lsat', 'gre', 'gmat', 'finals'] },
+  language: { keys: ['english', 'spanish', 'french', 'german', 'japanese', 'korean', 'chinese', 'mandarin', 'language', 'fluent', '~conversation', '~speak'] },
   jobchange: { keys: ['new job', 'get a job', 'find a job', 'dream job', 'job hunt', 'job search', 'hired', 'career change', 'job offer', 'offer', 'internship', 'interview', 'switch careers', 'land a job', 'land my first job', 'get my first job', 'find my first job'] },
-  growth: { keys: ['promotion', 'promoted', 'salary', 'career', 'senior', 'manager', 'expert', 'skills', 'team lead', 'leadership', 'leader', 'a raise', 'pay raise', '% raise', 'big raise', 'that raise', 'the raise', 'my raise'] },
-  saving: { keys: ['save', 'saving', 'savings', 'money', 'debt', 'loan', 'mortgage', 'buy a home', 'down payment', 'invest', 'investing', 'net worth', 'financial freedom', 'emergency fund', 'budget', 'stocks', 'stock market', 'real estate', 'pay off', 'buy a house', 'buy my first house', 'buy our first house', 'own a house', 'first house', 'dream house', 'buy a bigger house', 'for a house'] },
+  growth: { keys: ['promotion', 'promoted', 'salary', 'career', 'senior', 'manager', 'expert', '~skills', 'team lead', 'leadership', 'leader', 'a raise', 'pay raise', '% raise', 'big raise', 'that raise', 'the raise', 'my raise'] },
+  saving: { keys: ['save', 'saving', 'savings', 'money', 'debt', 'loan', 'mortgage', 'buy a home', 'down payment', 'invest', 'investing', 'net worth', 'financial freedom', 'emergency fund', 'budget', 'stocks', 'stock market', 'real estate', 'pay off', 'buy a house', 'buy my first house', 'buy our first house', 'own a house', 'first house', 'dream house', 'buy a bigger house', 'for a house', 'credit score'] },
   reading: { keys: ['read', 'reading', 'book', 'books'] },
   writer: { keys: ['write a book', 'write', 'writing', 'publish', 'author', 'blog', 'youtube', 'subscriber', 'novel', 'newsletter', 'channel', 'content', 'follower', 'podcast', 'essay'] },
   startup: { keys: ['startup', 'business', 'side hustle', 'side project', 'revenue', 'launch', 'own shop', 'open a shop', 'online store', 'freelance', 'freelancer', 'own business', 'side income', 'extra income'] },
   family: { keys: ['family', 'marriage', 'married', 'wedding', 'parenting', 'kid', 'child', 'children', 'parent', 'husband', 'wife', 'partner', 'baby', 'dad', 'mom', 'father', 'mother', 'son', 'daughter', 'pregnancy', 'pregnant', 'happy kid'] },
-  wellness: { keys: ['mind', 'happy', 'happiness', 'burnout', 'calm', 'rest', 'mental health', 'stress', 'anxiety', 'peace', 'meditate', 'meditation', 'self-care', 'depression', 'self-love', 'love myself', 'heal', 'healing', 'therapy', 'mindful', 'mindfulness', 'digital detox', 'recover', 'recovery'] },
+  wellness: { keys: ['mind', '~happy', '~happiness', 'burnout', 'calm', 'rest', 'mental health', 'stress', 'anxiety', '~peace', 'meditate', 'meditation', 'self-care', 'depression', 'self-love', 'love myself', 'heal', 'healing', 'therapy', 'mindful', 'mindfulness', 'digital detox', 'recover', 'recovery'] },
   travel: { keys: ['travel', 'trip', 'abroad', 'around the world', 'backpack', 'backpacking', 'pilgrimage', 'camino', 'countries', 'camping'] },
   balance: { keys: ['balance', 'balanced', 'work-life'] },
   abroad: { keys: ['study abroad', 'move abroad', 'work abroad', 'live abroad', 'working holiday', 'exchange student', 'exchange program', 'emigrate', 'immigrate'] },

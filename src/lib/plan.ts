@@ -77,8 +77,17 @@ function wordHit(k: string, p: Probe): boolean {
   return singleHit(k, p);
 }
 
-/** 열쇠말 하나가 글에 맞는 정도 — 맞지 않으면 0, 맞으면 열쇠말의 길이(긴 말이 이긴다) */
+/** 여린 열쇠말('~건강')이 맞았을 때의 정도 — 한 글자 열쇠말(1)보다도 낮다 */
+const WEAK_SCORE = 0.5;
+
+/**
+ * 열쇠말 하나가 글에 맞는 정도 — 맞지 않으면 0, 맞으면 열쇠말의 길이(긴 말이 이긴다).
+ * '~'로 시작하는 열쇠말은 여린 말이다 — 여느 열쇠말처럼 맞지만 정도는 0.5라, 다른 열쇠말이 하나라도 맞으면 그쪽이 이긴다.
+ * 어느 목표에나 꾸밈말로 붙는 말('건강한 가족' · '행복한 노후' · '영어 공부')이 길이나 차례로 좁은 말을 이기지 않게 —
+ * 그 말만 있을 때는 그대로 그 묶음이다('건강 챙기기'는 운동). '~=낱말'처럼 낱말 열쇠말에도 붙일 수 있다.
+ */
 function keyScore(l: Lang, key: string, p: Probe): number {
+  if (key.startsWith('~')) return keyScore(l, key.slice(1), p) > 0 ? WEAK_SCORE : 0;
   if (key.startsWith('=')) {
     const w = norm(key.slice(1)).replace(/\s+/g, '');
     return w && wordHit(w, p) ? [...w].length : 0;

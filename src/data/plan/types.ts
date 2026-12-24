@@ -77,7 +77,10 @@ export interface PlanGroupText {
   items: Readonly<Record<string, string | { text: string; unit: string }>>;
 }
 
-/** 묶음 하나의 글(한 언어) — 목표 글에 이 말이 들어 있으면 이 묶음 */
+/**
+ * 묶음 하나의 글(한 언어) — 목표 글에 이 말이 들어 있으면 이 묶음.
+ * 열쇠말의 머리표: '='는 낱말 단위로만, '~'는 여린 말(다른 열쇠말이 맞으면 진다). 함께 쓰면 '~=말' (src/lib/plan.ts keyScore)
+ */
 export interface PlanPackText {
   keys: readonly string[];
 }
