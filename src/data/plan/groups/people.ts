@@ -1,5 +1,5 @@
 // 예상 실천의 뼈대 — people 갈래. 글은 src/i18n/<언어>/plan/people.data.ts.
-// 한 주 안의 첫걸음과 요일 습관이 같은 날에 몰리지 않게 요일을 흩었다(토 · 일 · 목 · 금 · 토 · 목 · 금).
+// 한 주 안의 첫걸음과 요일 습관이 같은 날에 몰리지 않게 요일을 흩었다(토 · 일 · 목 · 금 · 토 · 목 · 일 · 금).
 import { DAILY, type PeopleId, type PlanGroupShape } from '../types';
 
 export const GROUPS: readonly PlanGroupShape<PeopleId>[] = [
@@ -83,13 +83,28 @@ export const GROUPS: readonly PlanGroupShape<PeopleId>[] = [
     items: [
       { id: 'hello', kind: 'habit', perWeek: 3 },
       { id: 'join', kind: 'once', dueIn: 'month' },
-      { id: 'hours', kind: 'count', goal: 20, step: 2 },
+      { id: 'times', kind: 'count', goal: 24 },
       { id: 'meet', kind: 'habit', days: [4] },
-      { id: 'first', kind: 'once', dueIn: 'quarter' },
+      { id: 'role', kind: 'once', dueIn: 'quarter' },
       { id: 'give', kind: 'mind' },
       { id: 'names', kind: 'count', goal: 10 },
       { id: 'host', kind: 'once', dueIn: 'year' },
-      { id: 'litter', kind: 'habit', perWeek: 1 },
+      { id: 'checkin', kind: 'habit', perWeek: 1 },
+      { id: 'meal', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'volunteer',
+    items: [
+      { id: 'kind', kind: 'habit', perWeek: 1 },
+      { id: 'find', kind: 'once', dueIn: 'month' },
+      { id: 'hours', kind: 'count', goal: 20, step: 2 },
+      { id: 'litter', kind: 'habit', days: [0] },
+      { id: 'first', kind: 'once', dueIn: 'quarter' },
+      { id: 'small', kind: 'mind' },
+      { id: 'donate', kind: 'count', goal: 20 },
+      { id: 'friend', kind: 'once', dueIn: 'year' },
+      { id: 'greet', kind: 'habit', perWeek: 2 },
       { id: 'food', kind: 'once', dueIn: 'month' },
     ],
   },

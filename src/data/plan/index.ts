@@ -58,8 +58,8 @@ export const GROUP_ICON: Readonly<Record<GroupId, IconName>> = {
   health: 'heart', run: 'flame', strength: 'target', diet: 'heart', sleep: 'lotus', checkup: 'check', stretch: 'repeat', rest: 'lotus', quit: 'target',
   mind: 'lotus', journal: 'pencil', routine: 'repeat',
   career: 'briefcase', expertise: 'target', results: 'chart', network: 'people', portfolio: 'palette', side: 'pencil', jobhunt: 'briefcase', lead: 'people',
-  study: 'book', reading: 'book', course: 'calendar', language: 'people', writing: 'pencil', exam: 'target', review: 'repeat',
+  study: 'book', reading: 'book', course: 'calendar', language: 'people', writing: 'pencil', exam: 'target', review: 'repeat', practice: 'repeat', stage: 'flame',
   money: 'coin', saving: 'coin', budget: 'coin', invest: 'chart', income: 'coin',
-  people: 'people', family: 'home', friends: 'people', partner: 'heart', parenting: 'heart', community: 'people', meet: 'heart',
-  hobby: 'palette', adventure: 'compass', travel: 'compass', home: 'home', digital: 'bell', create: 'palette', content: 'pencil', audience: 'people',
+  people: 'people', family: 'home', friends: 'people', partner: 'heart', parenting: 'heart', community: 'people', volunteer: 'heart', meet: 'heart',
+  hobby: 'palette', adventure: 'compass', travel: 'compass', home: 'home', digital: 'bell', create: 'palette', content: 'pencil', audience: 'people', departure: 'compass',
 };

@@ -88,7 +88,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     name: '건강관리',
     keys: ['건강관리', '검진', '건강검진', '정기검진', '병원', '치과', '치아', '치아 건강', '눈 건강', '건강 기록', '헬스케어', '예방'],
     items: {
-      floss: '매일 자기 전 치실 쓰기',
+      measure: '주 1회 체중·혈압 적기',
       due: '올해 받을 검진 확인하기',
       dental: { text: '치과 검진 2번 받기', unit: '번' },
       feel: '목요일 몸 상태 한 줄 적기',
@@ -96,7 +96,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       eyes: '20분마다 20초 먼 곳 보기',
       putoff: { text: '미뤄 둔 진료 3가지 받기', unit: '가지' },
       file: '검진 결과 한곳에 모으기',
-      measure: '주 1회 체중·혈압 적기',
+      floss: '매일 자기 전 치실 쓰기',
       eyeexam: '안과에서 눈 검사 받기',
     },
   },

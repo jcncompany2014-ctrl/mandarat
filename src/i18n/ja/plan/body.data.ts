@@ -86,7 +86,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     name: '健康管理',
     keys: ['健康管理', '健診', '検診', '健康診断', '人間ドック', '歯科', '歯', '歯の健康', '目の健康', '通院', '体調管理', '予防'],
     items: {
-      floss: '毎日寝る前にフロスをする',
+      measure: '週1回体重と血圧を記録する',
       due: '今年受ける健診を確かめる',
       dental: { text: '歯科検診を2回受ける', unit: '回' },
       feel: '木曜に体調をひとこと書く',
@@ -94,7 +94,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       eyes: '20分ごとに20秒遠くを見る',
       putoff: { text: '先延ばしの受診を3件済ませる', unit: '件' },
       file: '健診結果を1か所にまとめる',
-      measure: '週1回体重と血圧を記録する',
+      floss: '毎日寝る前にフロスをする',
       eyeexam: '眼科で目の検査を受ける',
     },
   },

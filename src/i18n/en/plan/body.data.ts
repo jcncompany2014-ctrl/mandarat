@@ -86,7 +86,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     name: 'Health checks',
     keys: ['health check', 'checkup', 'check-up', 'doctor', 'dentist', 'dental', 'teeth', 'eye care', 'health screening', 'prevention', 'preventive care'],
     items: {
-      floss: 'Floss every night',
+      measure: 'Check weight and BP once a week',
       due: 'List the checkups I’m due for',
       dental: { text: 'Get 2 dental checkups', unit: 'visits' },
       feel: 'Note how I feel on Thursday',
@@ -94,7 +94,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       eyes: 'Look far away every 20 minutes',
       putoff: { text: 'Get 3 put-off appointments done', unit: 'visits' },
       file: 'Keep my results in one folder',
-      measure: 'Check weight and BP once a week',
+      floss: 'Floss every night',
       eyeexam: 'Get an eye exam',
     },
   },

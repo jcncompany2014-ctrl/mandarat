@@ -133,4 +133,21 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
       bio: 'Rewrite my profile and bio',
     },
   },
+  // Getting ready to leave the country (study abroad, a working holiday, a job overseas): school or work is never named.
+  departure: {
+    name: 'Before I go',
+    keys: ['before i go', 'visa', 'moving abroad', 'getting ready to go'],
+    items: {
+      research: 'Research the move twice a week',
+      where: 'Choose my country and city',
+      docs: { text: 'Get 10 documents ready', unit: 'docs' },
+      check: 'Check my prep list on Sunday',
+      visa: 'Look up visa rules and deadlines',
+      ask: 'Ask someone who has done it',
+      steps: 'One step at a time',
+      apply: 'Submit my application',
+      news: 'Read local news once a week',
+      housing: 'Look into housing and insurance',
+    },
+  },
 };

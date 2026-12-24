@@ -11,9 +11,9 @@ const { groupForArea, groupName, packAreas, predictedPack } = require('../src/li
 const LANGS = ['ko', 'ja', 'en'];
 const ALL = Object.values(DOMAINS).flat();
 
-test('마흔일곱 무리가 모두 채워져 있다', () => {
+test('쉰한 무리가 모두 채워져 있다', () => {
   assert.deepEqual(GROUPS.map((g) => g.id), ALL);
-  assert.equal(ALL.length, 47);
+  assert.equal(ALL.length, 51);
 });
 
 test('기본 여덟 영역은 세 언어 모두 기본 묶음의 무리로 읽힌다', () => {
@@ -46,8 +46,8 @@ test('흔히 적는 영역 이름', () => {
     자기계발: 'study', 공부: 'study', 독서: 'reading', 책: 'reading', 강의: 'course', 영어: 'language', 외국어: 'language', 글쓰기: 'writing',
     자격증: 'exam', 시험: 'exam', 복습: 'review',
     재정: 'money', 돈: 'money', 저축: 'saving', 가계부: 'budget', 투자: 'invest', 수입: 'income',
-    관계: 'people', 가족: 'family', 친구: 'friends', 연인: 'partner', 부부: 'partner', 육아: 'parenting', 아이: 'parenting', 모임: 'community', 봉사: 'community',
-    취미: 'hobby', 모험: 'adventure', 도전: 'adventure', 여행: 'travel', 집: 'home', 살림: 'home', 정리: 'home', 스마트폰: 'digital', 블로그: 'create', 유튜브: 'content', 구독자: 'audience', 금연: 'quit', 소개팅: 'meet',
+    관계: 'people', 가족: 'family', 친구: 'friends', 연인: 'partner', 부부: 'partner', 육아: 'parenting', 아이: 'parenting', 모임: 'community', 동아리: 'community', 봉사: 'volunteer', 이웃: 'volunteer',
+    취미: 'hobby', 모험: 'adventure', 도전: 'adventure', 여행: 'travel', 집: 'home', 살림: 'home', 정리: 'home', 스마트폰: 'digital', 블로그: 'create', 유튜브: 'content', 구독자: 'audience', 금연: 'quit', 소개팅: 'meet', 연습: 'practice', 대회: 'stage', 비자: 'departure',
   };
   for (const [title, g] of Object.entries(ko)) assert.equal(groupForArea(title), g, title);
   const ja = { 健康: 'health', 運動: 'health', ランニング: 'run', 筋トレ: 'strength', 食事: 'diet', 睡眠: 'sleep', 仕事: 'career', 読書: 'reading', 英語: 'language', お金: 'money', 貯金: 'saving', 家族: 'family', 友人: 'friends', 趣味: 'hobby', 旅行: 'travel', 心: 'mind' };

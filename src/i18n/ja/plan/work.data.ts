@@ -55,11 +55,11 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
     name: '人脈',
     keys: ['人脈', 'ネットワーク', 'ネットワーキング', 'メンター', '名刺', '異業種交流', '社外交流'],
     items: {
-      hello: '週2回仕事の知人に連絡する',
+      hello: '週2回同じ分野の知人に連絡する',
       list: '連絡したい10人を書き出す',
-      meet: { text: '業界で新しく12人と知り合う', unit: '人' },
+      meet: { text: '同じ分野で新しく12人と知り合う', unit: '人' },
       lunch: '木曜の昼は誰かと食べる',
-      meetup: '業界の交流会に1回参加する',
+      meetup: '同じ分野の交流会に1回参加する',
       give: '先に与えて見返りを求めない',
       intro: { text: '知人同士を6回紹介する', unit: '回' },
       host: '小さな集まりを自分で開く',
@@ -104,7 +104,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
     keys: ['転職', '就職', '就活', '求職', '面接', '履歴書', '職務経歴書', '内定'],
     items: {
       posts: '週3回求人をチェックする',
-      resume: '履歴書を新しく書き直す',
+      resume: '履歴書やESを書き直す',
       apply: { text: '20社に応募する', unit: '社' },
       wed: '水曜の夜に応募書類を書く',
       mock: '模擬面接を1回やってみる',

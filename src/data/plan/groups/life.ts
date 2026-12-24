@@ -123,4 +123,19 @@ export const GROUPS: readonly PlanGroupShape<LifeId>[] = [
       { id: 'bio', kind: 'once', dueIn: 'month' },
     ],
   },
+  {
+    id: 'departure',
+    items: [
+      { id: 'research', kind: 'habit', perWeek: 2 },
+      { id: 'where', kind: 'once', dueIn: 'week' },
+      { id: 'docs', kind: 'count', goal: 10 },
+      { id: 'check', kind: 'habit', days: [0] },
+      { id: 'visa', kind: 'once', dueIn: 'month' },
+      { id: 'ask', kind: 'mind' },
+      { id: 'steps', kind: 'mind' },
+      { id: 'apply', kind: 'once', dueIn: 'half' },
+      { id: 'news', kind: 'habit', perWeek: 1 },
+      { id: 'housing', kind: 'once', dueIn: 'quarter' },
+    ],
+  },
 ];

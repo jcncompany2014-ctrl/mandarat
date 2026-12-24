@@ -59,7 +59,7 @@ export const TEXT: Record<WorkId, PlanGroupText> = {
       list: 'List 10 people to contact',
       meet: { text: 'Meet 12 new people in my field', unit: 'people' },
       lunch: 'Lunch with someone on Thursday',
-      meetup: 'Go to one industry meetup',
+      meetup: 'Go to one meetup in my field',
       give: 'Give first, expect nothing back',
       intro: { text: 'Make 6 introductions', unit: 'intros' },
       host: 'Host a small meetup myself',

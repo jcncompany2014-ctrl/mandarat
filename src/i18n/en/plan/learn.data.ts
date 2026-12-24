@@ -41,7 +41,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
     items: {
       lessons3: 'Take a lesson 3 times a week',
       enroll: 'Pick a course and sign up',
-      lessons: { text: 'Take 100 lessons this year', unit: 'lessons' },
+      used: { text: 'Use what I learn 20 times', unit: 'times' },
       homework: 'Coursework on Saturday morning',
       finish: 'Finish one whole course',
       hands: 'Practice, don’t just watch',
@@ -61,7 +61,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       talk: 'Practice speaking on Wednesday',
       level: 'Take a placement test',
       speak: 'Speak even when I’m unsure',
-      diary: { text: 'Write 50 entries in the language', unit: 'entries' },
+      diary: { text: 'Write 50 journal entries in it', unit: 'entries' },
       native: 'Hold a 30-minute conversation',
       cards: 'Review flashcards twice a week',
       partner: 'Find a class or meetup',
@@ -113,6 +113,40 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       year: 'Compile this year’s notes',
       teach: 'Teach someone once a week',
       app: 'Try a flashcard app',
+    },
+  },
+  // Anything learned by doing (a sport, an instrument, dance, drawing, a game): the lines never name it.
+  practice: {
+    name: 'Practice',
+    keys: ['practice', 'training', 'drills', 'rehearsal', 'fundamentals'],
+    items: {
+      basics: 'Practice the basics 10 min daily',
+      weak: 'Pick one weakness to fix',
+      skills: { text: 'Learn 12 new skills', unit: 'skills' },
+      look: 'Review my practice on Wednesday',
+      coach: 'Ask someone better to watch me',
+      exact: 'Do it right, not just often',
+      hard: 'Start with the hardest part',
+      compare: 'Compare myself with 3 months ago',
+      watch: 'Watch the best twice a week',
+      plan: 'Plan out my practice week',
+    },
+  },
+  // Games, meets, auditions and recitals are all "events" here.
+  stage: {
+    name: 'Competition',
+    keys: ['competition', 'competing', 'game day', 'tournament', 'matches', 'audition', 'recital', 'performing'],
+    items: {
+      run: 'Full run-through once a week',
+      date: 'Mark my next event on a calendar',
+      times: { text: 'Compete or perform 12 times', unit: 'times' },
+      goal: 'Pick the week’s goal on Monday',
+      routine: 'Set my pre-event routine',
+      moment: 'This moment, not the result',
+      nerves: 'Nerves mean I’m ready',
+      above: 'Enter one event above my level',
+      picture: 'Visualize success twice a week',
+      breakdown: 'Break down my last performance',
     },
   },
 };
