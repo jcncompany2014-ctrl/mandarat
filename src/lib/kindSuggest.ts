@@ -9,6 +9,7 @@ import type { KindConfig } from './kinds';
 import { configOf, parseNum } from './kinds';
 import { computeTodayItems, kindOf, normalizeDays, ymd } from './routine';
 import { configCell } from './history';
+import { MAX_NUM, round2 } from './amount';
 import { digitCounts, readDays, readDue, readLevel, readLimit, readRepeat, readSavings, splitAmounts, splitClauses, sumGoal, type GoalWords } from './goalText';
 import { MAX_TARGETS, TARGET_NAME_MAX, cleanTargets, nextTargetId, targetGoalText } from './targets';
 import { lang as appLang, msg, type Lang } from '../i18n';
@@ -395,10 +396,80 @@ function suggestJa(text: string): Guess | null {
 
 // ── English ──────────────────────────────────────────────────────────────────
 
-/** A spelled-out or written number: '12' · '1,000' · 'twelve' */
-function numberEn(s: string, k?: string): number | undefined {
-  const n = own(EN.NUM_WORDS, s) ?? parseNum(s);
-  return n === undefined ? undefined : k ? n * 1000 : n;
+/** A spelled-out or written number: '12' · '1,000' · 'twelve' · 'twenty-four' · 'a hundred' · 'two dozen' — 뒤에 붙은 큰 수의 말(k · million)을 곱한다 */
+function numberEn(s: string, scale?: string): number | undefined {
+  const times = scale ? own(EN.SCALE, scale) ?? 1 : 1;
+  const digits = parseNum(s);
+  if (digits !== undefined) return round2(digits * times);
+  let n = 0;
+  for (const w of s.split(/[\s-]+/)) {
+    const v = own(EN.NUM_WORDS, w);
+    const by = own(EN.NUM_TIMES, w);
+    if (v !== undefined) n += v;
+    else if (by !== undefined) n = (n || 1) * by;
+    else if (!/^an?$/.test(w)) return undefined;
+  }
+  return n > 0 ? n * times : undefined;
+}
+
+/**
+ * 주마다 하는 양 — 횟수('3x a week' · '5 nights a week')는 이보다 앞에서 습관으로 읽는다.
+ * - 돈('save $50 a week')은 한 해 쉰두 주 동안 쌓을 수 — 달마다 모으는 돈처럼 한 번에 그만큼씩 더한다.
+ * - 둘 이상의 양('read 2 books a week' · '150 minutes of cardio a week')도 한 해에 쌓을 수.
+ * - 기간이 적혀 있으면 그 기간만큼만 센다('save $50 a week for 10 weeks' → 500).
+ * - 하나('a book a week' · 'one paper a week')는 주 1회 습관.
+ * 넘지 않을 한도('at most 2 takeaways a week')는 여기서 읽지 않는다(undefined — 다음 규칙으로).
+ * 주마다 바꾸는 몸무게('lose 1 lb a week')는 끝을 알 수 없어 고르지 않는다(null).
+ */
+function weeklyEn(t: string): Guess | null | undefined {
+  if (EN.CAP.test(t)) return undefined;
+  const span = t.match(EN.WEEK_SPAN);
+  const spanN = span ? (/^an?$/.test(span[1]) ? 1 : numberEn(span[1])) : undefined;
+  const weeks = span && spanN !== undefined && spanN > 0 ? Math.round(spanN * (own(EN.SPAN_WEEKS, span[2]) ?? 52)) : 52;
+  const yearly = (n: number, unit: string, step: number): Guess | null => (n * weeks <= MAX_NUM ? { ...counted(round2(n * weeks), unit), step } : null);
+  const cash = t.match(EN.WEEK_MONEY);
+  if (cash) {
+    const n = numberEn(cash[2], cash[3]);
+    return n !== undefined && n > 0 ? yearly(n, own(EN.MONEY_UNIT, cash[1]) ?? cash[1], n) : null;
+  }
+  const m = t.match(EN.WEEK_AMOUNT);
+  if (!m) return undefined;
+  const n = /^an?$/.test(m[1]) ? 1 : numberEn(m[1], m[2]);
+  const words = m[3].split(' ');
+  // '150 minutes of cardio' — 세는 말은 수 바로 뒤의 낱말이다. 그 밖에는 주마다의 말 바로 앞 낱말('2 blog posts')
+  const of = words.indexOf('of');
+  if (of > 1 || (of < 0 && words.length > 3)) return undefined;
+  const word = of === 1 ? words[0] : words[words.length - 1];
+  if (n === undefined || n <= 0 || of === 0) return undefined;
+  if (EN.WEEK_WEIGHT.test(word) && !(/^pounds?$/.test(word) && EN.SAVING.test(t))) return null;
+  if (n < 1) return undefined;
+  if (EN.WEEK_CASH.test(word) || /^pounds?$/.test(word)) return yearly(n, word === 'pounds' || word === 'pound' ? 'pounds' : own(EN.UNIT_ALIAS, word) ?? word, n);
+  if (n === 1) return perWeek(1);
+  // 둘 이상이면 여럿을 가리키는 말이어야 한다 — '30 minute walk a week'의 'walk'는 세는 말이 아니다
+  if (!/[a-rt-z]s$/.test(word) && !EN.WEEK_MEASURE.test(word)) return undefined;
+  return yearly(n, own(EN.UNIT_ALIAS, word) ?? word, 1);
+}
+
+/**
+ * 닫힌 단위 목록에 없는 세는 말 — 'solve 200 LeetCode problems' → 200 problems, 'finish 3 online courses' → 3 courses.
+ * 둘 이상이고 여럿을 가리키는 낱말일 때만. 기간 · 하루치 양 · 차례를 가리키는 수('top 3')는 건너뛴다.
+ * 날마다 쓰는 글자 수일 수 있는 것('write 500 words')은 고르지 않는다(null). 읽을 것이 없으면 undefined.
+ */
+function countNounEn(c: string): Guess | null | undefined {
+  if (EN.CONSUME.test(c) || EN.RITUAL.test(c) || EN.COUNT_CAP.test(c)) return undefined;
+  for (const m of c.matchAll(EN.COUNT_NOUN)) {
+    const n = numberEn(m[1], m[2]);
+    const unit = m[4].split(/\s+/).pop() ?? '';
+    if (n === undefined || n < 2 || n > MAX_NUM || EN.NOT_COUNTED.has(unit) || (n <= EN.ONE_SITTING_MAX && EN.SMALL_NOT_COUNTED.has(unit))) continue;
+    if (EN.LABEL_BEFORE.test(c.slice(0, m.index)) || (n <= EN.ONE_SITTING_MAX && EN.ONE_SITTING.test(c))) continue;
+    // '2027 goals'의 수는 해다
+    if (/^20[23]\d$/.test(m[1])) continue;
+    if (unit === 'words' && n < 1000 && /\bwrit(?:e|ing)\b/.test(c)) return null;
+    if (unit === 'steps' && n < EN.DAILY_STEPS_MAX) return habitDays(EVERY_DAY);
+    const kind = EN.NOUN_KIND.exec(m[3])?.[1];
+    return counted(n, kind ? `${kind} ${unit}` : unit);
+  }
+  return undefined;
 }
 
 /** Day names: 'Sunday' · 'Mon/Wed/Fri' · 'Mon-Fri' · 'MWF' */
@@ -417,7 +488,9 @@ function weekdaysEn(t: string, original: string): number[] {
       return [...found];
     }
   }
-  for (const [re, d] of EN.DAY_FULL) if (re.test(t)) found.add(d);
+  // 'by Friday' · 'next Tuesday'는 그날 하루다 — 되풀이하는 요일로 읽지 않는다
+  const repeating = t.replace(EN.DAY_ONCE_ALL, ' ');
+  for (const [re, d] of EN.DAY_FULL) if (re.test(repeating)) found.add(d);
   for (const m of t.matchAll(EN.DAY_SHORT_LIST)) {
     for (const w of m[0].matchAll(EN.DAY_SHORT_WORD)) {
       const d = own(EN.DAY_SHORT, w[0]);
@@ -428,7 +501,40 @@ function weekdaysEn(t: string, original: string): number[] {
   return [...found];
 }
 
-function suggestEn(original: string): Guess | null {
+/**
+ * 영어 글 다듬기 — 재는 것의 이름에 붙여 쓴 수를 띄우고('TOEIC800' → 'TOEIC 800' · 'BMI22' → 'BMI 22'),
+ * 스톤을 한 수로 풀어 쓴다('12st' → '12 stone' · '10 stone 7' → '10.5 stone'). 서수('1st' · '21st')와 이름이 아닌 것('MP3')은 그대로 둔다.
+ */
+function spacedEn(text: string): string {
+  return text
+    .replace(/\b[A-Za-z]{2,}(?=\d)/g, (w) => (EN_GOAL.MEASURES.some((m) => m.re.test(w)) ? `${w} ` : w))
+    .replace(/\b(\d+(?:\.\d+)?)st\b/gi, (s, n: string) => (/(?:^|[^1])1$/.test(n) ? s : `${n} stone`))
+    .replace(/\b(\d+) ?stone (\d{1,2})(?: ?(?:lbs?|pounds?))?(?![\w%.])/gi, (s, st: string, lb: string) => (Number(lb) < 14 ? `${round2(Number(st) + Number(lb) / 14)} stone` : s));
+}
+
+/**
+ * 영어 목표 이름 다듬기 — 동사만 남은 이름과 빈 이름을 재는 것의 이름으로.
+ * 몸무게('Get down to 150 lbs' · 'Weigh 70kg')는 'Weight', 사람 수('Get 10,000 followers')는 그 단위('Followers' · 'Instagram followers').
+ */
+function tidyEn(p: Guess | null): Guess | null {
+  if (!p?.targets) return p;
+  const name = (x: Target): string => {
+    const unit = x.unit ?? '';
+    if (x.mode !== 'level') return x.name;
+    const left = EN.NAME_VERB.test(x.name) ? '' : x.name;
+    if (left === 'Weigh' || (left === '' && EN.WEIGHT_UNITS.has(unit))) return 'Weight';
+    if (!EN.PEOPLE_UNITS.has(unit) || left.toLowerCase().includes(unit)) return left;
+    const full = left ? `${left} ${unit}` : `${unit[0].toUpperCase()}${unit.slice(1)}`;
+    return full.length <= TARGET_NAME_MAX ? full : left;
+  };
+  return { ...p, targets: p.targets.map((x) => ({ ...x, name: name(x) })) };
+}
+
+function suggestEn(text: string): Guess | null {
+  return tidyEn(readEn(spacedEn(text)));
+}
+
+function readEn(original: string): Guess | null {
   const t = original.toLowerCase();
   // 1) N times a week
   const limit = limitGuess(original, EN_GOAL);
@@ -442,6 +548,9 @@ function suggestEn(original: string): Guess | null {
   if (wd.length === 0 && ![EN.WEEKDAYS, EN.WEEKENDS, EN.DAILY_WORDS].some((re) => re.test(t))) {
     const m = measuredOrMonthly(original, EN_GOAL);
     if (m) return m;
+    // 주마다 하는 양 — 이름 있는 재는 값('spend $100 a week on groceries')과 격주('every other week') 다음에 읽는다
+    const wk = weeklyEn(t);
+    if (wk !== undefined) return wk;
   }
   if (EN.MONTHLY.test(t)) return null;
 
@@ -469,24 +578,39 @@ function suggestEn(original: string): Guess | null {
     const n = numberEn(money[2], money[3]);
     if (n !== undefined && n > 0) return counted(n, own(EN.MONEY_UNIT, money[1]) ?? money[1]);
   }
-  const cm = t.match(EN.COUNT_UNIT);
+  const bare = t.match(EN.SAVE_BARE);
+  if (bare) {
+    const n = numberEn(bare[1], bare[2]);
+    if (n !== undefined && (bare[2] || n >= 1000) && n <= MAX_NUM) return counted(n, '');
+  }
+  // 대회 이름에 붙은 거리('10K race')는 세는 수가 아니다 — 지우고 센다('three 10K races' → 3 races)
+  const c = t.replace(EN.RACE_DISTANCE, '');
+  // 넘지 않을 한도('work no more than 40 hours a week')는 쌓는 수가 아니다
+  const cm = EN.COUNT_CAP.test(c) ? null : c.match(EN.COUNT_UNIT);
   if (cm) {
     const n = numberEn(cm[1], cm[2]);
     const unit = own(EN.UNIT_ALIAS, cm[3]) ?? cm[3];
+    const spelled = !/\d/.test(cm[1]);
     if (n !== undefined && n > 0) {
       if (n === 1 && EN.SINGLE_UNITS.has(unit)) return { kind: 'once' };
       // A level to reach is not a count: body weight or a lifted weight, unless a word for losing or gaining is there
       if (EN.WEIGHT_UNITS.has(unit) && (!EN.WEIGHT_CHANGE.test(t) || EN.WEIGHT_TARGET.test(t))) return { kind: 'once' };
       const short = own(EN.SHORT_DISTANCE, unit);
       if (short !== undefined && n < short) return null;
+      // 말로 적은 수도 숫자와 같게 읽는다 — 짧은 시간은 날마다('study two hours')
+      if (spelled && unit === 'hours' && n < 10) return habitDays(EVERY_DAY);
       return counted(n, unit);
     }
   }
+  const noun = countNounEn(c);
+  if (noun !== undefined) return noun;
 
   // 5) Mindset — attitudes and thoughts
   if (EN.MIND.test(t)) return { kind: 'mind' };
   // 6) Things that end, and levels to reach ('body fat 15%', '10 pull-ups')
   if (EN.ONCE.test(t) || EN.LEVEL.test(t) || EN.REPS.test(t)) return { kind: 'once' };
+  // 요일로 적은 마감('by Friday') · 그날 하루('next Tuesday')는 한 번 하는 일이다
+  if (EN.DAY_ONCE.test(t)) return { kind: 'once' };
   return null;
 }
 
