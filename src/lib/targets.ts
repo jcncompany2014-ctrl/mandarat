@@ -89,10 +89,27 @@ export function nextTargetId(targets: readonly Target[] | undefined, tlog?: Tlog
 }
 
 /** 여덟 자 이름표 — pick(i): 자리마다 0 이상 1 미만의 수 */
-function wordId(pick: (i: number) => number): string {
-  const at = (set: string, x: number) => set[Math.min(set.length - 1, Math.max(0, Math.floor(x * set.length) || 0))];
-  let id = `t${at(LETTERS, pick(0))}`;
-  for (let i = 1; i < 8; i++) id += at(ALNUM, pick(i));
+const MODES: readonly TargetMode[] = ['level', 'sum', 'check'];
+const WORD_ID_RE = /^t[a-z][0-9a-z]{7}$/;
+
+/**
+ * 여덟 자 이름표의 첫 글자 — 그 이름표가 어느 방법의 목표에 붙은 것인지 함께 담는다(a·d·g… 재기, b·e·h… 더하기, c·f·i… 하기).
+ * 저장할 때 방법이 이름표와 다르면 새 이름표를 준다(targetsConfig) — 글에서 읽은 목표의 방법을 처음 저장하기 전에 바꿔도,
+ * 같은 글을 읽은 다른 기기의 목표(방법이 다르다)와 이름표가 같아지지 않는다.
+ */
+function letterFor(mode: TargetMode, n: number): string {
+  return LETTERS[3 * (n % 8) + Math.max(0, MODES.indexOf(mode))];
+}
+
+/** 여덟 자 이름표가 붙은 방법. 번호 이름표('t1')는 방법을 담지 않는다(null) */
+function modeOfId(id: string): TargetMode | null {
+  return WORD_ID_RE.test(id) ? MODES[(id.charCodeAt(1) - 97) % 3] : null;
+}
+
+function wordId(pick: (i: number) => number, mode: TargetMode): string {
+  const at = (n: number, x: number) => Math.min(n - 1, Math.max(0, Math.floor(x * n) || 0));
+  let id = `t${letterFor(mode, at(8, pick(0)))}`;
+  for (let i = 1; i < 8; i++) id += ALNUM[at(ALNUM.length, pick(i))];
   return id;
 }
 
@@ -101,14 +118,14 @@ function wordId(pick: (i: number) => number): string {
  * 다음 번호를 쓰면 두 기기가 저마다 더한 다른 목표가 같은 이름표가 되고, 뺀 목표의 번호도 다시 쓰게 된다 —
  * 맞추고 나면 한 목표에 적은 값이 다른 목표의 값으로 읽힌다.
  */
-export function randomTargetId(targets: readonly Target[] | undefined, tlog?: Tlog, random: () => number = Math.random): string {
+export function randomTargetId(targets: readonly Target[] | undefined, tlog?: Tlog, random: () => number = Math.random, mode: TargetMode = 'level'): string {
   const used = new Set([...(targets ?? []).map((t) => t.id), ...Object.keys(tlog ?? {})]);
   // 겹치면 자리를 밀어 다시 뽑는다 — 무작위가 같은 수만 내도(시험 · 깨진 구현) 멈추지 않게
   for (let n = 0; ; n++) {
     const id = wordId((i) => {
       const r = random();
       return ((Number.isFinite(r) ? r : 0) + n * (0.37 + i * 0.011)) % 1;
-    });
+    }, mode);
     if (!used.has(id)) return id;
   }
 }
@@ -129,11 +146,11 @@ function hash32(s: string, basis: number): number {
 }
 
 /** 글에서 정해지는 여덟 자 이름표 — 같은 글이면 어느 기기에서나 같다 */
-function hashId(s: string): string {
+function hashId(s: string, mode: TargetMode): string {
   let a = hash32(s, 0x811c9dc5);
   let b = hash32(s, 0x9747b28c);
-  let id = `t${LETTERS[a % 26]}`;
-  a = Math.floor(a / 26);
+  let id = `t${letterFor(mode, a % 8)}`;
+  a = Math.floor(a / 8);
   for (let i = 0; i < 3; i++) {
     id += ALNUM[a % 36];
     a = Math.floor(a / 36);
@@ -153,7 +170,7 @@ function hashId(s: string): string {
 export function firstTargetId(t: Pick<Target, 'mode' | 'name' | 'unit'>, used: readonly Target[] = []): string {
   const taken = new Set(used.map((x) => x.id));
   for (let n = 0; ; n++) {
-    const id = hashId(`${t.mode}|${t.unit ?? ''}|${t.name}|${n}`);
+    const id = hashId(`${t.mode}|${t.unit ?? ''}|${t.name}|${n}`, t.mode);
     if (!taken.has(id)) return id;
   }
 }
@@ -164,7 +181,7 @@ export function firstTargetId(t: Pick<Target, 'mode' | 'name' | 'unit'>, used: r
  */
 function methodId(id: string, mode: TargetMode, used: ReadonlySet<string>): string {
   for (let n = 0; ; n++) {
-    const next = hashId(`${id}>${mode}>${n}`);
+    const next = hashId(`${id}>${mode}>${n}`, mode);
     if (!used.has(next)) return next;
   }
 }
@@ -378,7 +395,9 @@ export function targetsConfig(a: Action, targets: Target[] | undefined, was: Act
   const used = new Set([...prev.keys(), ...Object.keys(a.tlog ?? {}), ...targets.map((t) => t.id)]);
   let list = targets.map((t) => {
     const old = prev.get(t.id);
-    if (!old || old.mode === t.mode) return t;
+    // 여덟 자 이름표는 붙은 방법을 스스로 담고 있다 — 아직 저장한 적 없는 목표의 방법을 바꾼 것도 여기서 걸린다
+    const was = modeOfId(t.id) ?? old?.mode;
+    if (!was || was === t.mode) return t;
     const id = methodId(t.id, t.mode, used);
     used.add(id);
     return { ...t, id };

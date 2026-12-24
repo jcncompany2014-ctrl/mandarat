@@ -20,6 +20,8 @@ const { stampPending, joinRemote } = require('../src/lib/syncEnvelope');
 
 const src = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 const WORD = /^t[a-z][0-9a-z]{7}$/;
+/** 여덟 자 이름표의 첫 글자 — 그 이름표가 붙은 방법 */
+const LETTER = { level: 'adgjmpsv', sum: 'behknqtw', check: 'cfilorux' };
 const at = (d) => d.themes[0].actions[0];
 const [D1, D2, D3] = ['2026-09-21', '2026-09-28', '2026-09-29'];
 const TODAY = '2026-10-01';
@@ -123,7 +125,16 @@ test('처음 읽는 목표의 이름표는 방법 · 단위 · 이름에서 정�
   const many = Array.from({ length: 2000 }, (_, i) => T.firstTargetId({ mode: 'level', name: `목표 ${i}`, unit: 'kg' }));
   assert.ok(many.every((id) => WORD.test(id)));
   assert.equal(new Set(many).size, many.length);
-  for (let pos = 1; pos < 9; pos++) assert.ok(new Set(many.map((id) => id[pos])).size >= (pos === 1 ? 20 : 30), `자리 ${pos}`);
+  for (let pos = 2; pos < 9; pos++) assert.ok(new Set(many.map((id) => id[pos])).size >= 30, `자리 ${pos}`);
+  // 첫 글자는 방법을 함께 담는다 — 재는 목표는 a·d·g…, 더하는 목표는 b·e·h…, 하는 목표는 c·f·i… 여덟 글자씩
+  assert.deepEqual([...new Set(many.map((id) => id[1]))].sort().join(''), LETTER.level);
+  for (const mode of ['level', 'sum', 'check']) {
+    const ids = Array.from({ length: 300 }, (_, i) => T.firstTargetId({ mode, name: `목표 ${i}` }));
+    assert.deepEqual([...new Set(ids.map((id) => id[1]))].sort().join(''), LETTER[mode], mode);
+    const random = rng(7);
+    const added = Array.from({ length: 300 }, () => T.randomTargetId([], undefined, random, mode));
+    assert.deepEqual([...new Set(added.map((id) => id[1]))].sort().join(''), LETTER[mode], mode);
+  }
   // 편집 창에서 직접 만드는 첫 목표는 번호 — 번호는 번호 이름표만 센다
   assert.equal(T.nextTargetId(undefined), 't1');
   assert.equal(T.nextTargetId([WEIGHT, { ...FAT, id: 'tk3f09xab' }], { t3: { [D1]: 1 }, tz9999999: { [D1]: 1 } }), 't4');
@@ -172,7 +183,8 @@ test('방법을 바꾼 목표는 새 이름표를 받는다 — 예전 기록은
     }
   }
   assert.ok(derived.every((x) => WORD.test(x)) && new Set(derived).size === derived.length);
-  for (let pos = 1; pos < 9; pos++) assert.ok(new Set(derived.map((x) => x[pos])).size >= 20, `자리 ${pos}`);
+  for (let pos = 2; pos < 9; pos++) assert.ok(new Set(derived.map((x) => x[pos])).size >= 20, `자리 ${pos}`);
+  assert.deepEqual([...new Set(derived.map((x) => x[1]))].sort().join(''), [...LETTER.sum, ...LETTER.check].sort().join(''));
   // 다시 재기로 바꿔도 예전 이름표(t1)로 돌아가지 않는다
   const back = H.configCell(e, 0, 0, { ...K.configOf(at(e)), targets: [{ ...at(e).targets[0], mode: 'level' }, FAT] }, TODAY, 3);
   assert.match(at(back).targets[0].id, WORD);
@@ -255,6 +267,36 @@ test('두 기기 — 같은 빈칸에 저마다 처음 적은 목표: 다른 글
   b.act((d) => T.readTarget(d, 0, 0, idOf(b, '체중'), 69, D3), T0 + 63_000);
   synced(a, b, T0 + 180_000);
   for (const dev of [a, b]) assert.deepEqual(valuesOf(dev.doc, '체중'), { [D2]: 70, [D3]: 69 });
+});
+
+test('글에서 읽은 목표의 방법을 처음 저장하기 전에 바꿔도, 같은 글을 그대로 저장한 다른 기기의 목표와 이름표가 겹치지 않는다', () => {
+  const read = withSuggestion({ kind: 'once' }, suggestKind('체중 65kg', 'ko'));
+  const asRead = at(H.configCell(docWith({ text: '체중 65kg' }), 0, 0, read, TODAY, 1)).targets[0];
+  assert.deepEqual([asRead.mode, LETTER.level.includes(asRead.id[1])], ['level', true]);
+  // 편집 창에서 방법을 더하기로 바꾸고 저장 — 읽을 때 받은 이름표(재기의 것)를 그대로 쓰지 않는다
+  const flipped = { ...read, targets: read.targets.map((t) => ({ ...t, mode: 'sum' })) };
+  const saved = at(H.configCell(docWith({ text: '체중 65kg' }), 0, 0, flipped, TODAY, 1)).targets[0];
+  assert.deepEqual([saved.mode, saved.id !== asRead.id, LETTER.sum.includes(saved.id[1])], ['sum', true, true]);
+  // 같은 바꿈은 어느 기기에서나 같은 이름표
+  assert.equal(at(H.configCell(docWith({ text: '체중 65kg' }), 0, 0, flipped, TODAY, 9)).targets[0].id, saved.id);
+  // 이름 · 수 · 단위만 고친 것은 읽을 때의 이름표 그대로(다른 기기의 같은 목표와 값이 모인다)
+  const renamed = { ...read, targets: read.targets.map((t) => ({ ...t, name: '몸무게', goal: 63 })) };
+  assert.equal(at(H.configCell(docWith({ text: '체중 65kg' }), 0, 0, renamed, TODAY, 1)).targets[0].id, asRead.id);
+  // 두 기기: 한쪽은 읽힌 대로 저장해 70을 적고, 다른 쪽은 더하기로 바꿔 저장했다(나중) — 잰 70이 더한 70으로 읽히지 않는다
+  const blank = docWith({ text: '체중 65kg' });
+  const A = new Device('aaaaaaaaaaaaaaaa', blank);
+  const B = new Device('bbbbbbbbbbbbbbbb', blank);
+  A.act((d) => d, T0);
+  synced(A, B, T0 + 1000);
+  A.act((d) => H.configCell(d, 0, 0, read, TODAY, T0 + 60_000), T0 + 60_000);
+  A.act((d) => T.readTarget(d, 0, 0, asRead.id, 70, D2), T0 + 61_000);
+  B.act((d) => H.configCell(d, 0, 0, flipped, TODAY, T0 + 120_000), T0 + 120_000);
+  synced(A, B, T0 + 180_000);
+  for (const dev of [A, B]) {
+    assert.deepEqual(at(dev.doc).targets.map((t) => [t.id, t.mode]), [[saved.id, 'sum']]);
+    assert.equal(at(dev.doc).tlog, undefined);
+    assert.equal(T.targetsInfo(at(dev.doc)).items[0].cur, 0);
+  }
 });
 
 test('두 기기 — 한쪽이 방법을 바꿔도, 다른 쪽이 예전 방법으로 적은 값이 새 방법의 값으로 읽히지 않는다', () => {

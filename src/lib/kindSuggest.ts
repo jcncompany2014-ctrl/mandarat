@@ -666,7 +666,7 @@ export function matchTargets(
   const first = known.length === 0 && Object.keys(saved?.tlog ?? {}).length === 0;
   fresh.forEach((t, i) => {
     const same = pair.get(i);
-    const id = same ? same.id : first ? firstTargetId(t, out) : randomTargetId([...known, ...out], saved?.tlog, random);
+    const id = same ? same.id : first ? firstTargetId(t, out) : randomTargetId([...known, ...out], saved?.tlog, random, t.mode);
     out.push({ ...t, id, ...(same?.base ? { base: same.base } : {}) });
   });
   // 적은 기록이 있는 목표 — 저장된 칸에서 같은 방법이던 것만(방법을 바꾼 목표의 기록은 뜻이 달라 저장할 때 지워진다)
