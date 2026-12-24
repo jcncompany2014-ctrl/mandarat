@@ -31,7 +31,7 @@ import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSug
 import { splitCells } from '../lib/splitCells';
 import { nextEmptyCell } from '../lib/quickAdd';
 import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, targetGoalText } from '../lib/targets';
-import { parseReading } from '../lib/amount';
+import { parseReading, unitMaxLength } from '../lib/amount';
 import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
 import { announce, reducedMotion } from '../lib/useReducedMotion';
 import { cellTitleSpeech, dueSpeech, nextCellSpeech } from '../lib/sheetSpeech';
@@ -1066,7 +1066,7 @@ function CountRows({ M, cfg, nums, setNum, issue, onFocus }: {
     <View style={{ marginTop: SP.group, gap: SP.pair }}>
       <View style={pair}>
         <NumField M={M} label={ed.goal} value={nums.goal} onChange={(t) => setNum('goal', t)} placeholder="12" issue={at('goal')} onFocus={onFocus} />
-        <NumField M={M} label={ed.unit} value={nums.unit} onChange={(t) => setNum('unit', t)} placeholder={ed.unitPlaceholder} keyboard="default" onFocus={onFocus} maxLength={8} />
+        <NumField M={M} label={ed.unit} value={nums.unit} onChange={(t) => setNum('unit', t)} placeholder={ed.unitPlaceholder} keyboard="default" onFocus={onFocus} maxLength={unitMaxLength(nums.unit)} />
       </View>
       <View style={pair}>
         <NumField M={M} label={ed.step} value={nums.step} onChange={(t) => setNum('step', t)} placeholder="1" issue={at('step')} onFocus={onFocus} />
@@ -1151,7 +1151,7 @@ function TargetFields({ M, t, name, nums, onChange, onRemove, issue, onFocus }: 
       {t.mode !== 'check' && (
         <View style={pair}>
           <NumField M={M} label={ed.goal} value={goalTextOf(t, nums)} onChange={(v) => onChange(t.id, { goal: parseReading(v) ?? 0 }, { goal: v })} placeholder="12" issue={at('goal')} onFocus={onFocus} />
-          <NumField M={M} label={ed.unit} value={t.unit ?? ''} onChange={(v) => onChange(t.id, { unit: v })} placeholder={t.mode === 'sum' ? ed.unitPlaceholder : 'kg · %'} keyboard="default" onFocus={onFocus} maxLength={8} />
+          <NumField M={M} label={ed.unit} value={t.unit ?? ''} onChange={(v) => onChange(t.id, { unit: v })} placeholder={t.mode === 'sum' ? ed.unitPlaceholder : 'kg · %'} keyboard="default" onFocus={onFocus} maxLength={unitMaxLength(t.unit ?? '')} />
         </View>
       )}
       {t.mode === 'level' && (
