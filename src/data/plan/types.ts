@@ -28,7 +28,8 @@ export type GroupId = BodyId | MindId | WorkId | LearnId | MoneyId | PeopleId | 
 /** 목표 묶음 — 목표 글이 이 묶음에 맞으면 그 여덟 영역을 예상해 권한다. balance는 기본 여덟 영역(맞는 묶음이 없을 때) */
 export type PackId =
   | 'balance' | 'marathon' | 'diet' | 'fitness' | 'exam' | 'language' | 'jobchange' | 'growth'
-  | 'saving' | 'reading' | 'writer' | 'startup' | 'family' | 'wellness' | 'travel';
+  | 'saving' | 'reading' | 'writer' | 'startup' | 'family' | 'wellness' | 'travel'
+  | 'abroad' | 'skill' | 'athlete' | 'thesis' | 'campus' | 'retire' | 'living' | 'hobby';
 
 /** 한 번의 마감 — 칸에 채우는 날부터 센다(한 주 · 한 달 · 석 달 · 반 년 · 한 해) */
 export type DueIn = 'week' | 'month' | 'quarter' | 'half' | 'year';

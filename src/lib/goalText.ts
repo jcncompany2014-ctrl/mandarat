@@ -49,6 +49,8 @@ export interface GoalWords {
   NAME_HEAD: RegExp;
   NAME_TAIL: RegExp;
   AFTER_NAME: RegExp;
+  /** 말로 적은 횟수 — '세 번' · '三回'. 첫 묶음이 수의 말이고, 읽기 전에 숫자로 바꾼다(영어는 규칙이 직접 읽는다) */
+  COUNT_WORDS?: { re: RegExp; n: Readonly<Record<string, number>> };
   FREQ_LIMIT: RegExp;
   FREQ_LT: RegExp;
   MONTH: RegExp;
@@ -143,6 +145,12 @@ export function amounts(t: string, G: GoalWords): Amount[] {
     i = Math.max(stop, start + 1);
   }
   return out;
+}
+
+/** 말로 적은 횟수를 숫자로 — '술 한 달에 두 번 이하' → '술 한 달에 2번 이하'. 규칙마다 두 꼴을 따로 두지 않게 한다 */
+export function digitCounts(t: string, G: GoalWords): string {
+  const w = G.COUNT_WORDS;
+  return w ? t.replace(w.re, (s, k: string) => (w.n[k] ? `${w.n[k]}` : s)) : t;
 }
 
 // ── 이름 · 방향 ────────────────────────────────────────────────────────────────
@@ -286,7 +294,7 @@ export function readLevel(t: string, G: GoalWords, onlyNamed = false): LevelRead
 export function readLimit(t: string, G: GoalWords): Goal | null {
   const m = G.FREQ_LIMIT.exec(t);
   if (!m) return null;
-  const word = m[3] && /[a-z]/i.test(m[3]) ? { once: 1, twice: 2 }[m[3].toLowerCase()] : undefined;
+  const word = m[3] && /[a-z]/i.test(m[3]) ? { once: 1, twice: 2, one: 1, two: 2, three: 3, four: 4 }[m[3].toLowerCase()] : undefined;
   const goal = word ?? Number(m[1]);
   if (!Number.isFinite(goal)) return null;
   const raw = m[2]?.toLowerCase() ?? '';

@@ -20,11 +20,12 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 /**
  * 64칸의 모양 — 언어와 상관없이 같다(글만 언어마다). 영역마다 습관을 지킨 정도(p)를 달리해 '닳은 자리'가 고르지 않게.
  * kind 없음 = 한 번. done = 이미 이룸. due = 오늘부터 며칠 뒤 마감. goal = 쌓기 목표(단위는 언어 파일에서).
+ * target = 한 칸에 목표 둘(정한 것 targets와 두 주마다 잰 값 read는 언어 파일에서) — 난수를 쓰지 않아 다른 기록은 그대로다.
  */
 const SHAPE = [
   { p: 0.82, cells: [
     { kind: 'habit', perWeek: 3 }, { kind: 'habit', days: EVERY }, { kind: 'habit', days: [0, 1, 2, 3, 4] }, { kind: 'habit', days: EVERY },
-    {}, { done: true }, { kind: 'habit', days: WEEKDAYS }, {},
+    {}, { done: true }, { kind: 'habit', days: WEEKDAYS }, { kind: 'target' },
   ] },
   { p: 0.7, cells: [
     { done: true }, { due: 9 }, { done: true }, { due: 2 },
@@ -56,8 +57,10 @@ const SHAPE = [
   ] },
 ];
 
-/** 오늘 고른 칸(한 번짜리) — 마감이 가까운 이력서와 몇 가지 */
-const TODAY_KEYS = ['1-3', '2-4', '7-1'];
+/** 오늘 고른 칸 — 마감이 가까운 이력서, 오늘 재 볼 목표치 칸과 몇 가지 */
+const TODAY_KEYS = ['1-3', '0-7', '2-4', '7-1'];
+/** 목표치 칸을 잰 날 — 오늘에서 며칠 전(두 주마다, 가장 오랜 날부터). 언어 파일의 read와 같은 길이 */
+const READ_DAYS = [-58, -44, -30, -16, -2];
 /** 오늘 아침(09:30)까지 한 것 */
 const TODAY_DONE = ['0-1', '6-0'];
 /** 지난주를 닫으며 고른 이번 주 중점 */
@@ -200,6 +203,11 @@ function themes(L, h, { fresh }) {
           if (a.count >= goal) a.done = true;
           if (sum > 0) a.log = log;
         }
+        if (c.kind === 'target') {
+          a.targets = T.targets.map((t) => ({ ...t }));
+          // 잰 값은 이 표에만 — 지난 표의 칸은 정하기만 한 채로 닫았다
+          if (fresh) a.tlog = Object.fromEntries(T.targets.map((t) => [t.id, Object.fromEntries(READ_DAYS.map((n, i) => [add(TODAY, n), T.read[t.id][i]]))]));
+        }
         if (c.due !== undefined) a.due = add(TODAY, c.due);
         if (c.kind === 'mind' && h.ratings[cell]) a.ratings = h.ratings[cell];
         return a;
@@ -233,6 +241,11 @@ function buildDoc(L) {
   // 이 표 — 70일, 오늘(수요일) 아침까지
   const h = history(L, { from: CHART_START, to: add(TODAY, -1), seed: L.seed, sparse: false });
   const dayLog = { ...h.dayLog, [TODAY]: [...TODAY_DONE] };
+  // 목표치 칸을 잰 날도 그날 한 일이다(앱이 값을 적을 때 하는 대로)
+  SHAPE.forEach((area, ti) => area.cells.forEach((c, ai) => {
+    if (c.kind !== 'target') return;
+    for (const n of READ_DAYS) { const k = add(TODAY, n); dayLog[k] = [...(dayLog[k] || []), `${ti}-${ai}`]; }
+  }));
   const reviews = { ...h.reviews, [add(TODAY, -9)]: { at: add(TODAY, -3), next: WEEK_PICKS, note: L.lastReviewNote } };
   const closedDays = h.closedDays.filter((k) => k < TODAY);
 
@@ -257,4 +270,4 @@ function buildDoc(L) {
   };
 }
 
-module.exports = { buildDoc, SHAPE, TODAY, CHART_START, TODAY_KEYS, WEEK_PICKS };
+module.exports = { buildDoc, SHAPE, TODAY, CHART_START, TODAY_KEYS, WEEK_PICKS, READ_DAYS };

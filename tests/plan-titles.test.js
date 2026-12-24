@@ -61,7 +61,7 @@ test('흔히 적는 영역 이름', () => {
   }
 });
 
-test('열네 묶음은 세 언어 모두 여덟 영역의 이름을 갖고, 그 이름은 제 무리로 읽힌다', () => {
+test('묶음은 세 언어 모두 여덟 영역의 이름을 갖고, 그 이름은 제 무리로 읽힌다', () => {
   for (const p of PACKS) for (const l of LANGS) {
     const areas = packAreas(p.id, l);
     assert.ok(areas.every((a) => a.name), `${l} ${p.id}`);
