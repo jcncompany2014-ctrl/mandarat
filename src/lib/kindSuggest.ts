@@ -286,9 +286,16 @@ function suggestKo(text: string): Guess | null {
 
 // ── 日本語 ────────────────────────────────────────────────────────────────────
 
-/** '日曜' · '月・水・金' · '火/木' · '月水金'（3字以上）· '火木に' */
+/** '日曜' · '月・水・金' · '火/木' · '月水金'（3字以上）· '火木に' · '月〜金' · '月曜から金曜まで'（間の曜日も） */
 function weekdaysJa(t: string): number[] {
   const found = new Set<number>();
+  for (const m of t.matchAll(JA.DOW_RANGE)) {
+    // 月〜金、土〜日、金〜月（週末をまたぐ）
+    for (let d = JA.DOW[m[1]]; ; d = (d + 1) % 7) {
+      found.add(d);
+      if (d === JA.DOW[m[2]]) break;
+    }
+  }
   for (const m of t.matchAll(JA.DOW_NAME)) found.add(JA.DOW[m[1]]);
   for (const m of t.matchAll(JA.DOW_LIST)) {
     for (const ch of m[1].replace(JA.DOW_LIST_SEP, '')) found.add(JA.DOW[ch]);
@@ -302,8 +309,27 @@ function weekdaysJa(t: string): number[] {
   return [...found];
 }
 
+/**
+ * 読む前に形をそろえる — 書き方が違うだけの文を、規則が知っている形にする（JA.TIDY）。
+ * '3回/週' → '週3回' · '月2〜3冊' → '月2冊' · '週2でジム' → '週2回でジム' · '体重5kg減' → '体重-5kg' · '貯金50万' → '貯金50万円' · '3キロ走る' → '3km走る'
+ */
+function tidyJa(text: string): string {
+  let t = digitCounts(text.normalize('NFKC'), JA_GOAL);
+  if (JA.MONEY_TALK.test(t)) t = t.replace(JA.BARE_MAN, '$1万円');
+  if (JA.KILO_KM.test(t) && !JA.KILO_KG.test(t)) t = t.replace(JA.KILO, '$1km');
+  for (const [re, to] of JA.TIDY) t = t.replace(re, to);
+  return t;
+}
+
+/** 符号の付いた金額（'年収+100万円'）は円のまま積み上げになる — 万円にそろえる */
+function inMan(g: Guess): Guess {
+  if (g.kind !== 'count' || g.unit !== '円' || (g.step ?? 1) !== 1 || (g.goal ?? 0) < 1e4) return g;
+  const { n, unit } = JA_GOAL.moneyUnit(g.goal ?? 0, false);
+  return { ...g, goal: n, unit };
+}
+
 function suggestJa(text: string): Guess | null {
-  const t = digitCounts(text.normalize('NFKC'), JA_GOAL);
+  const t = tidyJa(text);
   // 1) 週N回
   const limit = limitGuess(t, JA_GOAL);
   if (limit) return limit;
@@ -315,7 +341,9 @@ function suggestJa(text: string): Guess | null {
   const wd = weekdaysJa(t);
   if (wd.length === 0 && ![JA.WEEKDAYS, JA.WEEKENDS, JA.DAILY_WORDS].some((re) => re.test(t))) {
     const m = measuredOrMonthly(t, JA_GOAL);
-    if (m) return m;
+    // 週に1つ（週1冊 · 週1本）は1年で52の積み上げではなく週1回の習慣 — お金（週1万円）は積み上げのまま
+    if (m?.kind === 'count' && m.goal === 52 && !/円$/.test(m.unit ?? '') && JA_GOAL.WEEK?.test(t)) return perWeek(1);
+    if (m) return inMan(m);
   }
   if (JA.MONTHLY.test(t)) return null;
 
@@ -325,12 +353,12 @@ function suggestJa(text: string): Guess | null {
   if (wd.length > 0) return habitDays(wd);
 
   // 3) 毎日
-  if (JA.DAILY_WORDS.test(t)) return habitDays(EVERY_DAY);
+  if (JA.DAILY_WORDS.test(t) || JA.SCREEN_LIMIT.test(t)) return habitDays(EVERY_DAY);
   // かかった時間を測る目標は一度きり — 下の短い時間・分の規則が毎日の行動と読む前に
   if (!JA.WEEKLY.test(t) && timedResult(t, JA)) return { kind: 'once' };
   if (!JA.WEEKLY.test(t)) {
     const m = measuredLoose(t, JA_GOAL, JA.ONCE.test(t));
-    if (m) return m;
+    if (m) return inMan(m);
   }
   const hours = t.match(JA.HOURS);
   if (hours && Number(hours[1]) < 10) return habitDays(EVERY_DAY);
@@ -346,6 +374,9 @@ function suggestJa(text: string): Guess | null {
     else if (unit === 'キログラム') unit = 'kg';
     else if (unit === 'キロ') unit = JA.KG_CONTEXT.test(t) ? 'kg' : JA.KM_CONTEXT.test(t) ? 'km' : unit;
     if (n !== undefined && n > 0) {
+      // 上限（「3冊以内」「コーヒーは3杯まで」）は積み上げる数ではない
+      const after = t.slice((cm.index ?? 0) + cm[0].length);
+      if (JA.COUNT_CAP.test(after) || (unit === '杯' && JA.CUP_CAP.test(after))) return null;
       if (n === 1 && JA.SINGLE_UNITS.has(unit)) return { kind: 'once' };
       // 届く水準は積み上げる数ではない — 体重・持ち上げる重さ（減らす・増やす語がないとき）、一度にこなす運動の回数
       if (unit === 'kg' && (!JA.KG_CHANGE.test(t) || JA.KG_TARGET.test(t))) return { kind: 'once' };
