@@ -153,6 +153,36 @@ test('시트의 "목표치로 바꾸기" — 다른 유형으로 바꿔 둔 칸�
   assert.equal(retargetFor(full, 'ko'), null);
 });
 
+test('나눠 적기 — 이 칸에 남는 조각의 목표는 저장된 목표와 맞춘다(t1부터 다시 매기지 않는다)', () => {
+  const { splitCells, writeSplit } = require('../src/lib/splitCells');
+  const { READING } = require('../src/theme/chart');
+  let d = written('체중 65kg • 체지방 12%');
+  d = logged(logged(d, 't1', [72, 71, 70]), 't2', [19, 18.5, 18]);
+  const s = suggestKind('체지방 12% + 주 3회 헬스', 'ko');
+  assert.deepEqual(s.split.map((p) => [p.text, p.cfg.kind]), [['체지방 12%', 'target'], ['주 3회 헬스', 'habit']]);
+  const cells = splitCells(d, 0, 0, s.split, READING);
+  const w = writeSplit(d, 0, cells, TODAY, 2);
+  assert.equal(at(w).text, '체지방 12%');
+  // '체지방'은 제 값(19 · 18.5 · 18)을 그대로, 글에서 빠진 '체중'은 값이 있어 그대로 남는다
+  assert.deepEqual(at(w).targets.map((t) => [t.id, t.name]), [['t2', '체지방'], ['t1', '체중']]);
+  assert.deepEqual(at(w).tlog, at(d).tlog);
+  assert.equal(T.targetsInfo(at(w)).items[0].cur, 18);
+  assert.equal(w.themes[0].actions[cells[1].ai].kind, 'habit');
+  // 이름을 고친 조각도 같은 목표다
+  const one = logged(written('체중 65kg'), 't1', [72, 71]);
+  const r = suggestKind('몸무게 65kg + 주 3회 헬스', 'ko');
+  const wr = writeSplit(one, 0, splitCells(one, 0, 0, r.split, READING), TODAY, 2);
+  assert.deepEqual([at(wr).targets.map((t) => [t.id, t.name]), at(wr).tlog], [[['t1', '몸무게']], at(one).tlog]);
+  // 빈칸으로 가는 조각은 처음 읽은 그대로(t1부터)
+  const h = suggestKind('주 3회 헬스 + 체지방 12%', 'ko');
+  const hc = splitCells(d, 0, 0, h.split, READING);
+  assert.deepEqual(hc[1].cfg.targets.map((t) => t.id), ['t1']);
+  // 값이 있는 목표 넷을 둔 채로는 새 목표를 얹을 수 없다 — 나눠 적기를 권하지 않는다
+  let full = written('벤치 80kg • 스쿼트 100kg • 데드 120kg • 로우 70kg');
+  for (const id of ['t1', 't2', 't3', 't4']) full = logged(full, id, [50]);
+  assert.equal(splitCells(full, 0, 0, suggestKind('토익 900점 + 주 3회 헬스', 'ko').split, READING), null);
+});
+
 test('화면: 편집 창 · 빠른 적기가 저장된 칸을 함께 넘긴다', () => {
   const ed = src('src/overlays/CellEditor.tsx');
   assert.match(ed, /const savedRef = useRef\(action\);\n {2}savedRef\.current = action;/);
