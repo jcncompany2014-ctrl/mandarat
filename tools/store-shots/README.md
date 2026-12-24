@@ -70,6 +70,7 @@ A page error, a `console.error`, a missing `testID` or a headline that does not 
 
 - 70 days of logs (2026-08-06 to 2026-10-14), with a different follow-through per area so the wear map is uneven;
 - reflections, weekly reviews, and this week's focus picks;
+- one square with two targets (body fat and muscle), measured every two weeks and picked for today, so frame 2 shows several goals in one square. Its words (`targets`, `read`) are in the language files, short enough that the row is not cut at 350 pt;
 - one archived chart (2025-08-04 to 2026-08-05);
 - `settings.paper` unset, which is the default plain paper (무지).
 

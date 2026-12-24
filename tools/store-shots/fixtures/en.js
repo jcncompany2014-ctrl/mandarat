@@ -8,7 +8,11 @@ const L = {
   archiveNote: 'The workouts stuck. Spanish, try again. Next year: protect the mornings.',
   lastReviewNote: 'Finish the résumé this week',
   areas: [
-    { title: 'Health', actions: ['Work out 3× a week', 'Drink 2 L of water', 'In bed by 11', 'Walk 7,000 steps', 'Quit soda', 'Annual checkup', 'Morning stretch', 'Fewer late snacks'] },
+    { title: 'Health', actions: ['Work out 3× a week', 'Drink 2 L of water', 'In bed by 11', 'Walk 7,000 steps', 'Quit soda', 'Annual checkup', 'Morning stretch', {
+      text: 'Body fat 18%, muscle 70 lb',
+      targets: [{ id: 't1', name: 'Fat', mode: 'level', goal: 18, unit: '%', op: 'lt' }, { id: 't2', name: 'Muscle', mode: 'level', goal: 70, unit: 'lb' }],
+      read: { t1: [22, 21.2, 20.5, 19.8, 19], t2: [65.6, 66.8, 68, 69.1, 70] },
+    }] },
     { title: 'Work', actions: ['Give one talk', 'Quarterly report', 'Lunch with a mentor', 'Update my résumé', 'Learn one new tool', 'Run a team retro', 'Friday work log', 'Certification exam'] },
     { title: 'Learning', actions: [{ text: 'Read 12 books', unit: 'books' }, 'Finish the data course', 'Spanish class', 'Morning pages', 'Try Korean basics', 'Weekly news notes', 'Go to one lecture', 'Notes on what I learn'] },
     { title: 'People', actions: ['Call my parents', 'See an old friend', 'Say thank you', 'Sister’s birthday', 'Host a dinner', 'Write a letter', 'Listen to the end', 'One day volunteering'] },
