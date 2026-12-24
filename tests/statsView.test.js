@@ -258,3 +258,13 @@ test('돌아본 주 한 줄 — 그 주를 닫힌 주로 센다', () => {
   assert.equal(row.line, '3번 · 습관 29%');
   assert.equal(row.note, '괜찮은 주');
 });
+
+test('fitFigure: 칸 폭에 들지 않으면 단위를 뺀다 — 숫자가 하나일 때만', () => {
+  const { fitFigure } = require('../src/lib/statsView');
+  assert.equal(fitFigure('24/64マス', 80, 'ja'), '24/64');
+  assert.equal(fitFigure('24/64マス', 135, 'ja'), '24/64マス');
+  assert.equal(fitFigure('24/64칸', 80, 'ko'), '24/64칸');
+  assert.equal(fitFigure('3 days', 80, 'en'), '3 days');
+  assert.equal(fitFigure('2時間 5分', 20, 'ja'), '2時間 5分', '숫자가 둘이면 그대로');
+  assert.equal(fitFigure('24/64マス', undefined, 'ja'), '24/64マス');
+});

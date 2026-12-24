@@ -11,6 +11,7 @@ import { sundayOf } from './ritual';
 import { ledgerHabitSpeech } from './sheetSpeech';
 import { addedLine, addedSpeech, mindLine } from './ritualView';
 import { calendarWeek, daysLeftInYear } from './home';
+import { unitFits } from './labelFit';
 import { mix, toHex } from '../theme/moods';
 import type { Tokens } from '../theme/tokens';
 
@@ -450,6 +451,19 @@ export function figureParts(text: string): FigurePart[] {
   }
   if (at < text.length) out.push({ t: text.slice(at), unit: true });
   return out.some((p) => !p.unit) ? out : [{ t: text, unit: false }];
+}
+
+/**
+ * 히어로 숫자 글이 칸 폭(width pt)에 들지 않으면 단위를 뺀다 — 숫자가 하나일 때만('2시간 5분'은 그대로).
+ * 좁은 화면에서 '24/64マス'가 '24/64…'로 잘리지 않게(labelFit.unitFits). width를 모르면 그대로.
+ */
+export function fitFigure(text: string, width: number | undefined, l?: Lang): string {
+  if (!width || !(width > 0)) return text;
+  const parts = figureParts(text);
+  const nums = parts.filter((p) => !p.unit);
+  const units = parts.filter((p) => p.unit).map((p) => p.t).join('');
+  if (nums.length !== 1 || !units.trim()) return text;
+  return unitFits(nums[0].t, units, width, l) ? text : nums[0].t;
 }
 
 /** 유형 줄의 링크 — 만다라트에서 정하기 · 그 칸 열어 점수 매기기 · 오늘에서 집중 시작하기 */

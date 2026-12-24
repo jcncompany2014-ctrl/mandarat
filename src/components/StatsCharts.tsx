@@ -10,7 +10,7 @@ import { kindOf } from '../lib/routine';
 import { countInfo } from '../lib/kinds';
 import { targetsInfo } from '../lib/targets';
 import { WEAR_BIN_LABELS, wearBin } from '../lib/review';
-import { WEAR_TONES, figureParts, heatTones, type HeatMap, type MoodDay } from '../lib/statsView';
+import { WEAR_TONES, figureParts, fitFigure, heatTones, type HeatMap, type MoodDay } from '../lib/statsView';
 import { mapCells } from '../lib/mapCells';
 import { themeProgress } from '../store/MandaratContext';
 import { tap } from '../lib/haptics';
@@ -82,7 +82,7 @@ export function Figure({
  * 히어로 칸 하나(목업 .hero-field) — 이름(label print) · 숫자 + 단위(figureField) · 한 줄(meta ink2).
  * 칸 전체가 한 번에 읽힌다(이름 · 소리 말 · 한 줄).
  */
-export const HeroField = memo(function HeroField({ M, label, value, note, extra, extraStrong, speech, sep, maxScale }: {
+export const HeroField = memo(function HeroField({ M, label, value, note, extra, extraStrong, speech, sep, maxScale, width }: {
   M: M;
   label: string;
   value: string;
@@ -95,11 +95,13 @@ export const HeroField = memo(function HeroField({ M, label, value, note, extra,
   /** 읽기 글을 잇는 쉼표(core.listSep) */
   sep: string;
   maxScale?: number;
+  /** 칸의 폭(pt) — 숫자와 단위가 들지 않으면 단위를 뺀다(좁은 화면) */
+  width?: number;
 }) {
   return (
     <View accessible accessibilityLabel={[label, speech, note, extra].filter(Boolean).join(sep)} {...a11yLangProp()} style={{ gap: 2 }}>
       <Text style={[ROLE.label, { color: M.print }]} maxFontSizeMultiplier={maxScale}>{label}</Text>
-      <Figure M={M} text={value} maxScale={maxScale} />
+      <Figure M={M} text={fitFigure(value, width)} maxScale={maxScale} />
       {!!note && <Text style={[ROLE.meta, { color: M.ink2 }]} maxFontSizeMultiplier={maxScale}>{note}</Text>}
       {!!extra && (
         <Text style={[ROLE.meta, { color: extraStrong ? M.ink : M.ink2 }, extraStrong ? { fontFamily: PRETENDARD[600] } : null]} maxFontSizeMultiplier={maxScale}>

@@ -1,7 +1,8 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { PixelRatio, Pressable, View } from 'react-native';
 import { useWindowDimensions } from '../lib/screen';
-import { Text, a11yLangProp } from '../components/AppText';
+import { MAX_SCALE, Text, a11yLangProp } from '../components/AppText';
+import { lineFits } from '../lib/labelFit';
 import { Header, LineRow, RowDivider, pressedRow } from '../components/common';
 import { DyeMark, FilterLine, InLink, Section, type FilterItem } from '../components/kit';
 import { ColourMap, MAP_MAX, WeekBars, l1Width, type WeekBarDay } from '../components/chart';
@@ -44,6 +45,10 @@ const NOTE_ROWS = 3;
 const REVIEW_PAGE = 30;
 /** 이 글자 크기부터 히어로의 지도를 숫자 아래로 내린다 */
 const STACK_SCALE = 1.35;
+/** 히어로의 숫자 칸과 지도 사이 */
+const HERO_GAP = 24;
+/** 범위 줄에서 낱말과 범위 글 사이 */
+const RANGE_GAP = 12;
 const GUTTER = GEO.gutter;
 /** 구역 사이(build-plan Wave 2: 30, 히어로 32) */
 const SECTION_GAP = GEO.sectionGap;
@@ -81,6 +86,9 @@ export const Stats = memo(function Stats() {
   const { width: winW, fontScale } = useWindowDimensions();
   const contentW = Math.max(0, winW - GUTTER * 2);
   const [scope, setScope] = useState<Scope>('week');
+  // 범위 줄의 폭과 낱말(이번 주 · 10주 · 올해)의 폭 — 범위 글이 옆에 드는지 본다
+  const [rangeRow, setRangeRow] = useState(0);
+  const [scopesW, setScopesW] = useState(0);
 
   const now = new Date();
   const tk = ymd(now);
@@ -163,15 +171,24 @@ export const Stats = memo(function Stats() {
       />
 
       {/* 범위 줄 — 고른 기간 하나만 아래에 그린다 */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: GUTTER, marginTop: 18 }}>
-        <FilterLine M={M} items={scopes} value={scope} onChange={setScope} variant="scope" />
-        <Text
-          style={[ROLE.label, { flex: 1, minWidth: 0, textAlign: 'right', color: M.print }]}
-          numberOfLines={1}
-          accessibilityLabel={range.say ?? range.text}
-        >
-          {range.text}
-        </Text>
+      {/* 범위 글은 낱말 옆에 온전히 들 때만 — 좁은 화면의 영어에서 'O.'로 잘렸다(범위는 아래 구역의 글과 머리 줄에도 있다) */}
+      <View
+        onLayout={(e) => setRangeRow(e.nativeEvent.layout.width)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: RANGE_GAP, paddingHorizontal: GUTTER, marginTop: 18 }}
+      >
+        <View onLayout={(e) => setScopesW(e.nativeEvent.layout.width)}>
+          <FilterLine M={M} items={scopes} value={scope} onChange={setScope} variant="scope" />
+        </View>
+        {(!rangeRow || !scopesW
+          || lineFits(range.text, ROLE.label.fontSize ?? 13, (rangeRow - GUTTER * 2 - scopesW - RANGE_GAP) / Math.min(MAX_SCALE, Math.max(1, fontScale)), l)) && (
+          <Text
+            style={[ROLE.label, { flex: 1, minWidth: 0, textAlign: 'right', color: M.print }]}
+            numberOfLines={1}
+            accessibilityLabel={range.say ?? range.text}
+          >
+            {range.text}
+          </Text>
+        )}
       </View>
 
       {scope === 'week' && (
@@ -236,6 +253,9 @@ const Hero = memo(function Hero({ M, m, l, streak, todayHas, done, month, hasDat
 }) {
   const cell = heroCell(measure);
   const mapH = l1Width(cell);
+  const { fontScale } = useWindowDimensions();
+  // 숫자 칸의 폭 — 지도 옆에 놓일 때만(쌓으면 본문 폭이라 넉넉하다). 글자 크기 설정만큼 좁게 본다
+  const fieldW = stacked ? undefined : (measure - mapH - HERO_GAP) / Math.min(STACK_SCALE, Math.max(1, fontScale));
   const fields = (
     <View style={{ flex: stacked ? undefined : 1, minWidth: 0, justifyContent: 'space-between', paddingVertical: 2, gap: 18, minHeight: stacked ? undefined : mapH }}>
       <HeroField
@@ -248,6 +268,7 @@ const Hero = memo(function Hero({ M, m, l, streak, todayHas, done, month, hasDat
         speech={streakSpeech(streak, todayHas, l)}
         sep={m.core.listSep}
         maxScale={STACK_SCALE}
+        width={fieldW}
       />
       <HeroField
         M={M}
@@ -257,13 +278,14 @@ const Hero = memo(function Hero({ M, m, l, streak, todayHas, done, month, hasDat
         speech={m.chart.doneOf64Say({ done })}
         sep={m.core.listSep}
         maxScale={STACK_SCALE}
+        width={fieldW}
       />
     </View>
   );
   const onBlock = (b: number | 'c') => { tap(); if (b === 'c') go('grid'); else go('detail', b); };
   const chart = <ColourMap themes={themes} level="L1" cell={cell} onPressBlock={onBlock} />;
   return (
-    <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 18 : 24, paddingHorizontal: GUTTER, marginTop: 18 }}>
+    <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 18 : HERO_GAP, paddingHorizontal: GUTTER, marginTop: 18 }}>
       {fields}
       {chart}
     </View>

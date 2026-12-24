@@ -78,3 +78,23 @@ test('영어·일본어 이름도 넘치면 말줄임', () => {
   assert.deepEqual(labelLines('Side project', 50, 11.5, 'en'), ['Side', 'project']);
   assert.deepEqual(labelLines('健康な体', 30, 11.5, 'ja'), ['健康', 'な体']);
 });
+
+test('unitFits: 숫자와 단위가 한 줄에 들 때만 단위를 그린다(숫자는 줄이지 않는다)', () => {
+  const { unitFits } = require('../src/lib/labelFit');
+  // 320pt 화면의 히어로 숫자 칸(80pt): 한국어 '칸'은 들고, 'マス'와 'squares'는 넘친다
+  assert.equal(unitFits('24/64', '칸', 80, 'ko'), true);
+  assert.equal(unitFits('24/64', 'マス', 80, 'ja'), false);
+  assert.equal(unitFits('24/64', 'squares', 80, 'en'), false);
+  // 375 · 393pt 화면(135pt)에서는 세 언어 모두 든다
+  for (const [u, l] of [['칸', 'ko'], ['マス', 'ja'], ['squares', 'en']]) assert.equal(unitFits('64/64', u, 135, l), true);
+  assert.equal(unitFits('78', 'days', 80, 'en'), true);
+  // 폭을 모르면 그린다
+  assert.equal(unitFits('24/64', 'squares', 0, 'en'), true);
+});
+
+test('lineFits: 곁글이 남은 폭에 들 때만', () => {
+  const { lineFits } = require('../src/lib/labelFit');
+  assert.equal(lineFits('Oct 12 – 18', 13, 30, 'en'), false);
+  assert.equal(lineFits('Oct 12 – 18', 13, 90, 'en'), true);
+  assert.equal(lineFits('10월 12일 – 18일', 13, 0, 'ko'), true);
+});

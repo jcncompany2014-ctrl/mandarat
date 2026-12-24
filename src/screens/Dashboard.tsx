@@ -20,7 +20,8 @@ import { GUIDE_FILL_TARGET, GUIDE_STEP_COUNT, canPickAny, guideSteps, type Guide
 import { ritualTarget, weekPriority } from '../lib/ritual';
 import { homeSummary, todaySummary } from '../lib/a11y';
 import { yearClosePrompt } from '../lib/archive';
-import { useMsg } from '../i18n/react';
+import { useLang, useMsg } from '../i18n/react';
+import { unitFits } from '../lib/labelFit';
 import { HOME, areaLine, heroLeft, heroMapCell, homeEyebrow, homeGate, homeList, showsFillLine } from '../lib/home';
 import { fmtDateLong, fmtRange } from '../lib/text';
 import { showNextBlank } from './gridMemory';
@@ -122,6 +123,7 @@ export const Dashboard = memo(function Dashboard() {
             leftSay={left.say}
             minHeight={stacked ? undefined : l1Width(cell)}
             stacked={stacked}
+            width={stacked ? 0 : (measure - l1Width(cell) - HOME.heroGap) / Math.min(HERO_SCALE, Math.max(1, fontScale))}
           />
           <ColourMap
             level="L1"
@@ -235,24 +237,31 @@ const HomeHeader = memo(function HomeHeader({ M, eyebrow, goal, summary, onSetti
   );
 });
 
+/** 히어로 숫자 칸의 글자가 커지는 한도(더 큰 텍스트) */
+const HERO_SCALE = 1.4;
+
 /** 히어로의 숫자 칸 하나 — 인쇄된 이름(label) 위, 숫자(figureField) + 단위(unit) 아래. 소리로는 숫자를 말로 */
 function HeroField({ M, label, figure, unit, say }: { M: M; label: string; figure: string; unit?: string; say: string }) {
   return (
     <View accessible accessibilityLabel={say} style={{ gap: HOME.fieldGap }}>
-      <Text style={[ROLE.label, { color: M.print }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>{label}</Text>
+      <Text style={[ROLE.label, { color: M.print }]} numberOfLines={1} maxFontSizeMultiplier={HERO_SCALE}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-        <Text style={[ROLE.figureField, { color: M.ink, fontVariant: ['tabular-nums'] }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>{figure}</Text>
-        {!!unit && <Text style={[ROLE.unit, { color: M.ink2 }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>{unit}</Text>}
+        <Text style={[ROLE.figureField, { color: M.ink, fontVariant: ['tabular-nums'] }]} numberOfLines={1} maxFontSizeMultiplier={HERO_SCALE}>{figure}</Text>
+        {!!unit && <Text style={[ROLE.unit, { color: M.ink2 }]} numberOfLines={1} maxFontSizeMultiplier={HERO_SCALE}>{unit}</Text>}
       </View>
     </View>
   );
 }
 
 /** 히어로 숫자 칸 셋 — 지도 높이(minHeight)에 고르게(space-between). 더 큰 텍스트에서는 지도 위에 한 줄로(넘치면 접는다) */
-const HeroFields = memo(function HeroFields({ M, today, todaySay, done, left, leftLabel, leftSay, minHeight, stacked }: {
+const HeroFields = memo(function HeroFields({ M, today, todaySay, done, left, leftLabel, leftSay, minHeight, stacked, width }: {
   M: M; today: string; todaySay: string; done: number; left: number; leftLabel: string; leftSay: string; minHeight?: number; stacked: boolean;
+  /** 숫자 칸의 폭(pt, 글자 크기 설정만큼 좁게 본 값) — 단위가 숫자와 한 줄에 들지 않으면 단위를 뺀다. 0이면 넉넉하다 */
+  width: number;
 }) {
   const m = useMsg();
+  const l = useLang();
+  const unit = (figure: string, u: string) => (unitFits(figure, u, width, l) ? u : undefined);
   return (
     <View
       style={stacked
@@ -260,8 +269,8 @@ const HeroFields = memo(function HeroFields({ M, today, todaySay, done, left, le
         : { flex: 1, minWidth: 0, minHeight, justifyContent: 'space-between', paddingVertical: HOME.heroPadY }}
     >
       <HeroField M={M} label={m.home.heroToday} figure={today} say={todaySay} />
-      <HeroField M={M} label={m.home.heroDone} figure={`${done}/64`} unit={m.home.unitCells} say={m.home.sumDone({ n: done })} />
-      <HeroField M={M} label={leftLabel} figure={`${left}`} unit={m.home.unitDays({ n: left })} say={leftSay} />
+      <HeroField M={M} label={m.home.heroDone} figure={`${done}/64`} unit={unit(`${done}/64`, m.home.unitCells)} say={m.home.sumDone({ n: done })} />
+      <HeroField M={M} label={leftLabel} figure={`${left}`} unit={unit(`${left}`, m.home.unitDays({ n: left }))} say={leftSay} />
     </View>
   );
 });
