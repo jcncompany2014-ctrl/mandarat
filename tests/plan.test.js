@@ -133,10 +133,10 @@ test('목표 → 묶음: 일본어 · 영어 목표', () => {
   assert.equal(matchedPack('Restaurant list'), null);
 });
 
-test('묶음은 열다섯, 저마다 서로 다른 여덟 무리이고 모두 있는 무리다', () => {
+test('묶음은 스물셋, 저마다 서로 다른 여덟 무리이고 모두 있는 무리다', () => {
   const ids = new Set(Object.values(DOMAINS).flat());
-  assert.equal(PACKS.length, 15);
-  assert.equal(new Set(PACKS.map((p) => p.id)).size, 15);
+  assert.equal(PACKS.length, 23);
+  assert.equal(new Set(PACKS.map((p) => p.id)).size, 23);
   assert.equal(PACKS[PACKS.length - 1].id, 'balance');
   assert.ok(PACKS.findIndex((p) => p.id === 'startup') < PACKS.findIndex((p) => p.id === 'saving'));
   for (const p of PACKS) {
@@ -437,4 +437,35 @@ test('자료: 기본 영역 이름과 템플릿의 영역 이름 — 채워진 �
     }
   }
   assert.equal(predictedPack('ㅁㄴㅇㄹ'), null);
+});
+
+test('목표 → 묶음: 유학 · 기술 · 선수 · 논문 · 대학 생활 · 은퇴 · 살림 · 취미도 제 여덟 영역을 찾는다', () => {
+  const table = [
+    ['유학 준비', 'abroad'], ['워킹홀리데이', 'abroad'], ['영어 유학', 'abroad'], ['留学準備', 'abroad'], ['Study abroad', 'abroad'],
+    ['코딩 공부', 'skill'], ['AI 공부', 'skill'], ['エンジニアになる', 'skill'], ['Become a developer', 'skill'],
+    ['아이돌 데뷔', 'athlete'], ['프로게이머', 'athlete'], ['골프 대회 우승', 'athlete'], ['甲子園出場', 'athlete'], ['Win the championship', 'athlete'],
+    ['박사 논문 완성', 'thesis'], ['修士論文を書く', 'thesis'], ['Finish my PhD', 'thesis'],
+    ['대학 생활 즐기기', 'campus'], ['大学生活を楽しむ', 'campus'], ['Survive freshman year', 'campus'],
+    ['은퇴 준비', 'retire'], ['인생 2막', 'retire'], ['老後に備える', 'retire'], ['Retire by 50', 'retire'],
+    ['미니멀 라이프', 'living'], ['독립하기', 'living'], ['一人暮らしを始める', 'living'], ['Declutter my life', 'living'],
+    ['피아노 배우기', 'hobby'], ['골프 싱글', 'hobby'], ['ピアノを習う', 'hobby'], ['Learn guitar', 'hobby'],
+    // 더 좁은 말이 있으면 그쪽이 이긴다
+    ['대학원 합격', 'exam'], ['개발자 이직', 'jobchange'], ['유학 자금 모으기', 'saving'], ['수영 배우기', 'fitness'], ['댄스로 다이어트', 'diet'],
+    ['웹소설 작가 데뷔', 'writer'], ['마라톤 완주 메달', 'marathon'], ['연구원으로 취업', 'jobchange'], ['退職して世界一周', 'travel'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('목표 → 묶음: 낱말 속에 든 열쇠말에 속지 않는다', () => {
+  const table = [
+    // '아이'는 낱말로만 — 아이돌 · 아이디어 · 아이폰은 가족이 아니다
+    ['아이와 주말 보내기', 'family'], ['우리 아이들과 여행', 'family'], ['아이디어 노트 만들기', null], ['아이폰 앱 출시', 'startup'],
+    // '일주'는 낱말로만 — 일주일은 여행이 아니다
+    ['제주 일주', 'travel'], ['일주일에 책 한 권', 'reading'], ['일주일에 세 번 운동', 'fitness'],
+    // 같은 길이로 겨루던 말
+    ['마음 건강 되찾기', 'wellness'], ['주식 투자 공부', 'saving'], ['投資の勉強', 'saving'], ['신입사원 적응', 'growth'], ['독립 출판', 'writer'],
+    ['Lead a healthier life', 'fitness'], ['Research new job options', 'jobchange'], ['Draft my novel', 'writer'], ['Feel accepted', null], ['Excel at work', null],
+    ['마음 비우기', 'wellness'], ['기타 등등 정리', null], ['사진 정리하기', null],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
 });

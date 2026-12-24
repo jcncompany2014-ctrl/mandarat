@@ -19,6 +19,8 @@ export const planKey = (s: string) => norm(s).replace(/\s+/g, '');
 
 const TOKEN_SPLIT = /[\s·,/&+()[\]\-_:;.!?~|]+/;
 const KO_PARTICLE = /^(을|를|이|가|은|는|도|과|와|의|에|로|으로|만|부터|까지|에서)$/;
+/** 낱말 열쇠말('=아이') 뒤에 붙어도 되는 말 — '아이들과' · '아이에게' */
+const KO_WORD_TAIL = /^(들)?(을|를|이|가|은|는|도|과|와|의|에|로|으로|만|부터|까지|에서|랑|이랑|에게|한테|하고)?$/;
 const HANGUL = /[가-힯]/;
 const KANJI_KATA = /[㐀-䶿一-鿿゠-ヿ]/;
 const HIRAGANA = /[぀-ゟ]/;
@@ -69,8 +71,18 @@ function singleHit(k: string, p: Probe): boolean {
   return false;
 }
 
+/** '='로 시작하는 열쇠말은 낱말 하나로 떨어져 있을 때만 맞는다 — '=아이'가 '아이돌' · '아이디어'에, '=일주'가 '일주일'에 맞지 않게 */
+function wordHit(k: string, p: Probe): boolean {
+  if (HANGUL.test(k)) return p.tokens.some((t) => t === k || (t.startsWith(k) && KO_WORD_TAIL.test(t.slice(k.length))));
+  return singleHit(k, p);
+}
+
 /** 열쇠말 하나가 글에 맞는 정도 — 맞지 않으면 0, 맞으면 열쇠말의 길이(긴 말이 이긴다) */
 function keyScore(l: Lang, key: string, p: Probe): number {
+  if (key.startsWith('=')) {
+    const w = norm(key.slice(1)).replace(/\s+/g, '');
+    return w && wordHit(w, p) ? [...w].length : 0;
+  }
   const k = norm(key);
   if (!k) return 0;
   if (l === 'en') return enWord(k).test(p.text) ? k.replace(/\s+/g, '').length : 0;

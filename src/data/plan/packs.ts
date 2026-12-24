@@ -3,9 +3,13 @@
 import type { PlanPackShape } from './types';
 
 export const PACKS: readonly PlanPackShape[] = [
+  // 유학 · 워홀 — 어학 · 시험 · 여행의 말과 겹칠 때 먼저('유학 영어')
+  { id: 'abroad', groups: ['language', 'exam', 'saving', 'portfolio', 'network', 'health', 'adventure', 'mind'] },
   { id: 'marathon', groups: ['run', 'strength', 'stretch', 'diet', 'sleep', 'rest', 'mind', 'routine'] },
   { id: 'diet', groups: ['diet', 'run', 'strength', 'sleep', 'routine', 'mind', 'checkup', 'rest'] },
   { id: 'fitness', groups: ['strength', 'run', 'stretch', 'diet', 'sleep', 'rest', 'checkup', 'routine'] },
+  // 일에 쓰는 기술(코딩 · 편집) — '코딩 공부'는 시험보다 먼저
+  { id: 'skill', groups: ['study', 'course', 'review', 'portfolio', 'expertise', 'network', 'routine', 'health'] },
   { id: 'exam', groups: ['exam', 'study', 'review', 'routine', 'sleep', 'health', 'mind', 'rest'] },
   { id: 'language', groups: ['language', 'course', 'reading', 'writing', 'review', 'routine', 'community', 'travel'] },
   { id: 'jobchange', groups: ['jobhunt', 'portfolio', 'expertise', 'network', 'study', 'money', 'health', 'mind'] },
@@ -17,6 +21,14 @@ export const PACKS: readonly PlanPackShape[] = [
   { id: 'family', groups: ['family', 'partner', 'parenting', 'home', 'money', 'health', 'friends', 'mind'] },
   { id: 'wellness', groups: ['mind', 'rest', 'sleep', 'health', 'journal', 'people', 'hobby', 'digital'] },
   { id: 'travel', groups: ['travel', 'saving', 'language', 'adventure', 'health', 'create', 'friends', 'budget'] },
+  // 선수 · 무대에 서는 사람(우승 · 데뷔 · 오디션)
+  { id: 'athlete', groups: ['expertise', 'results', 'health', 'routine', 'sleep', 'review', 'network', 'mind'] },
+  { id: 'thesis', groups: ['writing', 'study', 'reading', 'review', 'routine', 'network', 'health', 'mind'] },
+  { id: 'campus', groups: ['study', 'exam', 'friends', 'community', 'language', 'jobhunt', 'health', 'adventure'] },
+  { id: 'retire', groups: ['money', 'invest', 'health', 'hobby', 'people', 'study', 'home', 'adventure'] },
+  { id: 'living', groups: ['home', 'budget', 'digital', 'routine', 'rest', 'mind', 'health', 'people'] },
+  // 취미로 배우는 것(악기 · 그림 · 운동) — 겹치면 앞의 묶음이 이긴다('수영'은 운동)
+  { id: 'hobby', groups: ['hobby', 'course', 'review', 'routine', 'create', 'community', 'adventure', 'rest'] },
   // 기본 여덟 영역(건강 · 커리어 · 자기계발 · 관계 · 재정 · 취미 · 마음챙김 · 모험) — 맞는 묶음이 없을 때
   { id: 'balance', groups: ['health', 'career', 'study', 'people', 'money', 'hobby', 'mind', 'adventure'] },
 ];
