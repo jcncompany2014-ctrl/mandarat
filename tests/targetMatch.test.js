@@ -97,6 +97,25 @@ test('짝이 없는 예전 목표 — 적은 값이 있으면 조용히 지우�
   assert.deepEqual(at(reworded(empty, '토익 900점')).targets.map((t) => [tag(t.id), t.name]), [['+', '토익']]);
 });
 
+test('하는 목표는 이름이 같을 때만 같은 목표다 — 해낸 표시가 그 자리에 새로 적은 다른 목표로 옮겨 가지 않는다', () => {
+  let d = written('토익 900점 • 오픽 AL');
+  assert.deepEqual(at(d).targets.map((t) => [t.id, t.name, t.mode]), [['t1', '토익', 'level'], ['t2', '오픽 AL', 'check']]);
+  d = T.checkTarget(logged(d, 't1', [800]), 0, 0, 't2', DAYS[1]);
+  assert.equal(T.targetsInfo(at(d)).items[1].met, true);
+  // 해낸 '오픽 AL' 자리에 다음 목표를 적었다 — 새 목표는 해내지 않은 채로, 해낸 목표는 그대로 남는다
+  const e = reworded(d, '토익 900점 • JLPT N2');
+  assert.deepEqual(at(e).targets.map((t) => [tag(t.id), t.name]), [['t1', '토익'], ['+', 'JLPT N2'], ['t2', '오픽 AL']]);
+  assert.deepEqual(T.targetsInfo(at(e)).items.map((x) => x.met), [false, false, true]);
+  assert.deepEqual(at(e).tlog, at(d).tlog);
+  // 이름이 그대로면 자리가 바뀌어도 해낸 표시가 따라간다
+  const moved = reworded(d, '오픽 AL • 토익 900점');
+  assert.deepEqual(at(moved).targets.map((t) => [t.id, t.name]), [['t2', '오픽 AL'], ['t1', '토익']]);
+  assert.deepEqual(at(moved).tlog, at(d).tlog);
+  // 아직 해내지 않은 목표는 예전처럼 새 목표로 바뀐다
+  const open = written('토익 900점 • 오픽 AL');
+  assert.deepEqual(at(reworded(open, '토익 900점 • JLPT N2')).targets.map((t) => [tag(t.id), t.name]), [['t1', '토익'], ['+', 'JLPT N2']]);
+});
+
 test('값이 있는 목표를 두면 네 개를 넘을 때는 바꾸지 않는다(권하지 않는다)', () => {
   let d = written('벤치 80kg • 스쿼트 100kg • 데드 120kg');
   d = logged(logged(logged(d, 't1', [60]), 't2', [80]), 't3', [100]);

@@ -624,6 +624,7 @@ type SavedGoals = Pick<Action, 'targets' | 'tlog'>;
  * 1) 이름 · 방법 · 단위가 같은 목표.
  * 2) 남은 것 가운데 방법 · 단위 · 목표 수가 같은 것이 양쪽에 하나씩이면 같은 목표다.
  * 3) 그러고도 남은 것 가운데 방법 · 단위가 같은 것이 양쪽에 하나씩이면 같은 목표다(이름만 고친 것 — '체중' → '몸무게').
+ * 하는 목표(수도 단위도 없다)는 1)로만 잇는다 — 2) · 3)으로 이으면 해낸 표시가 그 자리에 새로 적은 다른 목표로 옮겨 간다.
  * 짝이 없는 새 목표는 이 칸이 쓴 적 없는 이름표를 쓴다 — 이번 편집에서 뺀 목표와 적은 기록이 남은 이름표도 다시 쓰지 않는다.
  * 목표가 없던 칸이 처음 읽는 목표는 방법 · 단위 · 이름에서 정해지는 이름표(두 기기가 같은 글을 읽으면 같다), 목표가 있던 칸에 더하는 목표는 무작위(random).
  * 짝이 없는 예전 목표에 적은 기록이 있으면 조용히 지우지 않고 뒤에 그대로 둔다(빼려면 목표 줄에서 직접 뺀다).
@@ -655,9 +656,9 @@ export function matchTargets(
       groups.set(k, g);
       return g;
     };
-    for (const o of old) if (!taken.has(o.id)) group(o).olds.push(o);
+    for (const o of old) if (!taken.has(o.id) && o.mode !== 'check') group(o).olds.push(o);
     fresh.forEach((t, i) => {
-      if (!pair.has(i)) group(t).news.push(i);
+      if (!pair.has(i) && t.mode !== 'check') group(t).news.push(i);
     });
     for (const g of groups.values()) if (g.olds.length === 1 && g.news.length === 1) tie(g.news[0], g.olds[0]);
   }
