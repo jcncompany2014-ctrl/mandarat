@@ -126,6 +126,29 @@ test('유형 바꾸기 — 같은 목표의 쌓기는 지금까지 쌓은 수와
   assert.deepEqual(next.dayLog, { [D1]: ['0-0'], [D2]: ['0-0'] }, '그날 기록도 칸에 남는다');
 });
 
+test('유형 바꾸기 — 쌓기에서 나중에 줄인 수가 있어도 바꾼 뒤의 수는 쌓기가 보이던 수와 같다', () => {
+  const SAVE = { id: 't1', name: '저축', mode: 'sum', goal: 1000, unit: '만 원' };
+  // 100 · 200을 더하고 다른 날 150을 줄였다 — 줄인 수는 그날 더한 수에서만 빠져 앞선 날의 합(300)이 지금까지의 수(150)보다 크다
+  let d = docWith({ kind: 'count', goal: 1000, unit: '만 원' });
+  d = K.addCount(K.addCount(K.addCount(d, 0, 0, 100, D1), 0, 0, 200, D2), 0, 0, -150, D3);
+  assert.deepEqual([at(d).count, at(d).log], [150, { [D1]: 100, [D2]: 200 }]);
+  const next = H.configCell(d, 0, 0, { kind: 'target', targets: [SAVE, FAT] }, D3, 1_760_000_000_000);
+  assert.equal(T.targetsInfo(at(next)).items[0].cur, 150);
+  // 넘치는 만큼은 가까운 날부터 덜어 낸다
+  assert.deepEqual([at(next).targets[0].base, at(next).tlog], [undefined, { t1: { [D1]: 100, [D2]: 50 } }]);
+  assert.deepEqual([next.dayLog[D1], next.dayLog[D2]], [['0-0'], ['0-0']]);
+  // 하루치가 다 덜리면 그날은 칸에서 떼어 둔다(그날 기록에는 남는다)
+  const less = docWith({ kind: 'count', goal: 1000, unit: '만 원', count: 100, log: { [D1]: 100, [D2]: 200 } });
+  const cut = H.configCell({ ...less, dayLog: { [D1]: ['0-0'], [D2]: ['0-0'] } }, 0, 0, { kind: 'target', targets: [SAVE] }, D3, 1_760_000_000_000);
+  assert.deepEqual([T.targetsInfo(at(cut)).items[0].cur, at(cut).tlog], [100, { t1: { [D1]: 100 } }]);
+  assert.deepEqual(cut.dayLog[D1], ['0-0']);
+  assert.ok(cut.dayLog[D2].every((k) => H.isArchivedKey(k)));
+  // 소수도 어긋나지 않는다
+  const frac = docWith({ kind: 'count', goal: 10, unit: 'km', count: 0.3, log: { [D1]: 0.1, [D2]: 0.2, [D3]: 0.3 } });
+  const f = H.configCell(frac, 0, 0, { kind: 'target', targets: [{ id: 't1', name: '달리기', mode: 'sum', goal: 10, unit: 'km' }] }, D3, 1);
+  assert.deepEqual([T.targetsInfo(at(f)).items[0].cur, at(f).tlog], [0.3, { t1: { [D1]: 0.1, [D2]: 0.2 } }]);
+});
+
 test('목표 고치기 — 수를 바꾸면 기록은 그대로 두고 달성을 다시 정하고, 뺀 목표의 기록과 그 목표만 적은 날은 함께 빠진다', () => {
   let d = docWith({ kind: 'target', targets: [FAT, MUSCLE] });
   d = T.readTarget(d, 0, 0, 't1', 10, D1);

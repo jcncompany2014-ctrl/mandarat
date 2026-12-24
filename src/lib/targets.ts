@@ -279,7 +279,7 @@ export function checkTarget<T extends CellDoc>(doc: T, ti: number, ai: number, i
 
 /**
  * 칸에 목표 묶음을 입힐 때 바뀌는 값 — targets · tlog · done.
- * - 쌓기에서 왔고 목표 수 · 단위가 같은 더하는 목표가 있으면 지금까지 쌓은 수와 날마다 더한 수를 그대로 이어받는다.
+ * - 쌓기에서 왔고 목표 수 · 단위가 같은 더하는 목표가 있으면 지금까지 쌓은 수와 날마다 더한 수를 이어받는다 — 보이는 수는 쌓기 때와 같다.
  * - 빠진 목표의 기록은 지운다. 방법이 바뀐 목표(재기 ↔ 더하기)의 기록도 뜻이 달라져 지운다.
  * - 정한 것이 바뀌면 모두 닿았는지로 칸 달성을 다시 정한다. 다른 유형에서 처음 올 때 이미 달성한 칸은 달성 그대로.
  */
@@ -297,8 +297,20 @@ export function targetsConfig(a: Action, targets: Target[] | undefined, was: Act
     const heir = targets.find((t) => t.mode === 'sum' && !tlog[t.id] && t.goal === goal && (t.unit ?? '') === cleanUnit(a.unit));
     if (heir) {
       const logged = Object.fromEntries(Object.entries(a.log ?? {}).filter(([, n]) => n > 0));
+      const count = a.count ?? 0;
+      // 쌓기에서 줄인 수는 그날 더한 수에서만 빠진다(kinds.addCount) — 앞선 날에 더한 수의 합이 지금까지의 수보다 클 수 있다.
+      // 넘치는 만큼을 가까운 날부터 덜어 내, 바꾼 뒤에도 쌓기가 보이던 수 그대로 보이게 한다(더하는 목표에서 뺄 때와 같은 차례 — addTarget)
+      let over = round2(Object.values(logged).reduce((s, n) => s + n, 0) - count);
+      for (const d of Object.keys(logged).sort().reverse()) {
+        if (over <= 0) break;
+        const cut = Math.min(logged[d], over);
+        over = round2(over - cut);
+        const rest = round2(logged[d] - cut);
+        if (rest > 0) logged[d] = rest;
+        else delete logged[d];
+      }
       const sum = round2(Object.values(logged).reduce((s, n) => s + n, 0));
-      const base = round2(Math.max(0, (a.count ?? 0) - sum));
+      const base = round2(Math.max(0, count - sum));
       if (Object.keys(logged).length > 0) tlog[heir.id] = logged;
       list = targets.map((t) => (t === heir ? { ...t, ...(base > 0 ? { base } : {}) } : t));
     }
