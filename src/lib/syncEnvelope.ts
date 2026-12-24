@@ -14,7 +14,7 @@ import { extraLogKey, kindOf, rolloverToday } from './routine';
 import { unionArchives } from './archive';
 import { cleanSyncMeta, type SyncMeta } from './syncMeta';
 import { changedPaths, dayStartOf, epochReset, stampDayRoll, stampLocal } from './syncLocal';
-import { adoptMerged, isNewer, materialize, mergeAll, replicaOf, topStamp, type NewerReplica, type Replica } from './syncMerge';
+import { adoptMerged, dropClearedGoals, isNewer, materialize, mergeAll, replicaOf, topStamp, type NewerReplica, type Replica } from './syncMerge';
 import { pathOf } from './syncProject';
 import { msOf, observe, type Stamp } from './syncStamp';
 import { SYNC_FIELD } from './syncCommitBase';
@@ -158,7 +158,7 @@ export function rollMerged(doc: MandaratDoc, clock: Readonly<Record<string, Stam
 
 /**
  * 다른 기기의 복제본을 지금 이 기기의 문서·메타와 합친다(순수). 받은 복제본이 더 새 앱의 것이면 아무것도 바꾸지 않는다.
- * 합친 뒤 materialize(M1–M2)와 이 기기 날짜로 하루 정리(M3, rollMerged)를 하고, 그 둘로 바뀐 것에만 이 기기 도장을 찍는다
+ * 합친 뒤 비운 칸에 남은 목표 치우기(dropClearedGoals) · materialize(M1–M2)와 이 기기 날짜로 하루 정리(M3, rollMerged)를 하고, 그것들로 바뀐 것에만 이 기기 도장을 찍는다
  * (정리로 뺀 오늘 담은 칸에 지운 표시가 없으면 다른 기기가 다음에 되살린다) — 다듬기는 지금 도장, 정리로 뺀 것은
  * 오늘이 시작된 때의 도장(stampDayRoll). 시계는 받은 가장 큰 도장 뒤로 당긴다.
  * changed: 문서가 바뀌었는가 — 아니면 doc은 localDoc 그대로(같은 객체).
@@ -174,7 +174,7 @@ export function joinRemote(
   const m = mergeAll(replicaOf(localDoc, localMeta), [remote]);
   if (isNewer(m)) return { doc: localDoc, meta: localMeta, changed: false };
   const dayStart = dayStartOf(todayKey, wall);
-  const tidy = materialize(m.doc);
+  const tidy = materialize(dropClearedGoals(m.doc));
   const tidied = stampLocal(m.doc, tidy, adoptMerged(localMeta, m), wall);
   const next = rollMerged(tidy, tidied.clock, todayKey, dayStart);
   const meta = observe(stampDayRoll(tidy, next, tidied, wall, dayStart), topStamp(m), wall);

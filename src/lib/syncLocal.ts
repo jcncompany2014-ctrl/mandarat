@@ -57,6 +57,7 @@ function cellRegs(a: Action, k: string, put: Emit): void {
   const cfg: Record<string, unknown> = {};
   for (const f of CFG_KEYS) if (a[f] !== undefined) cfg[f] = a[f];
   put(pathOf('c', k, 'cfg'), cfg);
+  if (a.targets !== undefined) put(pathOf('c', k, 'tg'), a.targets);
   if (a.count !== undefined) put(pathOf('c', k, 'n'), a.count);
   for (const day of Object.keys(a.log ?? {})) put(pathOf('c', k, 'log', day), (a.log as Record<string, number>)[day]);
   for (const id of Object.keys(a.tlog ?? {})) {
@@ -223,7 +224,24 @@ function stampChanges(changes: Changes, meta: SyncMeta, wall: number): SyncMeta 
  * 바뀐 것이 없으면 meta를 그대로 돌려준다.
  */
 export function stampLocal(prev: MandaratDoc, next: MandaratDoc, meta: SyncMeta, wall: number): SyncMeta {
-  return stampChanges(changedPaths(prev, next), meta, wall);
+  return stampChanges(withGoalsCleared(changedPaths(prev, next)), meta, wall);
+}
+
+/**
+ * 칸을 비웠으면 그 칸의 목표들(c/<k>/tg)에도 지운 표시를 남긴다 — 이 기기가 그 목표를 본 적이 없어도.
+ * 목표들은 설정 묶음과 따로 맞추므로(syncProject CFG_KEYS), 표시가 없으면 다른 기기가 정해 둔 목표가 비운 칸에 그대로 남아
+ * 그 자리에 새로 적은 실천으로 이어진다. 칸 비우기가 목표를 지우는 단 하나의 길이다.
+ */
+function withGoalsCleared(changes: Changes): Changes {
+  let out = changes;
+  for (const [p, c] of changes) {
+    if (c.to !== '' || typeof c.from !== 'string' || c.from === '' || !p.startsWith('c/') || !p.endsWith('/text')) continue;
+    const tg = `${p.slice(0, -4)}tg`;
+    if (changes.has(tg)) continue;
+    if (out === changes) out = new Map(changes);
+    out.set(tg, { from: undefined, to: undefined });
+  }
+  return out;
 }
 
 /** 오늘 목록의 경로인가 — 담은 칸(tk/<칸>)과 직접 추가한 할 일(x/<id> · x/<id>/done) */

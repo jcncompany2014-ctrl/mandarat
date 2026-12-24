@@ -217,7 +217,7 @@ test('투영 범위: 모든 필드를 채운 문서가 빈 local에서 그대로
   assert.deepEqual([...LOCAL_FIELDS].sort(), ['todayDate', 'version']);
   // 칸 필드는 글·메모·달성·설정 묶음·쌓기 수·그날 수·점수로 모두 나뉜다
   const action = full.themes[2].actions[0];
-  const covered = new Set(['text', 'note', 'done', 'count', 'log', 'tlog', 'ratings', ...CFG_KEYS]);
+  const covered = new Set(['text', 'note', 'done', 'count', 'log', 'targets', 'tlog', 'ratings', ...CFG_KEYS]);
   for (const a of [action, full.themes[2].actions[1]]) for (const k of Object.keys(a)) assert.ok(covered.has(k), `Action.${k}가 어느 레지스터에도 없다`);
 });
 
@@ -256,7 +256,7 @@ test('투영 범위: 각 필드를 바꾸면 레지스터가 바뀐다(하나도
     morning: (d) => { d.settings.reminders.morning = '08:00'; },
     evening: (d) => { d.settings.reminders.evening = '22:00'; },
     review: (d) => { delete d.settings.reminders.review; },
-    ...Object.fromEntries(['text', 'note', 'done', ...CFG_KEYS, 'count', 'log', 'tlog', 'ratings'].map((k) => [`action.${k}`, (d) => {
+    ...Object.fromEntries(['text', 'note', 'done', ...CFG_KEYS, 'count', 'log', 'targets', 'tlog', 'ratings'].map((k) => [`action.${k}`, (d) => {
       const a = d.themes[2].actions[k === 'targets' || k === 'tlog' ? 1 : 0];
       a[k] = {
         text: 'x', note: 'x', done: false, kind: 'habit', days: [2], perWeek: 3, since: '2026-08-04', habitUntil: '2026-09-02',
@@ -276,7 +276,7 @@ const SHAPES = [
   'ob', 'cg', 'ce', 'as', 'fm', 'cs', 'fs',
   's/mood', 's/accent', 's/mgmt', 's/cellShape', 's/lastBackupAt', 's/reminders/morning', 's/reminders/evening', 's/reminders/review', 's/paper',
   't/<ti>/title', 't/<ti>/color', 't/<ti>/icon',
-  'c/<k>/text', 'c/<k>/note', 'c/<k>/done', 'c/<k>/cfg', 'c/<k>/n', 'c/<k>/log/<day>', 'c/<k>/t/<id>/<day>', 'c/<k>/r/<wk>',
+  'c/<k>/text', 'c/<k>/note', 'c/<k>/done', 'c/<k>/cfg', 'c/<k>/tg', 'c/<k>/n', 'c/<k>/log/<day>', 'c/<k>/t/<id>/<day>', 'c/<k>/r/<wk>',
   'tk/<k>', 'x/<id>', 'x/<id>/done',
   'd/<day>/<key>', 'm/<day>/mood', 'm/<day>/refl', 'cd/<day>', 'rv/<wk>', 'ar/<id>',
 ];
