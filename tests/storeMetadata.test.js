@@ -96,6 +96,26 @@ for (const [l, v] of Object.entries(INFO)) {
   });
 }
 
+// 설명에 적은 예시는 앱이 정말 그렇게 읽는다 — 재는 목표 · 쌓는 목표 · 반복하는 습관
+test('설명의 예시 문장을 앱이 설명대로 읽고, 권하는 영역과 실천을 밝힌다', () => {
+  const { suggestKind } = require('../src/lib/kindSuggest');
+  const want = {
+    ko: [['체지방 9% 미만', 'target'], ['책 24권 읽기', 'count'], ['주 3회 운동', 'habit']],
+    ja: [['体脂肪率9%未満', 'target'], ['本を24冊読む', 'count'], ['週3回の運動', 'habit']],
+    'en-US': [['Body fat under 9%', 'target'], ['Read 24 books', 'count'], ['Work out 3 times a week', 'habit']],
+  };
+  for (const [l, rows] of Object.entries(want)) {
+    for (const [text, kind] of rows) {
+      assert.ok(INFO[l].description.includes(text), `${l}: '${text}'`);
+      assert.equal(suggestKind(text, LOCALES[l])?.kind, kind, `${l}: '${text}'`);
+    }
+  }
+  assert.match(INFO.ko.description, /영역 여덟 개를 권하고/);
+  assert.match(INFO.ja.description, /分野を8つおすすめします/);
+  assert.match(INFO['en-US'].description, /suggests eight areas/);
+  for (const [l, re] of Object.entries({ ko: /영역과 실천을 권해요/, ja: /分野と行動をおすすめします/, 'en-US': /areas and actions that fit/ })) assert.match(INFO[l].promoText, re, l);
+});
+
 // 스토어 이름은 '만다라트'가 이미 다른 앱의 이름이라 '만다라트 플래너'로 낸다(owner 2026-11).
 // 홈 화면 아이콘 아래 이름(CFBundleDisplayName)은 짧게 '만다라트' 그대로 둔다.
 // 이름 뒤에 설명을 붙인다(owner 2026-11-20): 'Mandalart Planner'는 이미 다른 앱의 이름이고, 이름 칸은 검색에 가장 크게 잡힌다.
