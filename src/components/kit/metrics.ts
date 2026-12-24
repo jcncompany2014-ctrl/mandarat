@@ -77,7 +77,7 @@ export const CHIP = { padY: 6, padX: 10, radius: GEO.rChip } as const;
 export const DAYS = { h: 58, top: 2, gap: 6, box: 24, dot: 5, bleed: 6 } as const;
 
 /** 영역 고르기 — 4 × 2, 사이 6, 낱칸 44 높이 모서리 12 */
-export const AREA = { cols: 4, gap: 6, h: 44, radius: GEO.rField, padX: 4, minScale: 0.7 } as const;
+export const AREA = { cols: 4, gap: 6, h: 44, radius: GEO.rField, padX: 4, minScale: 0.7, fs: 14, lh: 18 } as const;
 
 /** 거르기 줄 — 44 높이, 낱말 사이 18(범위 24), 고른 낱말 밑줄 1(아래에서 9 위), 수는 왼쪽 4 */
 export const FILTER = { h: 44, gap: 18, gapScope: 24, underline: 1, underlineBottom: 9, countGap: 4 } as const;
