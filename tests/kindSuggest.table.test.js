@@ -203,3 +203,32 @@ test('걸린 시간을 재는 목표 · 닿을 수준은 매일 습관도 쌓기
     assert.equal(s.goal, undefined, t);
   }
 });
+
+test('말로 적은 횟수(세 번 · 三回 · twice)도 숫자처럼 읽는다 — 줄이려는 한도를 쌓는 수로 읽지 않는다', () => {
+  const table = {
+    ko: [
+      ['술 한 달에 두 번 이하', 'le:2번'], ['술 일주일에 한 번 이하', 'le:1번'], ['야식 주 두 번 이내', 'le:2번'], ['월에 두 번 이하 외식', 'le:2번'],
+      ['일주일에 세 번 런닝', 'habit:w3'], ['주에 세 번 헬스', 'habit:w3'], ['1주에 두 번 요리', 'habit:w2'], ['매주 세 번 수영', 'habit:w3'],
+      ['3주에 한 번 미용실', 'count:17회'], ['2주에 한 번 대청소', 'count:26회'], ['석 달에 한 번 헌혈', 'count:4회'], ['1년에 두 번 해외여행', 'count:2회'],
+      ['책 두 권 읽기', 'count:2권'], ['골프 100타 깨기', 'lt:100타'], ['골프 90타 이하', 'le:90타'], ['골프 주 2회 연습', 'habit:w2'],
+      // 횟수가 아닌 말 · 이름 속의 '주'
+      ['제주 한 번 가기', 'once'], ['제주에 두 번 가기', 'count:2번'], ['한 번 더 생각하고 말하기', null], ['두 번 생각하기', null], ['두 번째 책 내기', null], ['한 번에 하나씩', null], ['한 잔의 여유', 'mind'],
+    ],
+    ja: [
+      ['飲み会は月二回以内', 'le:2回'], ['外食は月三回まで', 'le:3回'], ['週に三回ランニング', 'habit:w3'], ['本を三冊読む', 'count:3冊'],
+      ['ゴルフ100切り', 'lt:100'], ['体重60kg切り', 'lt:60kg'], ['ゴルフ週1回', 'habit:w1'], ['第一回大会に出る', null], ['今一度見直す', null],
+    ],
+    en: [
+      ['Order takeout less than 3 times a month', 'lt:3times'], ['Drink fewer than two times a week', 'lt:2times'], ['Break 100 in golf', 'lt:100'], ['Golf every Sunday', 'habit:0'],
+      ['No phone after 10pm', DAILY], ['No work on weekends', 'habit:06'], ['Break bad habits', null], ['No excuses', null],
+    ],
+  };
+  for (const [l, rows] of Object.entries(table)) for (const [text, want] of rows) assert.equal(pick(text, l), want, `${l} '${text}'`);
+});
+
+test('통째로는 못 읽어도 조각을 다 알면 나눠 적기를 권한다', () => {
+  const s = suggestKind('필사 매일 1쪽, 독후감 월 2편', 'ko');
+  assert.equal(s.kind, 'habit');
+  assert.deepEqual(s.split.map((x) => [x.text, x.cfg.kind]), [['필사 매일 1쪽', 'habit'], ['독후감 월 2편', 'count']]);
+  assert.equal(suggestKind('긍정적으로 말하기, 매일 운동', 'ko').split, undefined);
+});

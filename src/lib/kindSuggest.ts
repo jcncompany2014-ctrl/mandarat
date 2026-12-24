@@ -9,7 +9,7 @@ import type { KindConfig } from './kinds';
 import { configOf, parseNum } from './kinds';
 import { computeTodayItems, kindOf, normalizeDays, ymd } from './routine';
 import { configCell } from './history';
-import { readDays, readDue, readLevel, readLimit, readRepeat, readSavings, splitAmounts, splitClauses, sumGoal, type GoalWords } from './goalText';
+import { digitCounts, readDays, readDue, readLevel, readLimit, readRepeat, readSavings, splitAmounts, splitClauses, sumGoal, type GoalWords } from './goalText';
 import { MAX_TARGETS, TARGET_NAME_MAX, cleanTargets, nextTargetId, targetGoalText } from './targets';
 import { lang as appLang, msg, type Lang } from '../i18n';
 import * as KO from '../i18n/ko/kindSuggest.data';
@@ -142,8 +142,10 @@ function readAll(t: string, G: GoalWords, one: (s: string) => Guess | null): Gue
   const habits = reads.filter((r) => r.g?.kind === 'habit').length;
   const numeric = reads.filter((r) => isNumeric(r.g)).length;
   if (habits > 0) {
-    const w = whole();
-    if (!w || !reads.every((r) => r.g && r.g.kind !== 'mind')) return w;
+    const read = whole();
+    if (!reads.every((r) => r.g && r.g.kind !== 'mind')) return read;
+    // 통째로는 못 읽어도('필사 매일 1쪽, 독후감 월 2편') 조각을 다 알면 습관으로 두고 나눠 적기를 권한다
+    const w = read ?? (reads.find((r) => r.g?.kind === 'habit')?.g as Guess);
     const split = reads.map((r) => ({ text: r.text, cfg: withSuggestion({ kind: 'once' }, { ...(r.g as Guess), label: '' }) }));
     return { ...w, split };
   }
@@ -209,7 +211,8 @@ function weekdaysKo(t: string): number[] {
   return [...found];
 }
 
-function suggestKo(t: string): Guess | null {
+function suggestKo(text: string): Guess | null {
+  const t = digitCounts(text, KO_GOAL);
   // 1) 주 N회
   const limit = limitGuess(t, KO_GOAL);
   if (limit) return limit;
@@ -285,7 +288,7 @@ function weekdaysJa(t: string): number[] {
 }
 
 function suggestJa(text: string): Guess | null {
-  const t = text.normalize('NFKC');
+  const t = digitCounts(text.normalize('NFKC'), JA_GOAL);
   // 1) 週N回
   const limit = limitGuess(t, JA_GOAL);
   if (limit) return limit;

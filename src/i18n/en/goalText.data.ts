@@ -39,6 +39,7 @@ export const GOAL: GoalWords = {
     { re: /\bdebt\b|\bloans?\b/i, op: 'le', money: true },
     { re: /\b(?:churn|bounce|failure|error|absence) rate\b|\bchurn\b/i, op: 'le', unit: '%' },
     { re: /\b[a-z]+(?: [a-z]+)? rate\b/i, op: 'ge', unit: '%' },
+    { re: /\bgolf\b(?=.*\d)|(?<=\bbreak\s+\d{2,3}\s+(?:in|at)\s+)golf\b/i, op: 'le' },
     { re: /\bNPS\b|\bCTR\b|\bROAS\b|\bROI\b/i, op: 'ge' },
   ],
   HOLD: /\bplank\b|\bdead hang\b|\bhang\b|\bhandstand\b|\bwall sit\b|\bhold (?:my )?breath\b/i,
@@ -52,7 +53,7 @@ export const GOAL: GoalWords = {
     [/^\s*(?:or (?:more|above|higher|over)|\+(?!\s*\S)|min(?:imum)?\b(?!ute))/i, 'ge'],
   ],
   BEFORE: [
-    [/(?:\b(?:under|below|less than|fewer than|sub)|<)\s*[-]?\s*[$€£]?$/i, 'lt'],
+    [/(?:\b(?:break|under|below|less than|fewer than|sub)|<)\s*[-]?\s*[$€£]?$/i, 'lt'],
     [/(?:\b(?:at most|no more than|max(?:imum)?(?: of)?|up to|within)|≤|<=)\s*[$€£]?$/i, 'le'],
     [/(?:\b(?:over|above|more than|beyond)|>)\s*[$€£]?$/i, 'gt'],
     [/(?:\b(?:at least|min(?:imum)?(?: of)?)|≥|>=)\s*[$€£]?$/i, 'ge'],
@@ -67,8 +68,8 @@ export const GOAL: GoalWords = {
   NAME_TAIL: /(?:\s*[:=<>≤≥(~$€£]+|\s+(?:to|of|at|is|under|over|below|above|less than|more than|fewer than|at least|at most|no more than|up to|max|maximum|min|minimum|within|a|the|by|from|down))\s*$/i,
   AFTER_NAME: /^\s*(?:or (?:less|more|under|above|below|higher|fewer|over)|max|min|\+|of|in|on)?\s*/i,
 
-  FREQ_LIMIT: /\b(?:max(?:imum)?|at most|no more than|up to|only)\s+(?:(\d+)\s*(x|×|times?|drinks?|cups?|days?)?|(once|twice))\s*(?:(?:times?|drinks?|cups?)\s*)?(?:a|per|each|every|\/)\s*(?:week|month)\b/i,
-  FREQ_LT: /$^/,
+  FREQ_LIMIT: /\b(?:max(?:imum)?|at most|no more than|up to|only|less than|fewer than|under)\s+(?:(\d+)\s*(x|×|times?|drinks?|cups?|days?)?|(once|twice|one|two|three|four))\s*(?:(?:times?|drinks?|cups?)\s*)?(?:a|per|each|every|\/)\s*(?:week|month)\b/i,
+  FREQ_LT: /\b(?:less than|fewer than|under)\b/i,
   MONTH: /(?:([$€£])\s*)?(?:\b(\d[\d,]*)\s*(k\b)?|\b(one|once|a|two|twice|three))\s*(books?|times?|x|trips?|hikes?|movies?|posts?|videos?|dates?|visits?|articles?|dinners?|classes|events?|hours?|km|miles?|dollars)?\s*(?:every|each|per|a|\/)\s*month\b|\bmonthly\b/i,
   MONTH_WORD: { one: 1, once: 1, a: 1, two: 2, twice: 2, three: 3 },
   EVERY: [
@@ -81,7 +82,7 @@ export const GOAL: GoalWords = {
   ],
   TIMES: 'times',
   YEAR_TIMES: /\b(\d+)\s*(?:x|times)\s*(?:a|per)\s*year\b/i,
-  QUIT: /\b(?:quit|stop|give up|no more|no)\s+(?:smoking|cigarettes|vaping|drinking|alcohol|soda|sugar|sweets|junk food|fast food|snacking|late[- ]night (?:snacks?|snacking|eating)|gaming|social media|coffee|scrolling|doomscrolling)\b/i,
+  QUIT: /^no\s+(?:phones?|screens?|screen time|tv|caffeine|eating|food|snacks?|work)\b|\b(?:quit|stop|give up|no more|no)\s+(?:smoking|cigarettes|vaping|drinking|alcohol|soda|sugar|sweets|junk food|fast food|snacking|late[- ]night (?:snacks?|snacking|eating)|gaming|social media|coffee|scrolling|doomscrolling)\b/i,
   DAYS: /\b(\d{2,3})[- ]days?\s+(?:challenge|streak|in a row|of|straight|project)\b/i,
   DAY_UNIT: 'days',
 
