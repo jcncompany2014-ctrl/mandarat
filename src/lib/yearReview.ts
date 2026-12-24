@@ -209,6 +209,7 @@ export interface FillFrame {
  * 표가 채워져 간 모습 — 기간을 n(기본 4, 분기)토막으로 나눠 토막 끝마다의 8×8.
  * 달성한 날을 아는 칸(한 번 · 마음가짐 · 쌓기)은 그날부터 달성으로, 날짜를 모르는 칸(습관 · 기록 없는 달성)은 마지막 장면에서만.
  * 쌓기의 수는 그날까지 더한 만큼으로 줄여 보인다.
+ * 기간이 토막 수보다 짧으면(시작한 첫날 · 며칠 된 표) 같은 날로 끝나는 장면은 하나만 남긴다 — 똑같은 표 넷을 늘어놓지 않는다.
  */
 export function fillFrames(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, from: string, to: string, n = 4): FillFrame[] {
   const parts = Math.max(1, Math.floor(n));
@@ -230,7 +231,8 @@ export function fillFrames(doc: Pick<MandaratDoc, 'themes' | 'dayLog'>, from: st
     }));
     out.push({ end, themes });
   }
-  return out;
+  // 같은 날로 끝나는 장면이 여럿이면 뒤의 것(마지막 장면이면 날짜 모르는 달성까지 담긴 것)만
+  return out.filter((f, i) => i === out.length - 1 || f.end !== out[i + 1].end);
 }
 
 /** 목표치의 기록을 end까지만 — 그 뒤에 적은 값이 없으면 같은 칸 */

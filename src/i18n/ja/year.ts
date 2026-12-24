@@ -37,6 +37,7 @@ export default {
   keepNote: '今の表は保管庫にそのまま残ります',
   keepSub: '記録もいっしょに残るので、いつでも見返せます',
   start: '新しい表を始める',
+  startSub: '今の表をふり返って保管してから始めます',
   started: '新しい表を始めました',
   sameDay: '今日始めた表は、明日から締めくくれます',
   settingsHead: '一年',

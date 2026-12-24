@@ -19,7 +19,8 @@ import { useUIActions } from '../../navigation/ui';
 import { dateKey } from '../../store/MandaratContext';
 import { archiveAsDoc, chartRange, chartRangeLabel, yearLabel } from '../../lib/archive';
 import { fillFrames, yearCalendar, yearDigest } from '../../lib/yearReview';
-import { figureSize, frameCell } from './statFit';
+import { FRAME_GAP_MIN, figureSize, frameCell } from './statFit';
+import { l1Width } from '../../components/chart/geometry';
 import { MapThumb } from './MapThumb';
 import { TID } from '../../lib/testIds';
 import { tap } from '../../lib/haptics';
@@ -213,9 +214,12 @@ function Numbers({ M, m, digest, stacked, width }: { M: M; m: Messages; digest: 
 
 /** 네 장면 — 분기 끝마다의 작은 지도(L1)와 그날. 마지막(닫은 날 · 오늘)은 날짜를 먹으로 */
 function Frames({ M, m, frames, width }: { M: M; m: Messages; frames: ReturnType<typeof fillFrames>; width: number }) {
-  const cell = frameCell(width, frames.length);
+  // 크기와 자리는 늘 넷일 때 그대로 — 며칠 된 표(장면이 넷보다 적다)는 왼쪽부터 같은 간격으로 놓는다
+  const cell = frameCell(width, FRAMES);
+  const few = frames.length < FRAMES;
+  const gap = Math.max(FRAME_GAP_MIN, (width - FRAMES * l1Width(cell)) / (FRAMES - 1));
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+    <View style={{ flexDirection: 'row', justifyContent: few ? 'flex-start' : 'space-between', columnGap: few ? gap : undefined }}>
       {frames.map((f, i) => {
         const n = f.themes.reduce((s, th) => s + th.actions.filter((a) => a.done).length, 0);
         const label = m.fmt.monthDay({ d: dayOf(f.end) });
