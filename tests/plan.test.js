@@ -504,7 +504,7 @@ test('목표 → 묶음: 낱말 하나로는 뜻이 갈리던 말(raise · house
     // 음악 · 그림
     ['작곡해서 음원 내기', 'hobby'], ['絵が上手くなりたい', 'hobby'], ['絵本を出版する', 'writer'], ['Record an album', 'hobby'],
     // 그 밖에 빠져 있던 말
-    ['共通テスト8割', 'exam'], ['模試でA判定', 'exam'], ['サブ4達成', 'marathon'], ['Land my first job', 'jobchange'],
+    ['共通テスト8割', 'exam'], ['模試でA判定', 'exam'], ['サブ4達成', 'marathon'], ['Land my first job', 'jobchange'], ['더 좋은 회사로 옮기기', 'jobchange'], ['직장 옮기기', 'jobchange'], ['짐 옮기기', null],
     ['Earn $1k/month side income', 'startup'], ['Get six-pack abs', 'fitness'],
   ];
   for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
@@ -576,6 +576,9 @@ test('목표 → 묶음: 끊기 · 크리에이터 · 사람 만나기', () => {
     ['야식 끊기', 'quit'], ['헬스장 끊기', 'fitness'], ['영어 학원 끊기', 'language'],
     ['禁煙する', 'quit'], ['お酒を控える', 'quit'], ['会社をやめる', null],
     ['Quit smoking', 'quit'], ['Stop drinking', 'quit'], ['Stay sober for a year', 'quit'], ['Quit my job', null], ['Drink more water', null],
+    // 끊는 것의 이름만 적은 목표 — 영어의 이름은 여린 말이라 다른 일을 함께 적으면 그쪽으로
+    ['음주 횟수 줄이기', 'quit'], ['흡연량 줄이기', 'quit'], ['飲酒を減らす', 'quit'], ['休肝日をつくる', 'quit'], ['Cut out alcohol', 'quit'], ['No cigarettes this year', 'quit'],
+    ['Write a book about alcohol', 'writer'],
     // 크리에이터 — 글을 싣는 곳(블로그 · 브런치 · 뉴스레터)의 구독자는 작가
     ['유튜브 구독자 1만 명', 'creator'], ['인스타 팔로워 5만', 'creator'], ['팟캐스트 시작', 'creator'], ['구독자 1만 명', 'creator'],
     ['브런치 구독자 1000명', 'writer'], ['뉴스레터 구독자 1000명', 'writer'], ['웹툰 연재', 'writer'],
@@ -586,6 +589,7 @@ test('목표 → 묶음: 끊기 · 크리에이터 · 사람 만나기', () => {
     ['좋은 사람 되기', null], ['친구와 유럽 여행', 'travel'], ['친구와 기타 배우기', 'hobby'], ['여자친구와 결혼', 'family'],
     ['婚活で良い人に出会う', 'social'], ['友達を増やす', 'social'], ['恋人をつくる', 'social'], ['ボランティアを続ける', 'social'], ['友達と旅行', 'travel'], ['ボランティアで留学', 'abroad'],
     ['Make new friends', 'social'], ['Find a partner', 'social'], ['Start dating again', 'social'], ['Volunteer 100 hours', 'social'],
+    ['Make two close friends this year', 'social'], ['See my friends more often', 'social'], ['Run a marathon with a friend', 'marathon'],
     ['Be a better partner', 'family'], ['Travel with friends', 'travel'], ['Write about friendship', 'writer'], ['Volunteer at my kid’s school', 'parenting'],
   ];
   for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
