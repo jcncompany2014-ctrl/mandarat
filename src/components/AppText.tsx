@@ -40,7 +40,7 @@ const WEB_BREAK: Record<Lang, TextStyle | null> = {
   ja: Platform.OS === 'web' ? webStyle({ wordBreak: 'normal', lineBreak: 'strict' }) : null,
   en: Platform.OS === 'web' ? webStyle({ wordBreak: 'normal' }) : null,
 };
-const MAX_SCALE = 2;
+export const MAX_SCALE = 2;
 const SMALL_SCALE = 1.3;
 const scaleCap = (style: TextProps['style']) => {
   const fs = (StyleSheet.flatten(style) ?? {}).fontSize;

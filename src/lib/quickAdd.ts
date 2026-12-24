@@ -1,7 +1,8 @@
 // '오늘 할 일 추가'와 '오늘 할 일 고르기' 시트의 판단 (RN 의존 없는 순수 모듈 — 단위 테스트 대상).
 import type { MandaratDoc } from '../types';
 import { pickSections, type PickRow, type PickSection } from './pick';
-import { msg, type Lang } from '../i18n';
+import { lang, msg, type Lang } from '../i18n';
+import { PRETENDARD_GLYPHS, textWidth } from './labelFit';
 
 /** 빈 입력칸 아래에 보여 줄, 이 영역에서 아직 담지 않은 실천 수 */
 export const QUICK_PICK_MAX = 3;
@@ -73,6 +74,24 @@ export function quickAside(
     return ai >= 0 ? { kind: 'write', ai } : null;
   }
   return areaPicks(doc, ti, today, 1).length > 0 ? { kind: 'pick' } : null;
+}
+
+/** 질문 줄에서 묻는 글과 누르는 글 사이(Section의 gap) · 누르는 글 뒤 화살표가 차지하는 폭(16 − 4 + 2) */
+const ASK_GAP = 12;
+const ASK_CHEVRON = 14;
+/** 굵은 글씨(700)와 기기 글꼴의 차이를 덮는 여유 */
+const ASK_SAFETY = 1.06;
+
+/**
+ * 담기 시트의 질문 줄 — '어느 영역의 일인가요?' 옆의 누르는 글을 고른다.
+ * 영역 이름까지 넣은 긴 글('Pick from Relationships actions')이 묻는 글과 한 줄에 들면 그것을,
+ * 들지 않으면 이름을 뺀 짧은 글('Pick from your actions')을 준다 — 묻는 글이 '어느 영역…'으로 잘리지 않게.
+ * 고른 영역은 바로 아래 낱칸에 칠해져 있으므로 이름이 빠져도 뜻은 같다. width가 아직 0이면(첫 그림) 긴 글.
+ */
+export function askLink(ask: string, long: string, short: string, width: number, fs: number, l: Lang = lang()): string {
+  if (!(width > 0)) return long;
+  const need = textWidth(ask, fs, PRETENDARD_GLYPHS, l) + ASK_GAP + textWidth(long, fs, PRETENDARD_GLYPHS, l) * ASK_SAFETY + ASK_CHEVRON;
+  return need <= width ? long : short;
 }
 
 export interface PickListRow extends PickRow {

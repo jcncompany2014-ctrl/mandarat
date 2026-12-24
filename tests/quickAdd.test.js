@@ -90,3 +90,20 @@ test("nextEmptyCell: '저장하고 다음 칸'은 칸 번호 차례로 — 3번 
   const one = doc((t) => { t[0].actions.forEach((a, i) => { a.text = i === 5 ? '' : `실천${i}`; }); return {}; });
   assert.equal(nextEmptyCell(one, 0, 5), null);
 });
+
+test('askLink: 긴 글이 한 줄에 들면 영역 이름까지, 들지 않으면 이름을 뺀 글', () => {
+  const { askLink } = require('../src/lib/quickAdd');
+  const en = (area, w) => askLink('Which area is it for?', `Pick from ${area} actions`, 'Pick from your actions', w, 13, 'en');
+  // 폭 329(393 화면의 시트 안): 짧은 이름은 그대로, 긴 이름은 짧은 글로
+  assert.equal(en('Sleep', 329), 'Pick from Sleep actions');
+  assert.equal(en('Relationships', 329), 'Pick from your actions');
+  const ja = (area, w) => askLink('どの分野のことですか？', `${area}の行動から選ぶ`, '行動から選ぶ', w, 13, 'ja');
+  assert.equal(ja('食事', 329), '食事の行動から選ぶ');
+  assert.equal(ja('ウェイトトレーニング', 329), '行動から選ぶ');
+  const ko = (area, w) => askLink('어느 영역의 일인가요?', `${area} 실천에서 고르기`, '실천에서 고르기', w, 13, 'ko');
+  assert.equal(ko('식단', 329), '식단 실천에서 고르기');
+  assert.equal(ko('포트폴리오와 사이드 프로젝트', 329), '실천에서 고르기');
+  // 폭을 아직 모르면(첫 그림) 긴 글, 넓으면 언제나 긴 글
+  assert.equal(en('Relationships', 0), 'Pick from Relationships actions');
+  assert.equal(en('Relationships', 700), 'Pick from Relationships actions');
+});
