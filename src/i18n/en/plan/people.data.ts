@@ -100,4 +100,21 @@ export const TEXT: Record<PeopleId, PlanGroupText> = {
       food: 'Share food with a neighbor',
     },
   },
+  // People I haven't met yet, friends or a partner alike (people already in my life are in Friends and Partner).
+  meet: {
+    name: 'Meeting people',
+    keys: ['meeting people', 'meet people', 'new people', 'new friends', 'making friends', 'finding love'],
+    items: {
+      talk: 'Talk to someone new twice a week',
+      who: 'Describe who I hope to meet',
+      coffee: { text: 'Have coffee with 12 new people', unit: 'people' },
+      friday: 'See people on Friday evening',
+      intro: 'Ask a friend to introduce me',
+      no: 'A no just means not a match',
+      ease: 'Relax and be myself',
+      reach: 'Reach out to someone I like',
+      find: 'Look for a meetup once a week',
+      photo: 'Take a new profile photo',
+    },
+  },
 };

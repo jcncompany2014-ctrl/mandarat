@@ -130,4 +130,21 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       ways: 'Write down 3 ways I truly rest',
     },
   },
+  // Whatever is being quit or cut back (smoking, drinking, late snacks): the lines never name it.
+  quit: {
+    name: 'Quitting',
+    keys: ['quitting', 'quit', 'smoking', 'drinking', 'alcohol', 'vaping', 'sober', 'sobriety', 'cutting back'],
+    items: {
+      today: 'Stay off it today, every day',
+      date: 'Set a quit date and tell someone',
+      days: { text: 'Reach 100 days without it', unit: 'days' },
+      friday: 'Unwind with a walk on Friday',
+      clear: 'Clear it all out of the house',
+      wait: 'When the urge hits, wait it out',
+      again: 'After a slip, start again',
+      gift: 'Buy a gift with the money saved',
+      triggers: 'Note my triggers 3 times a week',
+      help: 'Talk to a doctor about quitting',
+    },
+  },
 };

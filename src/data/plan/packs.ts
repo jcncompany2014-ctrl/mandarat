@@ -7,6 +7,8 @@ export const PACKS: readonly PlanPackShape[] = [
   { id: 'abroad', groups: ['language', 'exam', 'saving', 'portfolio', 'network', 'health', 'adventure', 'mind'] },
   { id: 'marathon', groups: ['run', 'strength', 'stretch', 'diet', 'sleep', 'rest', 'mind', 'routine'] },
   { id: 'diet', groups: ['diet', 'run', 'strength', 'sleep', 'routine', 'mind', 'checkup', 'rest'] },
+  // 끊기(금연 · 금주 · 절주) — 운동의 말과 겹치면 먼저('금연하고 운동')
+  { id: 'quit', groups: ['quit', 'health', 'mind', 'routine', 'journal', 'sleep', 'hobby', 'people'] },
   { id: 'fitness', groups: ['strength', 'run', 'stretch', 'diet', 'sleep', 'rest', 'checkup', 'routine'] },
   // 일에 쓰는 기술(코딩 · 편집) — '코딩 공부'는 시험보다 먼저
   { id: 'skill', groups: ['study', 'course', 'review', 'portfolio', 'expertise', 'network', 'routine', 'health'] },
@@ -18,6 +20,8 @@ export const PACKS: readonly PlanPackShape[] = [
   { id: 'saving', groups: ['saving', 'budget', 'invest', 'income', 'career', 'study', 'home', 'mind'] },
   { id: 'reading', groups: ['reading', 'writing', 'review', 'routine', 'digital', 'community', 'study', 'rest'] },
   { id: 'writer', groups: ['create', 'writing', 'reading', 'routine', 'portfolio', 'network', 'income', 'mind'] },
+  // 채널을 키우는 사람(유튜브 · 인스타 · 팟캐스트) — 글의 말과 겹치면 글이 먼저('뉴스레터 구독자')
+  { id: 'creator', groups: ['content', 'audience', 'expertise', 'network', 'routine', 'income', 'health', 'mind'] },
   { id: 'family', groups: ['family', 'partner', 'parenting', 'home', 'money', 'health', 'friends', 'mind'] },
   { id: 'wellness', groups: ['mind', 'rest', 'sleep', 'health', 'journal', 'people', 'hobby', 'digital'] },
   { id: 'travel', groups: ['travel', 'saving', 'language', 'adventure', 'health', 'create', 'friends', 'budget'] },
@@ -27,6 +31,8 @@ export const PACKS: readonly PlanPackShape[] = [
   { id: 'campus', groups: ['study', 'exam', 'friends', 'community', 'language', 'jobhunt', 'health', 'adventure'] },
   { id: 'retire', groups: ['money', 'invest', 'health', 'hobby', 'people', 'study', 'home', 'adventure'] },
   { id: 'living', groups: ['home', 'budget', 'digital', 'routine', 'rest', 'mind', 'health', 'people'] },
+  // 사람을 만나는 일(친구 · 연애 · 인간관계 · 봉사) — 가족 · 여행의 말과 겹치면 그쪽이 먼저('친구와 여행')
+  { id: 'social', groups: ['meet', 'friends', 'people', 'community', 'family', 'hobby', 'mind', 'health'] },
   // 취미로 배우는 것(악기 · 그림 · 운동) — 겹치면 앞의 묶음이 이긴다('수영'은 운동)
   { id: 'hobby', groups: ['hobby', 'course', 'review', 'routine', 'create', 'community', 'adventure', 'rest'] },
   // 기본 여덟 영역(건강 · 커리어 · 자기계발 · 관계 · 재정 · 취미 · 마음챙김 · 모험) — 맞는 묶음이 없을 때

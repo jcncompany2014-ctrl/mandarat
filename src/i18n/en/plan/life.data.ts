@@ -85,7 +85,7 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
   },
   create: {
     name: 'Creative work',
-    keys: ['creative work', 'creative', 'create', 'creating', 'content', 'blog', 'youtube', 'video', 'drawing', 'art', 'music', 'photography'],
+    keys: ['creative work', 'creative', 'create', 'creating', 'blog', 'video', 'drawing', 'art', 'music', 'photography'],
     items: {
       make: 'Create for 20 min on weekdays',
       theme: 'Pick what to make this year',
@@ -97,6 +97,40 @@ export const TEXT: Record<LifeId, PlanGroupText> = {
       big: 'Finish one big piece',
       study: 'Study great work twice a week',
       process: 'Share my process once',
+    },
+  },
+  // Putting things out on a channel: video, writing or audio alike (YouTube, Instagram, a podcast).
+  content: {
+    name: 'Content',
+    keys: ['content', 'youtube', 'channel', 'posting', 'uploads', 'podcast', 'instagram', 'tiktok'],
+    items: {
+      post: 'Post something new once a week',
+      what: 'Say what I make in one line',
+      posts: { text: 'Publish 50 posts or videos', unit: 'posts' },
+      plan: 'Plan next week’s posts on Sunday',
+      slot: 'Pick my posting day and time',
+      steady: 'Showing up beats the numbers',
+      best: 'Lead with the best part',
+      series: 'Finish one full series',
+      ideas: 'Jot down 3 ideas twice a week',
+      gear: 'Set up my gear and workspace',
+    },
+  },
+  // The people who watch, read or listen: subscribers, followers and listeners are all "my audience".
+  audience: {
+    name: 'Audience',
+    keys: ['audience', 'followers', 'subscribers', 'fans', 'viewers', 'listeners'],
+    items: {
+      reply: 'Reply to comments 3 times a week',
+      who: 'Describe who I’m making it for',
+      collabs: { text: 'Do 6 collabs with other creators', unit: 'collabs' },
+      stats: 'Review my stats on Monday',
+      ask: 'Ask my audience what they want',
+      trolls: 'Don’t feed the trolls',
+      thank: 'Always thank a kind comment',
+      live: 'Host my first live or Q&A',
+      cheer: 'Cheer on a creator once a week',
+      bio: 'Rewrite my profile and bio',
     },
   },
 };

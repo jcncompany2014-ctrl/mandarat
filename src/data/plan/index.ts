@@ -55,11 +55,11 @@ export const PACK_TEXT: Readonly<Record<Lang, Readonly<Record<PackId, PlanPackTe
 
 /** 무리마다 영역 아이콘 — 묶음의 영역으로 지도를 열 때 쓴다 */
 export const GROUP_ICON: Readonly<Record<GroupId, IconName>> = {
-  health: 'heart', run: 'flame', strength: 'target', diet: 'heart', sleep: 'lotus', checkup: 'check', stretch: 'repeat', rest: 'lotus',
+  health: 'heart', run: 'flame', strength: 'target', diet: 'heart', sleep: 'lotus', checkup: 'check', stretch: 'repeat', rest: 'lotus', quit: 'target',
   mind: 'lotus', journal: 'pencil', routine: 'repeat',
   career: 'briefcase', expertise: 'target', results: 'chart', network: 'people', portfolio: 'palette', side: 'pencil', jobhunt: 'briefcase', lead: 'people',
   study: 'book', reading: 'book', course: 'calendar', language: 'people', writing: 'pencil', exam: 'target', review: 'repeat',
   money: 'coin', saving: 'coin', budget: 'coin', invest: 'chart', income: 'coin',
-  people: 'people', family: 'home', friends: 'people', partner: 'heart', parenting: 'heart', community: 'people',
-  hobby: 'palette', adventure: 'compass', travel: 'compass', home: 'home', digital: 'bell', create: 'palette',
+  people: 'people', family: 'home', friends: 'people', partner: 'heart', parenting: 'heart', community: 'people', meet: 'heart',
+  hobby: 'palette', adventure: 'compass', travel: 'compass', home: 'home', digital: 'bell', create: 'palette', content: 'pencil', audience: 'people',
 };

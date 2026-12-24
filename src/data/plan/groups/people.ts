@@ -1,5 +1,5 @@
 // 예상 실천의 뼈대 — people 갈래. 글은 src/i18n/<언어>/plan/people.data.ts.
-// 한 주 안의 첫걸음과 요일 습관이 같은 날에 몰리지 않게 요일을 흩었다(토 · 일 · 목 · 금 · 토 · 목).
+// 한 주 안의 첫걸음과 요일 습관이 같은 날에 몰리지 않게 요일을 흩었다(토 · 일 · 목 · 금 · 토 · 목 · 금).
 import { DAILY, type PeopleId, type PlanGroupShape } from '../types';
 
 export const GROUPS: readonly PlanGroupShape<PeopleId>[] = [
@@ -91,6 +91,21 @@ export const GROUPS: readonly PlanGroupShape<PeopleId>[] = [
       { id: 'host', kind: 'once', dueIn: 'year' },
       { id: 'litter', kind: 'habit', perWeek: 1 },
       { id: 'food', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'meet',
+    items: [
+      { id: 'talk', kind: 'habit', perWeek: 2 },
+      { id: 'who', kind: 'once', dueIn: 'week' },
+      { id: 'coffee', kind: 'count', goal: 12 },
+      { id: 'friday', kind: 'habit', days: [5] },
+      { id: 'intro', kind: 'once', dueIn: 'month' },
+      { id: 'no', kind: 'mind' },
+      { id: 'ease', kind: 'mind' },
+      { id: 'reach', kind: 'once', dueIn: 'quarter' },
+      { id: 'find', kind: 'habit', perWeek: 1 },
+      { id: 'photo', kind: 'once', dueIn: 'month' },
     ],
   },
 ];

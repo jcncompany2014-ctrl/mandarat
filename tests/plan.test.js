@@ -76,7 +76,7 @@ test('목표 → 묶음: 긴 열쇠말이 이기고, 맞는 말이 없으면 기
   assert.equal(matchedPack('1억 모으기'), 'saving');
   assert.equal(matchedPack('책 50권 읽기'), 'reading');
   assert.equal(matchedPack('책 쓰기'), 'writer');
-  assert.equal(matchedPack('유튜브 구독자 1만 명'), 'writer');
+  assert.equal(matchedPack('유튜브 구독자 1만 명'), 'creator');
   assert.equal(matchedPack('내 가게 창업'), 'startup');
   assert.equal(matchedPack('세계 일주 여행'), 'travel');
   assert.equal(matchedPack('번아웃에서 벗어나기'), 'wellness');
@@ -115,7 +115,7 @@ test('목표 → 묶음: 헷갈리기 쉬운 목표', () => {
   assert.equal(matchedPack('책 100권 읽기'), 'reading');
   assert.equal(matchedPack('내 책 내기'), 'writer');
   assert.equal(matchedPack('좋은 아빠 되기'), 'family');
-  assert.equal(matchedPack('금연 성공'), 'fitness');
+  assert.equal(matchedPack('금연 성공'), 'quit');
   assert.equal(matchedPack('올해는 나를 위해'), null);
   // 영어: 낱말 하나로는 뜻이 갈리는 말(job · home · weight · company)은 열쇠말이 아니다
   assert.equal(matchedPack('Do my job well'), null);
@@ -146,10 +146,10 @@ test('목표 → 묶음: 일본어 · 영어 목표', () => {
   assert.equal(matchedPack('Restaurant list'), null);
 });
 
-test('묶음은 스물셋, 저마다 서로 다른 여덟 무리이고 모두 있는 무리다', () => {
+test('묶음은 스물여섯, 저마다 서로 다른 여덟 무리이고 모두 있는 무리다', () => {
   const ids = new Set(Object.values(DOMAINS).flat());
-  assert.equal(PACKS.length, 23);
-  assert.equal(new Set(PACKS.map((p) => p.id)).size, 23);
+  assert.equal(PACKS.length, 26);
+  assert.equal(new Set(PACKS.map((p) => p.id)).size, 26);
   assert.equal(PACKS[PACKS.length - 1].id, 'balance');
   assert.ok(PACKS.findIndex((p) => p.id === 'startup') < PACKS.findIndex((p) => p.id === 'saving'));
   for (const p of PACKS) {
@@ -567,4 +567,39 @@ test('여린 열쇠말(~): 낱말 단위(=)에도 붙는다 — 낱말로 떨어
     GROUP_TEXT.ko.run = run;
   }
   assert.equal(groupForArea('다라마'), null);
+});
+
+test('목표 → 묶음: 끊기 · 크리에이터 · 사람 만나기', () => {
+  const table = [
+    // 끊기 — 운동의 말과 겹쳐도 먼저, 더 긴 말(마라톤 · 다이어트)에는 진다
+    ['금연 성공', 'quit'], ['술 줄이기', 'quit'], ['건강을 위해 금연', 'quit'], ['금연하고 운동 시작', 'quit'], ['금연하고 마라톤 완주', 'marathon'],
+    ['야식 끊기', 'quit'], ['헬스장 끊기', 'fitness'], ['영어 학원 끊기', 'language'],
+    ['禁煙する', 'quit'], ['お酒を控える', 'quit'], ['会社をやめる', null],
+    ['Quit smoking', 'quit'], ['Stop drinking', 'quit'], ['Stay sober for a year', 'quit'], ['Quit my job', null], ['Drink more water', null],
+    // 크리에이터 — 글을 싣는 곳(블로그 · 브런치 · 뉴스레터)의 구독자는 작가
+    ['유튜브 구독자 1만 명', 'creator'], ['인스타 팔로워 5만', 'creator'], ['팟캐스트 시작', 'creator'], ['구독자 1만 명', 'creator'],
+    ['브런치 구독자 1000명', 'writer'], ['뉴스레터 구독자 1000명', 'writer'], ['웹툰 연재', 'writer'],
+    ['YouTube登録者1万人', 'creator'], ['ライブ配信を始める', 'creator'], ['noteのフォロワー1000人', 'writer'], ['メルマガ登録者1000人', 'writer'],
+    ['Grow my YouTube channel', 'creator'], ['Start a podcast', 'creator'], ['Reach 10k followers', 'creator'], ['1,000 newsletter subscribers', 'writer'], ['Be content with what I have', 'wellness'],
+    // 사람 만나기 — 친구 · 봉사는 여린 말이라 다른 일을 함께 하는 목표는 그쪽으로
+    ['좋은 사람 만나 연애하기', 'social'], ['인간관계 넓히기', 'social'], ['친구 만들기', 'social'], ['봉사활동 100시간', 'social'], ['여자친구 만들기', 'social'],
+    ['좋은 사람 되기', null], ['친구와 유럽 여행', 'travel'], ['친구와 기타 배우기', 'hobby'], ['여자친구와 결혼', 'family'],
+    ['婚活で良い人に出会う', 'social'], ['友達を増やす', 'social'], ['恋人をつくる', 'social'], ['ボランティアを続ける', 'social'], ['友達と旅行', 'travel'], ['ボランティアで留学', 'abroad'],
+    ['Make new friends', 'social'], ['Find a partner', 'social'], ['Start dating again', 'social'], ['Volunteer 100 hours', 'social'],
+    ['Be a better partner', 'family'], ['Travel with friends', 'travel'], ['Write about friendship', 'writer'], ['Volunteer at my kid’s school', 'family'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('새 묶음의 첫 영역은 그 목표의 일 그 자체다 — 끊기 · 콘텐츠 · 만남', () => {
+  assert.deepEqual(packAreas('quit', 'ko').map((a) => a.name).slice(0, 2), ['끊기', '건강']);
+  assert.deepEqual(packAreas('creator', 'ko').map((a) => a.name).slice(0, 2), ['콘텐츠', '구독자']);
+  assert.deepEqual(packAreas('social', 'ko').map((a) => a.name).slice(0, 2), ['만남', '친구']);
+  assert.deepEqual(packAreas('quit', 'en').map((a) => a.name).slice(0, 2), ['Quitting', 'Health']);
+  assert.deepEqual(packAreas('creator', 'ja').map((a) => a.name).slice(0, 2), ['コンテンツ', 'ファン']);
+  // 끊기의 실천은 무엇을 끊는지 적지 않는다 — 담배든 술이든 같은 글로 맞는다
+  for (const l of ['ko', 'ja', 'en']) {
+    const texts = Object.values(GROUP_TEXT[l].quit.items).map((v) => (typeof v === 'string' ? v : v.text)).join(' ');
+    assert.doesNotMatch(texts, /담배|술|금연|금주|たばこ|タバコ|お酒|禁煙|禁酒|smok|drink|alcohol|cigarette/i, l);
+  }
 });
