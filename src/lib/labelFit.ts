@@ -154,3 +154,34 @@ export function labelLines(s: string, max: number, fs = DEFAULT_FS, l: Lang = la
   if (two.some((x) => textWidth(x, fs, SVG_GLYPHS, l) > max)) return [fitLabel(s, max, fs, l)];
   return two;
 }
+
+/** 큰 숫자(figureField 700 22)와 작은 단위(unit 500 13 · 앞 여백 2)의 크기 — 히어로 숫자 칸 */
+const FIGURE_FS = 22;
+const UNIT_FS = 13;
+const UNIT_GAP = 2;
+/** 굵은 숫자와 기기 글꼴의 차이를 덮는 여유 */
+const FIGURE_SAFETY = 1.04;
+/** 큰 숫자의 자간(ROLE.figureField −0.44pt) */
+const FIGURE_TRACKING = -0.44;
+
+/**
+ * 히어로 숫자 칸의 단위가 숫자와 한 줄에 드는가 — 들지 않으면 단위를 그리지 않는다.
+ * 좁은 화면(320pt — 아이패드 슬라이드 오버 · 화면 확대)에서 '24/64 squares'가 '2… squ…'로, '24/64マス'가 '24/64…'로 잘렸다.
+ * 숫자는 줄이지 않는다(칸의 이름 '달성'이 무엇의 수인지 말한다). width가 0 이하이면(아직 모른다) 든다고 본다.
+ */
+export function unitFits(figure: string, unit: string, width: number, l: Lang = lang()): boolean {
+  if (!unit || !(width > 0)) return true;
+  // 숫자는 어느 언어에서나 Pretendard의 숫자 · 기호다 — 글자별 폭으로 재고(한국어의 평균 폭은 '/'를 넓게 본다), 자간만큼 좁힌다
+  const num = textWidth(figure, FIGURE_FS, PRETENDARD_GLYPHS, 'en') * FIGURE_SAFETY + Array.from(figure).length * FIGURE_TRACKING;
+  return num + UNIT_GAP + textWidth(unit, UNIT_FS, PRETENDARD_GLYPHS, l) <= width;
+}
+
+/**
+ * 한 줄 글이 폭(width pt)에 드는가 — 어림한 폭에 기기 글꼴의 차이만큼 여유(3%)를 두고 본다.
+ * 들지 않으면 그리지 않는 곁글(통계 범위 줄의 '10월 12일 – 18일' — 좁은 화면에서 'O.'로 잘렸다)에 쓴다.
+ * width를 아직 모르면(0 이하) 든다고 본다.
+ */
+export function lineFits(text: string, fs: number, width: number, l: Lang = lang()): boolean {
+  if (!(width > 0)) return true;
+  return textWidth(text, fs, PRETENDARD_GLYPHS, l) * 1.03 <= width;
+}

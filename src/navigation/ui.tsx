@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { announce, screenReader } from '../lib/useReducedMotion';
 import { msg } from '../i18n';
 import { createOverlayQueue, OVERLAY_GAP, type OverlayQueue } from '../lib/overlayQueue';
+import { viaOnGo, type Via } from '../lib/navTrail';
 import type { PrintTarget, ProFeature, YearView } from '../lib/contracts';
 import { GEO } from '../theme/tokens';
 
@@ -84,6 +85,8 @@ export interface UIState {
   ti: number;
   /** 지금 화면(상세·설정)을 연 탭 — 뒤로 가면 여기로 돌아가고, 탭바도 이 탭을 켜 둔다 */
   from: Screen;
+  /** 거쳐 온 화면(설정 → 지난 표 보관함의 '설정') — 있으면 뒤로 가기는 탭보다 먼저 여기로 간다. 없으면 null */
+  via: Screen | null;
   sheet: { ti: number; ai: number } | null;
   focus: { ti: number; ai: number } | null;
   quick: boolean;
@@ -223,6 +226,7 @@ export function UIProvider({ children, initialScreen }: { children: React.ReactN
   const [screen, setScreen] = useState<Screen>(initialScreen ?? 'dashboard');
   const [ti, setTi] = useState(0);
   const [fromState, setFromState] = useState<Screen | null>(null);
+  const [via, setVia] = useState<Via<Screen> | null>(null);
   const [sheet, setSheet] = useState<{ ti: number; ai: number } | null>(null);
   const [focus, setFocus] = useState<{ ti: number; ai: number } | null>(null);
   const [quick, setQuick] = useState(false);
@@ -244,6 +248,8 @@ export function UIProvider({ children, initialScreen }: { children: React.ReactN
   // 같은 틱에 go가 두 번 불려도 맞게 — 지금 화면·출발 탭은 ref로 바로 갱신한다
   const screenRef = useRef<Screen>(initialScreen ?? 'dashboard');
   const fromRef = useRef<Screen | null>(null);
+  const tiRef = useRef(0);
+  const viaRef = useRef<Via<Screen> | null>(null);
   // 뒤로 가기 앞에 먼저 묻는다 — 한 해 화면이 안쪽 쪽(지난 표 한 장 → 보관함)을 스스로 넘길 때
   const backGuardRef = useRef<(() => boolean) | null>(null);
 
@@ -254,7 +260,14 @@ export function UIProvider({ children, initialScreen }: { children: React.ReactN
       fromRef.current = cur;
       setFromState(cur);
     }
+    // 설정 → 지난 표 보관함처럼 깊은 화면끼리 건너가면 거쳐 온 화면을 적어 둔다(lib/navTrail.ts)
+    const nextVia = viaOnGo(cur, tiRef.current, s, viaRef.current, isDeep);
+    if (nextVia !== viaRef.current) {
+      viaRef.current = nextVia;
+      setVia(nextVia);
+    }
     screenRef.current = s;
+    tiRef.current = nextTi;
     setScreen(s);
     setTi(nextTi);
   }, []);
@@ -263,6 +276,9 @@ export function UIProvider({ children, initialScreen }: { children: React.ReactN
     const cur = screenRef.current;
     if (!isDeep(cur)) return;
     if (backGuardRef.current?.()) return;
+    // 거쳐 온 화면이 있으면 탭보다 먼저 그 화면으로 — 보던 영역도 그대로
+    const stop = viaRef.current;
+    if (stop) return go(stop.screen, stop.ti);
     go(fromRef.current ?? defaultFrom(cur));
   }, [go]);
   const setBackGuard = useCallback((fn: (() => boolean) | null) => {
@@ -394,8 +410,8 @@ export function UIProvider({ children, initialScreen }: { children: React.ReactN
   const from = fromState ?? defaultFrom(screen);
 
   const state = useMemo<UIState>(
-    () => ({ screen, ti, from, sheet, focus, quick, quickTi, pick, celebrate, editor, ritual, share, pro, print, yearClose, yearView, closedDay, dayCloseTick, anyOpen }),
-    [screen, ti, from, sheet, focus, quick, quickTi, pick, celebrate, editor, ritual, share, pro, print, yearClose, yearView, closedDay, dayCloseTick, anyOpen],
+    () => ({ screen, ti, from, via: via?.screen ?? null, sheet, focus, quick, quickTi, pick, celebrate, editor, ritual, share, pro, print, yearClose, yearView, closedDay, dayCloseTick, anyOpen }),
+    [screen, ti, from, via, sheet, focus, quick, quickTi, pick, celebrate, editor, ritual, share, pro, print, yearClose, yearView, closedDay, dayCloseTick, anyOpen],
   );
 
   // 함수는 모두 고정 — 이 객체도 처음 한 번만 만들어진다

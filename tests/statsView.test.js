@@ -39,6 +39,10 @@ test('이번 주 첫 줄 — 기록 없음 · 달성 0 · 한 문장', () => {
 
 test('지난주 이맘때와 견주기 — 번 단위, 둘 다 0이면 빈 글', () => {
   assert.equal(sv.weekDelta(5, 3), '지난주 이맘때보다 +2번');
+  // 이번 주에 시작한 표 — 견줄 지난주가 없으면 말하지 않는다(지난주 기록이 있으면 그대로 견준다)
+  assert.equal(sv.weekDelta(4, 0, 'ko', false), '');
+  assert.equal(sv.weekDelta(4, 0, 'ko', true), '지난주 이맘때보다 +4번');
+  assert.equal(sv.weekDelta(4, 1, 'ko', false), '지난주 이맘때보다 +3번');
   assert.equal(sv.weekDelta(1, 3), '지난주 이맘때보다 −2번');
   assert.equal(sv.weekDelta(3, 3), '지난주 이맘때와 같아요');
   assert.equal(sv.weekDelta(0, 0), '');
@@ -253,4 +257,14 @@ test('돌아본 주 한 줄 — 그 주를 닫힌 주로 센다', () => {
   assert.equal(row.range, '10월 5일 – 11일');
   assert.equal(row.line, '3번 · 습관 29%');
   assert.equal(row.note, '괜찮은 주');
+});
+
+test('fitFigure: 칸 폭에 들지 않으면 단위를 뺀다 — 숫자가 하나일 때만', () => {
+  const { fitFigure } = require('../src/lib/statsView');
+  assert.equal(fitFigure('24/64マス', 80, 'ja'), '24/64');
+  assert.equal(fitFigure('24/64マス', 135, 'ja'), '24/64マス');
+  assert.equal(fitFigure('24/64칸', 80, 'ko'), '24/64칸');
+  assert.equal(fitFigure('3 days', 80, 'en'), '3 days');
+  assert.equal(fitFigure('2時間 5分', 20, 'ja'), '2時間 5分', '숫자가 둘이면 그대로');
+  assert.equal(fitFigure('24/64マス', undefined, 'ja'), '24/64マス');
 });

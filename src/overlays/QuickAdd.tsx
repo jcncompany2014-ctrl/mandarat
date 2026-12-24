@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Platform, Pressable, View, type TextInput as RNTextInput } from 'react-native';
-import { Text, a11yLangProp } from '../components/AppText';
+import { Platform, Pressable, View, useWindowDimensions, type TextInput as RNTextInput } from 'react-native';
+import { MAX_SCALE, Text, a11yLangProp } from '../components/AppText';
 import { QuietAction, Sheet, useSheetDismiss } from '../components/common';
 import { AreaPicker, CheckBox, Field, Row, SECTION, Section } from '../components/kit';
 import { TID } from '../lib/testIds';
@@ -13,7 +13,7 @@ import { useMandarat } from '../store/MandaratContext';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion } from '../lib/kindSuggest';
 import { configOf } from '../lib/kinds';
-import { quickAside, sheetLines } from '../lib/quickAdd';
+import { askLink, quickAside, sheetLines } from '../lib/quickAdd';
 import { todayProgress } from '../lib/routine';
 import { todaySummary } from '../lib/a11y';
 import { announce } from '../lib/useReducedMotion';
@@ -21,7 +21,7 @@ import { tap } from '../lib/haptics';
 import { pickAreaNext } from './PickToday';
 import type { MandaratDoc } from '../types';
 import type { Messages } from '../i18n';
-import { useMsg } from '../i18n/react';
+import { useLang, useMsg } from '../i18n/react';
 
 /** 마지막으로 고른 영역 — 앱이 켜져 있는 동안 기억한다(시트를 다시 열 때 그 영역으로) */
 const lastArea = { ti: 0 };
@@ -101,6 +101,10 @@ function QuickBody({
   const lines = sheetLines(doc.todayExtra, before);
   const aside = quickAside(doc, ti, text, now);
   const area = areaName(m, doc, ti);
+  const pickFull = m.today.quickPickFrom({ area });
+  const l = useLang();
+  const { fontScale } = useWindowDimensions();
+  const [askW, setAskW] = useState(0);
 
   /** 이 영역의 실천에서 고르기 — 담기 시트를 내리고 고르기 시트를 그 영역으로 연다 */
   const pickHere = () => {
@@ -145,14 +149,24 @@ function QuickBody({
         />
       ))}
 
-      <Section
-        M={M}
-        tone="label"
-        label={m.today.quickAreaAsk}
-        link={aside?.kind === 'pick' ? { label: m.today.quickPickFrom({ area }), onPress: pickHere, hint: m.today.pickHint } : undefined}
-        right={aside?.kind === 'write' ? <WriteCell M={M} text={text} ti={ti} ai={aside.ai} area={area} /> : undefined}
-        style={{ marginTop: ASK_TOP, marginBottom: ASK_BOTTOM }}
-      />
+      {/* 영역 이름이 길면 누르는 글이 묻는 글을 밀어 '어느 영역…'으로 잘렸다 — 한 줄에 들지 않으면 이름을 뺀 글로(읽는 말은 그대로) */}
+      <View onLayout={(e) => setAskW(e.nativeEvent.layout.width)}>
+        <Section
+          M={M}
+          tone="label"
+          label={m.today.quickAreaAsk}
+          link={aside?.kind === 'pick'
+            ? {
+              label: askLink(m.today.quickAreaAsk, pickFull, m.today.pickFromActions, askW / Math.min(MAX_SCALE, fontScale), ROLE.label.fontSize ?? 13, l),
+              accessibilityLabel: pickFull,
+              onPress: pickHere,
+              hint: m.today.pickHint,
+            }
+            : undefined}
+          right={aside?.kind === 'write' ? <WriteCell M={M} text={text} ti={ti} ai={aside.ai} area={area} /> : undefined}
+          style={{ marginTop: ASK_TOP, marginBottom: ASK_BOTTOM }}
+        />
+      </View>
       <AreaPicker
         M={M}
         names={doc.themes.map((_, i) => areaName(m, doc, i))}
@@ -181,7 +195,7 @@ function WriteCell({ M, text, ti, ai, area }: { M: M; text: string; ti: number; 
     const snapshot = doc;
     setActionText(ti, ai, value);
     const s = suggestKind(value);
-    if (s) setActionConfig(ti, ai, withSuggestion(configOf(doc.themes[ti].actions[ai]), s));
+    if (s) setActionConfig(ti, ai, withSuggestion(configOf(doc.themes[ti].actions[ai]), s, doc.themes[ti].actions[ai]));
     lastArea.ti = ti;
     // 바꾼 직후에 불러야 되돌리기가 이 변경을 알아본다
     undo(m.today.quickWroteCell({ area, n: ai + 1 }), snapshot);

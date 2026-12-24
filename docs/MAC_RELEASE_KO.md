@@ -13,6 +13,7 @@ docs/MAC_RELEASE_KO.md 의 '업데이트 내기'를 읽고 순서대로 진행�
 2. `npx eas-cli@latest build:list -p ios --limit 5`와 App Store Connect에서 지금 나가 있는 버전을 봐요. 1.1.0보다 높으면 `app.json`, `package.json`, `store.config.json`의 버전을 그보다 올려요.
 3. `npx eas-cli@latest build -p ios --profile production` → `npx eas-cli@latest submit -p ios --latest`
 4. TestFlight로 아이폰에 설치해서 **1.0 위에 덮어쓴 뒤 표와 기록이 그대로인지** 먼저 보고, 한 칸에 목표 둘을 적어 봐요. 위젯, 알림, iCloud도 짧게 봐요.
+   별점 요청 창은 TestFlight에서는 뜨지 않아요(정상). 앱스토어에 나간 판에서만, 하루를 다섯 번 마감한 사람에게 한 번 떠요.
    iCloud를 켠 다른 기기가 1.0이면 '다른 기기의 앱이 더 새 버전이에요'가 나오고 맞추기를 멈춰요. 그 기기도 업데이트하면 이어져요.
 5. `npx eas-cli@latest metadata:push`. 새 소식 글과 함께 새 스크린샷(한 칸에 목표 둘이 보이는 사진)도 이때 올라가요. 이름이 이미 쓰이고 있다고 거절하면 일본어·영어 `title`을 1.0에 낸 이름(`マンダラート: 81マスの計画帳`, `Mandarat Planner`)으로 되돌려 다시 올려요.
 6. App Store Connect에서 1.1.0에 빌드를 고르고 심사에 제출해요. 심사 연락처의 전화번호는 저장소에 없으니 1.0에 적은 값이 남아 있는지 봐요.

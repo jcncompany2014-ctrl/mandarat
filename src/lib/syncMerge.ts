@@ -296,6 +296,26 @@ export function mergeAll(local: Replica | null, remotes: readonly (Replica | New
 // ── 합친 뒤의 문서 다듬기(§7.3) ───────────────────────────────────────────
 
 /**
+ * 비운 칸에 남은 목표를 치운다 — 목표를 받은 적 없는 기기(1.0, 아직 받지 않은 1.1)에서 칸을 비우면 글과 설정은 비워져 오지만,
+ * 목표들(c/<k>/tg)에는 지운 표시가 오지 않는다(그 기기에는 지울 목표가 없었다). 글이 빈 칸의 목표와 거기 적은 값은 그 비우기를 따라 지운다 —
+ * 그대로 두면 보이지 않게 남았다가 그 칸에 새로 적은 목표로 이어진다. 부르는 쪽(syncEnvelope joinRemote)이 이 기기 도장을 찍는다.
+ * 비운 기기가 미리 지운 표시를 찍지 않는 까닭: 비우기를 되돌리면(글이 돌아온다) 다른 기기의 목표도 그대로 남아야 한다.
+ * 바뀐 것이 없으면 같은 객체.
+ */
+export function dropClearedGoals(doc: MandaratDoc): MandaratDoc {
+  let themes = doc.themes;
+  doc.themes.forEach((t, ti) => t.actions.forEach((a, ai) => {
+    if (a.text.trim() || (!a.targets && !a.tlog)) return;
+    const { targets: _targets, tlog: _tlog, ...rest } = a;
+    if (rest.kind === 'target') delete rest.kind;
+    if (themes === doc.themes) themes = doc.themes.slice();
+    if (themes[ti] === doc.themes[ti]) themes[ti] = { ...t, actions: t.actions.slice() };
+    themes[ti].actions[ai] = rest;
+  }));
+  return themes === doc.themes ? doc : { ...doc, themes };
+}
+
+/**
  * 합친 문서를 앱이 쓰는 모양으로 맞춘다. 더하기만 한다(어느 기기의 기록도 지우지 않는다).
  * - M1 쌓기 · 목표치 칸: 그날 더한 수나 적은 값이 있는 날은 그날 기록(dayLog)에도 그 칸이 있다.
  * - M2 직접 추가한 할 일: 오늘(todayDate) 기록에 있으면 한 것, 한 것인데 어느 날에도 기록이 없으면 오늘 기록에 넣는다.

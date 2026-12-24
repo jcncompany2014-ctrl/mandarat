@@ -14,7 +14,7 @@ import { LinkRow, TextLink } from '../components/kit';
 import { SheetHead, TemplateSheet } from '../components/TemplateSheet';
 import { TEMPLATES, templateThemes, type Template } from '../data/templates';
 import { APP_VERSION, LICENSES, PRIVACY_URL, SUPPORT_EMAIL, privacyLink, supportMailto } from '../lib/appInfo';
-import { summarize } from '../lib/backup';
+import { isBlankSummary, summarize } from '../lib/backup';
 import { backupAgeLabel } from '../lib/backupNote';
 import { tap } from '../lib/haptics';
 import { exportBackup } from '../lib/shareFile';
@@ -160,7 +160,8 @@ export function Settings() {
     if (!snapsOpen) return;
     let alive = true;
     setSnaps(null);
-    listSnapshots().then((l) => { if (alive) setSnaps(l); });
+    // 빈 표의 저장본(처음 연 날)은 되돌릴 것이 없다 — 목록에 넣지 않는다
+    listSnapshots().then((l) => { if (alive) setSnaps(l.filter((x) => !isBlankSummary(x.summary))); });
     return () => { alive = false; };
   }, [snapsOpen, listSnapshots]);
 

@@ -11,6 +11,7 @@ export default {
   closeAll: ({ n }) => (n === 1 ? '1件できました' : `${n}件、全部できました`),
   closeAt: ({ time }) => `${time} 締め`,
   foldTitle: ({ names, n }) => (n > 0 ? `${names} ほか${n}件` : names),
+  foldMore: ({ n }) => `ほか${n}件`,
   foldLabel: ({ n, title }) => `今日やること${n}件が全部できました。${title}`,
   weekTitle: '今週',
   weekDay: ({ day, times }) => `${day} ${times}`,

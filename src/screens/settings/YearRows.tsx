@@ -25,9 +25,10 @@ export function YearRows({ M }: { M: M }) {
           M={M}
           first
           title={m.year.start}
+          sub={m.year.startSub}
           right="chevron"
           accessibilityRole="button"
-          accessibilityLabel={m.year.start}
+          accessibilityLabel={`${m.year.start}, ${m.year.startSub}`}
           onPress={() => { tap(); openYearClose(); }}
         />
       </View>

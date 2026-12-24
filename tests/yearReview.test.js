@@ -100,6 +100,20 @@ test('doneDay: 유형마다 — 한 번·마음가짐은 마지막 기록, 쌓�
   assert.equal(doneDay(d, 0, 1), '2026-03-01');
 });
 
+test('fillFrames: 며칠 된 표는 같은 날로 끝나는 장면을 하나만 — 첫날 1장 · 이틀째 2장 · 닷새째부터 4장', () => {
+  const d = doc();
+  const ends = (from, to) => fillFrames(d, from, to, 4).map((f) => f.end);
+  assert.deepEqual(ends('2026-10-14', '2026-10-14'), ['2026-10-14']);
+  assert.deepEqual(ends('2026-10-14', '2026-10-15'), ['2026-10-14', '2026-10-15']);
+  assert.equal(ends('2026-10-14', '2026-10-17').length, 3);
+  assert.equal(ends('2026-10-14', '2026-10-18').length, 4);
+  assert.equal(ends('2026-01-01', '2026-12-31').length, 4);
+  // 하나 남는 장면은 마지막 장면 — 날짜를 모르는 달성까지 담긴 것
+  const one = fillFrames(d, '2026-10-14', '2026-10-14', 4);
+  const whole = fillFrames(d, '2026-10-14', '2026-10-14', 1);
+  assert.deepEqual(one, whole);
+});
+
 test('fillFrames: 분기 끝마다 — 날짜를 아는 칸은 그날부터, 습관·날짜 모르는 칸은 마지막에만', () => {
   const d = doc();
   const frames = fillFrames(d, '2026-01-01', '2026-12-31', 4);
@@ -119,8 +133,8 @@ test('fillFrames: 분기 끝마다 — 날짜를 아는 칸은 그날부터, 습
   // 달성 전 칸은 그대로
   assert.ok(frames.every((f) => f.themes[0].actions[4] === d.themes[0].actions[4]));
   assert.equal(frames[3].themes[0].actions[0], d.themes[0].actions[0], '마지막 장면은 지금 모습 그대로');
-  // 하루짜리 기간도 n장
-  assert.equal(fillFrames(d, '2026-05-01', '2026-05-01').length, 4);
+  // 하루짜리 기간은 한 장 — 똑같은 표 넷을 늘어놓지 않는다
+  assert.equal(fillFrames(d, '2026-05-01', '2026-05-01').length, 1);
 });
 
 test('yearDigest: 손으로 센 수와 같다', () => {

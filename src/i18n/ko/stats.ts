@@ -52,7 +52,7 @@ export default {
   habitLeft: ({ n }: { n: number }) => `${n}번 남음`,
   mindRatedOf: ({ total, done }: { total: number; done: number }) => `${total}개 중 ${done}개 매겼어요`,
   /** 이번 주에 잰 값 — n번 적고 그중 목표에 닿아 있는 것 */
-  targetLogged: ({ n }: { n: number }) => `${n}번 적음`,
+  targetLogged: ({ n }: { n: number }) => `${n}번 기록`,
   targetMet: ({ total, done }: { total: number; done: number }) => `목표 ${total}개 중 ${done}개에 닿았어요`,
   mindNotYet: '이번 주는 아직 매기지 않았어요',
   soFar: '지금까지',

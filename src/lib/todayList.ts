@@ -23,6 +23,8 @@ export const TODAY_SPACE = {
   /** 접은 줄의 영역 이름 사이 · 영역 표시와 이름 사이 */
   foldAreaGap: 10,
   foldDyeGap: 4,
+  /** 접은 줄의 글과 '외 n개' 사이 — 낱말 사이 한 칸 */
+  foldMoreGap: 4,
   /** 기분 · 한 줄 묶음 — 위 · 이름 아래 · 두 칸 사이 */
   module: 28,
   labelGap: 8,
@@ -57,6 +59,14 @@ export function foldTitle(texts: readonly string[], l?: Lang): string {
   const t = msg(l).today;
   const head = texts.map((s) => s.trim()).filter(Boolean).slice(0, 2);
   return t.foldTitle({ names: head.join(t.listSep), n: Math.max(0, texts.length - head.length) });
+}
+
+/** 접은 줄을 두 조각으로 — 앞 두 줄의 글(길면 잘린다)과 끝의 '외 n개'(늘 보인다, 없으면 ''). 이으면 foldTitle과 같은 말 */
+export function foldParts(texts: readonly string[], l?: Lang): { names: string; more: string } {
+  const t = msg(l).today;
+  const head = texts.map((s) => s.trim()).filter(Boolean).slice(0, 2);
+  const n = Math.max(0, texts.length - head.length);
+  return { names: head.join(t.listSep), more: n > 0 ? t.foldMore({ n }) : '' };
 }
 
 /**

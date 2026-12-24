@@ -79,3 +79,14 @@ The logs come from a fixed-seed PRNG, so every run gives the same document. `mig
 ## Browser
 
 The script tries `chromium.launch()` first. If Playwright's own browser is not installed, it falls back to `/opt/pw-browsers/chromium` (the cloud sandbox).
+
+## The link preview picture (`public/og.png`)
+
+The picture shown when the web address is pasted into a messenger or a social feed (1200×630). The Korean sample chart is captured from the app as it is and placed next to the name and subtitle from `store.config.json`.
+
+```
+npx expo export --platform web --output-dir tools/store-shots/.web   # skip if shoot.js already made it
+node tools/store-shots/og.js
+```
+
+The tags in `public/index.html` (`og:*`) and the picture size are held by `tests/webHead.test.js`.

@@ -85,7 +85,9 @@ function BackLink({ M, label, onPress, testID }: { M: M; label?: string; onPress
   const m = useMsg();
   const ui = useOptionalUIState();
   const key = ui ? TAB_LABEL[ui.from] : undefined;
-  const text = label ?? (key ? m.core[key] : m.common.back);
+  // 설정에서 건너온 화면(지난 표 보관함)은 탭이 아니라 '설정'으로 돌아간다
+  const via = ui?.via === 'settings' ? m.settings.screenTitle : ui?.via ? m.common.back : undefined;
+  const text = label ?? via ?? (key ? m.core[key] : m.common.back);
   // 돌아갈 곳의 이름이 없으면(보이는 글이 그냥 '이전') 같은 말을 두 번 하지 않는다
   const say = text && text !== m.common.back ? `${m.core.back}${m.core.listSep}${text}` : m.core.back;
   return (

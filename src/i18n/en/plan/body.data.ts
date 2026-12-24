@@ -13,7 +13,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       newsport: 'Try one new sport or class',
       sit: 'Get up and move every hour',
       water: 'Drink water before I’m thirsty',
-      walk10: 'Walk 10 km in one go',
+      walk10: 'Walk 6 miles in one go',
       sweat: 'Break a sweat twice a week',
       bottle: 'Get a water bottle to carry',
     },
@@ -24,7 +24,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     items: {
       run3: 'Run 30 minutes 3 times a week',
       shoes: 'Get shoes that fit my feet',
-      km: { text: 'Run 300 km this year', unit: 'km' },
+      km: { text: 'Run 300 miles this year', unit: 'miles' },
       long: 'Long run on Saturday morning',
       race10: 'Sign up for a 10K race',
       easy: 'Run at a pace I can talk at',
@@ -35,7 +35,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     },
   },
   strength: {
-    name: 'Strength',
+    name: 'Muscle',
     keys: ['strength', 'gym', 'weights', 'lifting', 'muscle', 'workout', 'weight training', 'strength training', 'bodyweight', 'toning'],
     items: {
       lift: 'Strength train twice a week',
@@ -86,7 +86,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     name: 'Health checks',
     keys: ['health check', 'checkup', 'check-up', 'doctor', 'dentist', 'dental', 'teeth', 'eye care', 'health screening', 'prevention', 'preventive care'],
     items: {
-      floss: 'Floss every night',
+      measure: 'Check weight and BP once a week',
       due: 'List the checkups I’m due for',
       dental: { text: 'Get 2 dental checkups', unit: 'visits' },
       feel: 'Note how I feel on Thursday',
@@ -94,7 +94,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       eyes: 'Look far away every 20 minutes',
       putoff: { text: 'Get 3 put-off appointments done', unit: 'visits' },
       file: 'Keep my results in one folder',
-      measure: 'Check weight and BP once a week',
+      floss: 'Floss every night',
       eyeexam: 'Get an eye exam',
     },
   },
@@ -128,6 +128,23 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       weekoff: 'Take a full week off',
       evenings: 'Keep 2 evenings a week free',
       ways: 'Write down 3 ways I truly rest',
+    },
+  },
+  // Whatever is being quit or cut back (smoking, drinking, late snacks): the lines never name it.
+  quit: {
+    name: 'Quitting',
+    keys: ['quitting', 'quit', 'smoking', 'drinking', 'alcohol', 'vaping', 'sober', 'sobriety', 'cutting back'],
+    items: {
+      today: 'Stay off it today, every day',
+      date: 'Set a quit date and tell someone',
+      days: { text: 'Reach 100 days without it', unit: 'days' },
+      friday: 'Unwind with a walk on Friday',
+      clear: 'Clear it all out of the house',
+      wait: 'When the urge hits, wait it out',
+      again: 'After a slip, start again',
+      gift: 'Buy a gift with the money saved',
+      triggers: 'Note my triggers 3 times a week',
+      help: 'Talk to a doctor about quitting',
     },
   },
 };

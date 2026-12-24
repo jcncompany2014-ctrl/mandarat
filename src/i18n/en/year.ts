@@ -39,6 +39,7 @@ export default {
   keepNote: 'This chart stays in the Archive as it is',
   keepSub: 'Its records are kept too, so you can look back any time',
   start: 'Start a new chart',
+  startSub: 'Look back on this chart, keep it, then start',
   started: 'New chart started',
   sameDay: 'You can wrap up a chart started today from tomorrow on',
   settingsHead: 'The year',

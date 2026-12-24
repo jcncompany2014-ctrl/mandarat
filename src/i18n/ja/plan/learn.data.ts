@@ -30,7 +30,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       hour: '土曜の午後に1時間読書する',
       putoff: '積ん読の1冊を読み切る',
       drop: '合わない本は途中でやめていい',
-      lines: { text: '心に残った一文を50個書き写す', unit: '個' },
+      lines: { text: '心に残った言葉を50個書き写す', unit: '個' },
       best: '今年のベスト3冊を選ぶ',
       visit: '週1回図書館に行く',
       card: '図書館の利用カードを作る',
@@ -42,7 +42,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
     items: {
       lessons3: '週3回、講座を1回分進める',
       enroll: '受ける講座を1つ選んで申し込む',
-      lessons: { text: '今年講座を100回分進める', unit: '回分' },
+      used: { text: '学んだことを20回使ってみる', unit: '回' },
       homework: '土曜の午前に課題と実習をする',
       finish: '講座を1つ最後まで受ける',
       hands: '見るだけでなく手を動かす',
@@ -69,7 +69,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
     },
   },
   writing: {
-    name: '書く',
+    name: '文章',
     keys: ['書く', '文章', '執筆', 'ライティング', '作文', 'エッセイ', '書くこと', '文章力', '原稿'],
     items: {
       weekdays: '平日に10分書く',
@@ -114,6 +114,40 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       year: '今年のノートを1冊にまとめる',
       teach: '週1回、人に説明してみる',
       app: '暗記カードのアプリを試す',
+    },
+  },
+  // 体で覚えるもの(スポーツ・楽器・ダンス・絵・ゲーム)のどれにも合う言い方にする — 種目は書かない
+  practice: {
+    name: '練習',
+    keys: ['練習', '稽古', '基礎練', 'レッスン', '特訓'],
+    items: {
+      basics: '毎日10分、基礎を練習する',
+      weak: '直したい弱点を1つ決める',
+      skills: { text: '新しい技を12個身につける', unit: '個' },
+      look: '水曜に自分の練習を見返す',
+      coach: '上手な人に見てもらう',
+      exact: '回数より正確さを大事に',
+      hard: '苦手なところから練習する',
+      compare: '3か月前の自分と見比べる',
+      watch: '週2回上手な人の動画を見る',
+      plan: '1週間の練習メニューを組む',
+    },
+  },
+  // 試合・大会・オーディション・発表会をまとめて「本番」と書く
+  stage: {
+    name: '本番',
+    keys: ['本番', '大会', '試合', '舞台', 'オーディション', '発表会', 'コンクール'],
+    items: {
+      run: '週1回本番のつもりで通す',
+      date: '次の本番の日を書きとめる',
+      times: { text: '本番を12回経験する', unit: '回' },
+      goal: '月曜に今週の目標を1つ決める',
+      routine: '本番前のルーティンを決める',
+      moment: '結果より目の前のひとつに集中',
+      nerves: '緊張は準備ができた合図',
+      above: 'ひとつ上の舞台に挑戦する',
+      picture: '週2回うまくいく場面を思い描く',
+      breakdown: '前回の本番を動画でふりかえる',
     },
   },
 };

@@ -30,6 +30,19 @@ const write = (doc, ti, ai, text) => ({
 });
 const written = (doc) => doc.themes.reduce((s, t) => s + t.actions.filter((a) => a.text.trim()).length, 0);
 
+/**
+ * 열쇠말의 꼴 — 머리표는 '~'(여린 말) 다음에 '='(낱말 단위), 저마다 한 번까지. 그 뒤의 말은 다듬은 소문자.
+ * 걸린 까닭들을 돌려준다(없으면 [])
+ */
+function keyProblems(k) {
+  const [, weak, word, body] = /^(~?)(=?)([\s\S]*)$/.exec(k);
+  const out = [];
+  if (!body) out.push('말이 비었다');
+  if (body !== body.trim().toLowerCase()) out.push('다듬은 소문자가 아니다');
+  if (/^[~=]/.test(body)) out.push(`머리표가 겹치거나 차례가 바뀌었다(${weak}${word} 뒤)`);
+  return out;
+}
+
 // ── 엔진 ─────────────────────────────────────────────────────────────────────
 
 test('견줄 꼴: 띄어쓰기 · 대소문자 · 전각을 가리지 않는다', () => {
@@ -63,7 +76,7 @@ test('목표 → 묶음: 긴 열쇠말이 이기고, 맞는 말이 없으면 기
   assert.equal(matchedPack('1억 모으기'), 'saving');
   assert.equal(matchedPack('책 50권 읽기'), 'reading');
   assert.equal(matchedPack('책 쓰기'), 'writer');
-  assert.equal(matchedPack('유튜브 구독자 1만 명'), 'writer');
+  assert.equal(matchedPack('유튜브 구독자 1만 명'), 'creator');
   assert.equal(matchedPack('내 가게 창업'), 'startup');
   assert.equal(matchedPack('세계 일주 여행'), 'travel');
   assert.equal(matchedPack('번아웃에서 벗어나기'), 'wellness');
@@ -101,8 +114,8 @@ test('목표 → 묶음: 헷갈리기 쉬운 목표', () => {
   // 책을 읽는 것과 내는 것
   assert.equal(matchedPack('책 100권 읽기'), 'reading');
   assert.equal(matchedPack('내 책 내기'), 'writer');
-  assert.equal(matchedPack('좋은 아빠 되기'), 'family');
-  assert.equal(matchedPack('금연 성공'), 'fitness');
+  assert.equal(matchedPack('좋은 아빠 되기'), 'parenting');
+  assert.equal(matchedPack('금연 성공'), 'quit');
   assert.equal(matchedPack('올해는 나를 위해'), null);
   // 영어: 낱말 하나로는 뜻이 갈리는 말(job · home · weight · company)은 열쇠말이 아니다
   assert.equal(matchedPack('Do my job well'), null);
@@ -111,7 +124,7 @@ test('목표 → 묶음: 헷갈리기 쉬운 목표', () => {
   assert.equal(matchedPack('Find a job I love'), 'jobchange');
   assert.equal(matchedPack('Buy a house'), 'saving');
   assert.equal(matchedPack('Lose 20 pounds'), 'diet');
-  assert.equal(matchedPack('Be a better dad'), 'family');
+  assert.equal(matchedPack('Be a better dad'), 'parenting');
   assert.equal(matchedPack('Become a senior engineer'), 'growth');
   // 일본어
   assert.equal(matchedPack('夫婦の会話を増やす'), 'family');
@@ -133,10 +146,10 @@ test('목표 → 묶음: 일본어 · 영어 목표', () => {
   assert.equal(matchedPack('Restaurant list'), null);
 });
 
-test('묶음은 스물셋, 저마다 서로 다른 여덟 무리이고 모두 있는 무리다', () => {
+test('묶음은 스물일곱, 저마다 서로 다른 여덟 무리이고 모두 있는 무리다', () => {
   const ids = new Set(Object.values(DOMAINS).flat());
-  assert.equal(PACKS.length, 23);
-  assert.equal(new Set(PACKS.map((p) => p.id)).size, 23);
+  assert.equal(PACKS.length, 27);
+  assert.equal(new Set(PACKS.map((p) => p.id)).size, 27);
   assert.equal(PACKS[PACKS.length - 1].id, 'balance');
   assert.ok(PACKS.findIndex((p) => p.id === 'startup') < PACKS.findIndex((p) => p.id === 'saving'));
   for (const p of PACKS) {
@@ -146,7 +159,12 @@ test('묶음은 스물셋, 저마다 서로 다른 여덟 무리이고 모두 �
     for (const l of LANGS) {
       const keys = PACK_TEXT[l][p.id].keys;
       assert.ok(keys.length >= 3, `${l} ${p.id}`);
-      for (const k of keys) assert.equal(k, k.trim().toLowerCase(), `${l} ${p.id}: ${k}`);
+      for (const k of keys) assert.deepEqual(keyProblems(k), [], `${l} ${p.id}: ${k}`);
+      // 여린 말만으로 된 묶음은 없다 — 제 말이 하나는 있어야 다른 묶음과 겨룬다
+      assert.ok(keys.some((k) => !k.startsWith('~')), `${l} ${p.id}: 여린 말뿐이다`);
+      // 같은 말을 여리게도 여느 말로도 적지 않는다(여느 말이 이겨서 여린 표시가 헛것이 된다)
+      const bodies = keys.map((k) => k.replace(/^~/, ''));
+      assert.equal(new Set(bodies).size, bodies.length, `${l} ${p.id}: 같은 말이 둘`);
     }
   }
   for (const id of ids) assert.ok(ICON_NAMES.includes(GROUP_ICON[id]), id);
@@ -341,7 +359,7 @@ test('자료: 세 언어의 글 — 모든 실천에 글, 쌓기에는 단위, �
       assert.ok(!names.has(planKey(t.name)), `${l}: 이름 '${t.name}'이 ${names.get(planKey(t.name))}와 ${g.id}에 둘`);
       names.set(planKey(t.name), g.id);
       assert.ok(t.keys.length >= 3, `${l} ${g.id}: 열쇠말`);
-      for (const k of t.keys) assert.equal(k, k.trim().toLowerCase(), `${l} ${g.id}: 열쇠말 '${k}'`);
+      for (const k of t.keys) assert.deepEqual(keyProblems(k), [], `${l} ${g.id}: 열쇠말 '${k}'`);
       assert.deepEqual(Object.keys(t.items).sort(), g.items.map((x) => x.id).sort(), `${l} ${g.id}: 실천의 id`);
       for (const it of g.items) {
         const at = `${l} ${g.id}.${it.id}`;
@@ -459,7 +477,7 @@ test('목표 → 묶음: 유학 · 기술 · 선수 · 논문 · 대학 생활 �
 test('목표 → 묶음: 낱말 속에 든 열쇠말에 속지 않는다', () => {
   const table = [
     // '아이'는 낱말로만 — 아이돌 · 아이디어 · 아이폰은 가족이 아니다
-    ['아이와 주말 보내기', 'family'], ['우리 아이들과 여행', 'family'], ['아이디어 노트 만들기', null], ['아이폰 앱 출시', 'startup'],
+    ['아이와 주말 보내기', 'parenting'], ['우리 아이들과 여행', 'parenting'], ['아이디어 노트 만들기', null], ['아이폰 앱 출시', 'startup'],
     // '일주'는 낱말로만 — 일주일은 여행이 아니다
     ['제주 일주', 'travel'], ['일주일에 책 한 권', 'reading'], ['일주일에 세 번 운동', 'fitness'],
     // 같은 길이로 겨루던 말
@@ -469,3 +487,189 @@ test('목표 → 묶음: 낱말 속에 든 열쇠말에 속지 않는다', () =>
   ];
   for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
 });
+
+test('목표 → 묶음: 낱말 하나로는 뜻이 갈리던 말(raise · house · 이사)과 빠져 있던 말(임신 · 共通テスト · サブ4)', () => {
+  const table = [
+    // 임신 · 출산은 건강(운동)이 아니라 가족
+    ['건강한 임신과 출산', 'family'], ['Have a healthy pregnancy', 'family'], ['妊活をがんばる', 'family'], ['Lose the baby weight', 'diet'],
+    // raise: 월급을 올리는 말일 때만 성장 — 키우다 · 모으다는 아니다
+    ['Get a raise', 'growth'], ['Negotiate a pay raise', 'growth'], ['Raise happy kids', 'parenting'], ['Raise chickens', null],
+    // house: 사는(buy) 말일 때만 저축 — 치우다 · 옮기다는 아니다
+    ['Buy a house', 'saving'], ['Save for a house', 'saving'], ['Clean the house', null], ['Keep the house tidy', 'living'], ['Move house by spring', 'living'],
+    // 이사: 집을 옮기는 일은 살림, 자리(이사 승진)는 성장 — 낱말 속의 이사(대표이사)는 아니다
+    ['이사 잘 마치기', 'living'], ['봄에 이사하기', 'living'], ['이사 승진', 'growth'], ['이사 되기', 'growth'], ['대표이사 취임', null],
+    ['引越しの見積もりを取る', 'living'], ['部屋をきれいに保つ', 'living'], ['相撲部屋に入門する', null], ['部屋で筋トレ', 'fitness'],
+    // 대학교 1학년 · 대학생은 시험이 아니라 대학 생활
+    ['대학교 1학년 잘 보내기', 'campus'], ['알찬 대학생 방학', 'campus'], ['서울대학생 되기', 'exam'], ['Make the most of college', 'campus'],
+    // 음악 · 그림
+    ['작곡해서 음원 내기', 'hobby'], ['絵が上手くなりたい', 'hobby'], ['絵本を出版する', 'writer'], ['Record an album', 'hobby'],
+    // 그 밖에 빠져 있던 말
+    ['共通テスト8割', 'exam'], ['模試でA判定', 'exam'], ['サブ4達成', 'marathon'], ['Land my first job', 'jobchange'], ['더 좋은 회사로 옮기기', 'jobchange'], ['직장 옮기기', 'jobchange'], ['짐 옮기기', null],
+    ['Earn $1k/month side income', 'startup'], ['Get six-pack abs', 'fitness'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('열쇠말의 꼴: 머리표는 ~ 다음에 =, 그 뒤는 다듬은 소문자', () => {
+  for (const k of ['건강', '~건강', '=아이', '~=아이', 'a raise', '~healthy', '% raise', '10km']) assert.deepEqual(keyProblems(k), [], k);
+  for (const k of ['', '~', '=', '~=', ' 건강', '~ 건강', '건강 ', 'Health', '~Health', '=~아이', '~~건강', '==아이', '~=~아이']) assert.notDeepEqual(keyProblems(k), [], `'${k}'`);
+});
+
+test('여린 열쇠말(~): 그 말만 있으면 그 묶음이고, 다른 열쇠말이 하나라도 맞으면 그쪽이 이긴다', () => {
+  // 자료에 여린 말로 적혀 있다
+  assert.ok(PACK_TEXT.ko.fitness.keys.includes('~건강'));
+  assert.ok(PACK_TEXT.ja.exam.keys.includes('~勉強'));
+  assert.ok(PACK_TEXT.en.fitness.keys.includes('~healthy'));
+  const table = [
+    // 그 말만 있는 목표는 그대로
+    ['건강 챙기기', 'fitness'], ['행복하게 살기', 'wellness'], ['대학 가기', 'exam'], ['매일 30분 공부하기', 'exam'], ['마음 다스리기', 'wellness'], ['실력 키우기', 'growth'],
+    ['健康になる', 'fitness'], ['幸せになる', 'wellness'], ['大学に行く', 'exam'], ['毎日勉強する', 'exam'],
+    ['Get healthy', 'fitness'], ['Be happy', 'wellness'], ['Get into college', 'exam'], ['Study more', 'exam'], ['Build my skills', 'growth'],
+    // 꾸밈말로 붙었을 때는 좁은 말이 이긴다 — 길이가 같아도('건강' · '가족'), 더 길어도('healthy' · 'family')
+    ['건강한 가족', 'family'], ['건강한 노후', 'retire'], ['부모님 건강 챙기기', 'family'], ['건강한 마음 갖기', 'wellness'], ['행복한 노후', 'retire'],
+    ['대학 친구들과 여행', 'travel'], ['마음껏 여행하기', 'travel'], ['졸업 여행 가기', 'travel'], ['졸업 논문 쓰기', 'thesis'], ['골프 점수 80대', 'hobby'], ['요리 실력 늘리기', 'hobby'],
+    ['家族の健康', 'family'], ['健康な老後', 'retire'], ['幸せな老後', 'retire'], ['大学の友達と旅行', 'travel'], ['卒業旅行に行く', 'travel'],
+    ['Healthy family', 'family'], ['Keep my kids healthy', 'parenting'], ['Healthy mind', 'wellness'], ['Happy wife, happy life', 'family'], ['Save for college', 'saving'],
+    ['Stronger marriage', 'family'], ['Improve my piano skills', 'hobby'], ['Better conversations with my wife', 'family'], ['Graduate and get a job', 'jobchange'],
+    // 공부 · 勉強 · study는 무엇을 공부하는지가 이긴다 — 시험 · 유학의 말이 함께 있으면 그쪽(앞 묶음)
+    ['영어 공부', 'language'], ['영어공부 매일 하기', 'language'], ['어학 공부 꾸준히', 'language'], ['수능 영어 공부', 'exam'], ['유학 대비 영어 공부', 'abroad'], ['코딩 공부', 'skill'],
+    ['英語の勉強', 'language'], ['英語を勉強する', 'language'], ['受験英語の勉強', 'exam'], ['留学のために英語の勉強', 'abroad'], ['Study Spanish daily', 'language'],
+    // 한 글자 열쇠말(1)보다도 낮다
+    ['건강과 돈', 'saving'], ['마음껏 책 읽기', 'reading'],
+    // 여린 말끼리는 앞 묶음
+    ['건강하고 행복하게', 'fitness'], ['Healthy and happy', 'fitness'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('여린 열쇠말(~): 낱말 단위(=)에도 붙는다 — 낱말로 떨어져 있을 때만 여리게 맞는다', () => {
+  const kept = PACK_TEXT.ko.balance.keys;
+  PACK_TEXT.ko.balance.keys = [...kept, '~=가나', '~다라마'];
+  try {
+    assert.equal(matchedPack('가나 채우기'), 'balance');
+    assert.equal(matchedPack('가나를 채우기'), 'balance');
+    assert.equal(matchedPack('가나다 채우기'), null, '낱말 속에 든 말');
+    assert.equal(matchedPack('다라마 채우기'), 'balance');
+    // 길이가 셋인 여린 말도 두 글자 열쇠말에 진다 — 길이를 세지 않는다
+    assert.equal(matchedPack('다라마 여행'), 'travel');
+    assert.equal(matchedPack('가나 여행'), 'travel');
+  } finally {
+    PACK_TEXT.ko.balance.keys = kept;
+  }
+  assert.equal(matchedPack('가나 채우기'), null);
+  // 영역 이름 → 무리의 열쇠말도 같은 맞추기를 쓴다
+  const run = GROUP_TEXT.ko.run;
+  GROUP_TEXT.ko.run = { ...run, keys: [...run.keys, '~다라마'] };
+  try {
+    assert.equal(groupForArea('다라마'), 'run');
+    assert.equal(groupForArea('다라마 독서'), 'reading');
+  } finally {
+    GROUP_TEXT.ko.run = run;
+  }
+  assert.equal(groupForArea('다라마'), null);
+});
+
+test('목표 → 묶음: 끊기 · 크리에이터 · 사람 만나기', () => {
+  const table = [
+    // 끊기 — 운동의 말과 겹쳐도 먼저, 더 긴 말(마라톤 · 다이어트)에는 진다
+    ['금연 성공', 'quit'], ['술 줄이기', 'quit'], ['건강을 위해 금연', 'quit'], ['금연하고 운동 시작', 'quit'], ['금연하고 마라톤 완주', 'marathon'],
+    ['야식 끊기', 'quit'], ['헬스장 끊기', 'fitness'], ['영어 학원 끊기', 'language'],
+    ['禁煙する', 'quit'], ['お酒を控える', 'quit'], ['会社をやめる', null],
+    ['Quit smoking', 'quit'], ['Stop drinking', 'quit'], ['Stay sober for a year', 'quit'], ['Quit my job', null], ['Drink more water', null],
+    // 끊는 것의 이름만 적은 목표 — 영어의 이름은 여린 말이라 다른 일을 함께 적으면 그쪽으로
+    ['음주 횟수 줄이기', 'quit'], ['흡연량 줄이기', 'quit'], ['飲酒を減らす', 'quit'], ['休肝日をつくる', 'quit'], ['Cut out alcohol', 'quit'], ['No cigarettes this year', 'quit'],
+    ['Write a book about alcohol', 'writer'],
+    // 크리에이터 — 글을 싣는 곳(블로그 · 브런치 · 뉴스레터)의 구독자는 작가
+    ['유튜브 구독자 1만 명', 'creator'], ['인스타 팔로워 5만', 'creator'], ['팟캐스트 시작', 'creator'], ['구독자 1만 명', 'creator'],
+    ['브런치 구독자 1000명', 'writer'], ['뉴스레터 구독자 1000명', 'writer'], ['웹툰 연재', 'writer'],
+    ['YouTube登録者1万人', 'creator'], ['ライブ配信を始める', 'creator'], ['noteのフォロワー1000人', 'writer'], ['メルマガ登録者1000人', 'writer'],
+    ['Grow my YouTube channel', 'creator'], ['Start a podcast', 'creator'], ['Reach 10k followers', 'creator'], ['1,000 newsletter subscribers', 'writer'], ['Be content with what I have', 'wellness'],
+    // 사람 만나기 — 친구 · 봉사는 여린 말이라 다른 일을 함께 하는 목표는 그쪽으로
+    ['좋은 사람 만나 연애하기', 'social'], ['인간관계 넓히기', 'social'], ['친구 만들기', 'social'], ['봉사활동 100시간', 'social'], ['여자친구 만들기', 'social'],
+    ['좋은 사람 되기', null], ['친구와 유럽 여행', 'travel'], ['친구와 기타 배우기', 'hobby'], ['여자친구와 결혼', 'family'],
+    ['婚活で良い人に出会う', 'social'], ['友達を増やす', 'social'], ['恋人をつくる', 'social'], ['ボランティアを続ける', 'social'], ['友達と旅行', 'travel'], ['ボランティアで留学', 'abroad'],
+    ['Make new friends', 'social'], ['Find a partner', 'social'], ['Start dating again', 'social'], ['Volunteer 100 hours', 'social'],
+    ['Make two close friends this year', 'social'], ['See my friends more often', 'social'], ['Run a marathon with a friend', 'marathon'],
+    ['Be a better partner', 'family'], ['Travel with friends', 'travel'], ['Write about friendship', 'writer'], ['Volunteer at my kid’s school', 'parenting'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+});
+
+test('새 묶음의 첫 영역은 그 목표의 일 그 자체다 — 끊기 · 콘텐츠 · 만남', () => {
+  assert.deepEqual(packAreas('quit', 'ko').map((a) => a.name).slice(0, 2), ['끊기', '건강']);
+  assert.deepEqual(packAreas('creator', 'ko').map((a) => a.name).slice(0, 2), ['콘텐츠', '구독자']);
+  assert.deepEqual(packAreas('social', 'ko').map((a) => a.name).slice(0, 2), ['만남', '친구']);
+  assert.deepEqual(packAreas('quit', 'en').map((a) => a.name).slice(0, 2), ['Quitting', 'Health']);
+  assert.deepEqual(packAreas('creator', 'ja').map((a) => a.name).slice(0, 2), ['コンテンツ', 'ファン']);
+  // 끊기의 실천은 무엇을 끊는지 적지 않는다 — 담배든 술이든 같은 글로 맞는다
+  for (const l of ['ko', 'ja', 'en']) {
+    const texts = Object.values(GROUP_TEXT[l].quit.items).map((v) => (typeof v === 'string' ? v : v.text)).join(' ');
+    assert.doesNotMatch(texts, /담배|술|금연|금주|たばこ|タバコ|お酒|禁煙|禁酒|smok|drink|alcohol|cigarette/i, l);
+  }
+});
+
+/** 묶음 하나로 표를 채울 때 보이는 글 — 영역마다 앞의 여덟 */
+function packShown(id, l) {
+  return PACKS.find((p) => p.id === id).groups.flatMap((g) => GROUPS.find((x) => x.id === g).items.slice(0, 8).map((it) => {
+    const v = GROUP_TEXT[l][g].items[it.id];
+    return typeof v === 'string' ? v : v.text;
+  }));
+}
+
+test('목표 → 묶음: 아이의 말이 있으면 육아, 없으면 가족', () => {
+  const table = [
+    ['좋은 엄마 되기', 'parenting'], ['육아 잘하기', 'parenting'], ['아들과 캐치볼', 'parenting'], ['가족과 아이를 위해', 'parenting'], ['출산 후 육아', 'parenting'],
+    ['결혼 준비', 'family'], ['신혼 생활 잘하기', 'family'], ['건강한 임신과 출산', 'family'], ['부모님께 효도하기', 'family'], ['아빠 건강 챙기기', 'family'],
+    // '아이'는 낱말로만 본다 — 다른 낱말 속에 든 것은 세지 않는다
+    ['아이디어 노트 만들기', null], ['아이폰 앱 출시', 'startup'], ['아이돌 데뷔', 'athlete'],
+    ['子育てを楽しむ', 'parenting'], ['いいパパになる', 'parenting'], ['娘と遊ぶ', 'parenting'],
+    ['結婚式の準備', 'family'], ['妊活をがんばる', 'family'], ['親孝行する', 'family'], ['母親の介護', 'family'],
+    ['Be a good mom', 'parenting'], ['Spend more time with my kids', 'parenting'], ['Be a more patient mom', 'parenting'],
+    ['Plan our wedding', 'family'], ['Have a healthy pregnancy', 'family'], ['Call my mom every week', 'family'], ['Visit my parents more', 'family'],
+    // 아이가 아직 없는 목표 · 내 부모의 이야기는 아이의 말이 있어도 가족
+    ['아이 갖기', 'family'], ['건강한 아기 낳기', 'family'], ['좋은 아들 되기', 'family'], ['아빠 되기', 'family'],
+    ['子どもがほしい', 'family'], ['安産で元気な赤ちゃん', 'family'], ['赤ちゃんを迎える準備', 'family'], ['Have a baby', 'family'], ['Be a good son', 'family'], ['Call mom every week', 'family'],
+  ];
+  for (const [goal, pack] of table) assert.equal(matchedPack(goal), pack, goal);
+  // 가족 묶음은 아이가 있다고 여기지 않는다 — 육아 영역은 육아 묶음에만
+  assert.ok(!PACKS.find((p) => p.id === 'family').groups.includes('parenting'));
+  assert.equal(PACKS.find((p) => p.id === 'parenting').groups[0], 'parenting');
+  for (const l of ['ko', 'ja', 'en']) assert.doesNotMatch(packShown('family', l).join(' '), /아이|자녀|子ども|子供|child|kid/i, l);
+});
+
+test('묶음이 빌려 쓰는 영역은 그 목표에 맞는 말이다', () => {
+  const groups = (id) => PACKS.find((p) => p.id === id).groups;
+  const shown = (id, l) => packShown(id, l).join(' ');
+  // 선수 · 무대의 목표에 사무실의 말(상사 · 고객 · 업계 · 전문서)을 보이지 않는다
+  assert.deepEqual(groups('athlete').slice(0, 2), ['practice', 'stage']);
+  assert.doesNotMatch(shown('athlete', 'ko'), /상사|고객|업계|전문서|업무/);
+  assert.doesNotMatch(shown('athlete', 'ja'), /上司|お客様|業界|専門書|仕事/);
+  assert.doesNotMatch(shown('athlete', 'en'), /boss|client|industry|work wins/i);
+  // 나라 밖으로 떠나는 목표에는 일의 포트폴리오 대신 떠날 준비를
+  assert.ok(groups('abroad').includes('departure'));
+  assert.doesNotMatch(shown('abroad', 'ko'), /포트폴리오|업계/);
+  // 집을 사려고 모으는 목표에 집 정리를 보이지 않는다
+  assert.ok(!groups('saving').includes('home'));
+  // 취미의 연습은 시험 공부의 복습이 아니다
+  assert.ok(groups('hobby').includes('practice') && !groups('hobby').includes('review'));
+  // 모임은 함께 하는 모임의 말로만 — 봉사와 이웃은 봉사 무리에서
+  for (const l of ['ko', 'ja', 'en']) {
+    const texts = Object.values(GROUP_TEXT[l].community.items).map((v) => (typeof v === 'string' ? v : v.text)).join(' ');
+    assert.doesNotMatch(texts, /봉사|쓰레기|이웃|ボランティア|ごみ|近所|volunteer|litter|neighbo/i, l);
+  }
+  assert.equal(groupForArea('봉사'), 'volunteer');
+  assert.equal(groupForArea('동아리'), 'community');
+  // 다이어트 묶음의 건강관리는 몸무게를 재는 일부터 보인다
+  assert.ok(groups('diet').includes('checkup'));
+  assert.equal(GROUPS.find((x) => x.id === 'checkup').items[0].id, 'measure');
+  assert.match(GROUP_TEXT.ko.checkup.items.measure, /체중/);
+});
+
+test('한 영역 안에 같은 일을 두 번 적지 않는다 — 무지출 · 강의 수', () => {
+  for (const l of ['ko', 'ja', 'en']) {
+    const texts = (g) => Object.values(GROUP_TEXT[l][g].items).map((v) => (typeof v === 'string' ? v : v.text));
+    assert.equal(texts('budget').filter((t) => /무지출|お金を使わない|no-spend/.test(t)).length, 1, l);
+    assert.equal(texts('course').filter((t) => /\d{2,}강|\d{2,}回分|\d{2,} lessons/.test(t)).length, 0, l);
+  }
+});
+

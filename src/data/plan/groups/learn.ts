@@ -1,5 +1,5 @@
 // 예상 실천의 뼈대 — learn 갈래. 글은 src/i18n/<언어>/plan/learn.data.ts.
-// 요일을 정한 습관은 무리마다 다른 날에 둔다(월 배움 · 수 외국어 · 목 글쓰기 · 토 독서 · 강의 · 시험 · 일 복습) — 한 표에 여럿이 들어가도 하루가 무겁지 않게.
+// 요일을 정한 습관은 무리마다 다른 날에 둔다(월 배움 · 수 외국어 · 목 글쓰기 · 토 독서 · 강의 · 시험 · 일 복습 · 수 연습 · 월 실전) — 한 표에 여럿이 들어가도 하루가 무겁지 않게.
 import { DAILY, WEEKDAYS, type LearnId, type PlanGroupShape } from '../types';
 
 export const GROUPS: readonly PlanGroupShape<LearnId>[] = [
@@ -38,7 +38,7 @@ export const GROUPS: readonly PlanGroupShape<LearnId>[] = [
     items: [
       { id: 'lessons3', kind: 'habit', perWeek: 3 },
       { id: 'enroll', kind: 'once', dueIn: 'month' },
-      { id: 'lessons', kind: 'count', goal: 100 },
+      { id: 'used', kind: 'count', goal: 20 },
       { id: 'homework', kind: 'habit', days: [6] },
       { id: 'finish', kind: 'once', dueIn: 'quarter' },
       { id: 'hands', kind: 'mind' },
@@ -106,6 +106,36 @@ export const GROUPS: readonly PlanGroupShape<LearnId>[] = [
       { id: 'year', kind: 'once', dueIn: 'year' },
       { id: 'teach', kind: 'habit', perWeek: 1 },
       { id: 'app', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'practice',
+    items: [
+      { id: 'basics', kind: 'habit', days: DAILY },
+      { id: 'weak', kind: 'once', dueIn: 'week' },
+      { id: 'skills', kind: 'count', goal: 12 },
+      { id: 'look', kind: 'habit', days: [3] },
+      { id: 'coach', kind: 'once', dueIn: 'quarter' },
+      { id: 'exact', kind: 'mind' },
+      { id: 'hard', kind: 'mind' },
+      { id: 'compare', kind: 'once', dueIn: 'half' },
+      { id: 'watch', kind: 'habit', perWeek: 2 },
+      { id: 'plan', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'stage',
+    items: [
+      { id: 'run', kind: 'habit', perWeek: 1 },
+      { id: 'date', kind: 'once', dueIn: 'week' },
+      { id: 'times', kind: 'count', goal: 12 },
+      { id: 'goal', kind: 'habit', days: [1] },
+      { id: 'routine', kind: 'once', dueIn: 'month' },
+      { id: 'moment', kind: 'mind' },
+      { id: 'nerves', kind: 'mind' },
+      { id: 'above', kind: 'once', dueIn: 'half' },
+      { id: 'picture', kind: 'habit', perWeek: 2 },
+      { id: 'breakdown', kind: 'once', dueIn: 'quarter' },
     ],
   },
 ];

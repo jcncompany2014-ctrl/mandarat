@@ -48,7 +48,7 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
       needs: '必要なものと欲しいものを分ける',
       cheap: '安いだけでは買わない',
       year: '1年の支出を1枚にまとめる',
-      nospend2: '週2日はお金を使わない',
+      list: '週1回メモを作って買い物する',
       phone: 'スマホの料金プランを見直す',
     },
   },

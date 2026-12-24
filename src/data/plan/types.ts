@@ -4,13 +4,13 @@
 
 /** 갈래마다 무리의 이름 — 갈래의 차례와 무리의 차례가 곧 겨룰 때의 차례다 */
 export const DOMAINS = {
-  body: ['health', 'run', 'strength', 'diet', 'sleep', 'checkup', 'stretch', 'rest'],
+  body: ['health', 'run', 'strength', 'diet', 'sleep', 'checkup', 'stretch', 'rest', 'quit'],
   mind: ['mind', 'journal', 'routine'],
   work: ['career', 'expertise', 'results', 'network', 'portfolio', 'side', 'jobhunt', 'lead'],
-  learn: ['study', 'reading', 'course', 'language', 'writing', 'exam', 'review'],
+  learn: ['study', 'reading', 'course', 'language', 'writing', 'exam', 'review', 'practice', 'stage'],
   money: ['money', 'saving', 'budget', 'invest', 'income'],
-  people: ['people', 'family', 'friends', 'partner', 'parenting', 'community'],
-  life: ['hobby', 'adventure', 'travel', 'home', 'digital', 'create'],
+  people: ['people', 'family', 'friends', 'partner', 'parenting', 'community', 'volunteer', 'meet'],
+  life: ['hobby', 'adventure', 'travel', 'home', 'digital', 'create', 'content', 'audience', 'departure'],
 } as const;
 
 export type DomainId = keyof typeof DOMAINS;
@@ -29,7 +29,8 @@ export type GroupId = BodyId | MindId | WorkId | LearnId | MoneyId | PeopleId | 
 export type PackId =
   | 'balance' | 'marathon' | 'diet' | 'fitness' | 'exam' | 'language' | 'jobchange' | 'growth'
   | 'saving' | 'reading' | 'writer' | 'startup' | 'family' | 'wellness' | 'travel'
-  | 'abroad' | 'skill' | 'athlete' | 'thesis' | 'campus' | 'retire' | 'living' | 'hobby';
+  | 'abroad' | 'skill' | 'athlete' | 'thesis' | 'campus' | 'retire' | 'living' | 'hobby'
+  | 'quit' | 'creator' | 'social' | 'parenting';
 
 /** 한 번의 마감 — 칸에 채우는 날부터 센다(한 주 · 한 달 · 석 달 · 반 년 · 한 해) */
 export type DueIn = 'week' | 'month' | 'quarter' | 'half' | 'year';
@@ -77,7 +78,10 @@ export interface PlanGroupText {
   items: Readonly<Record<string, string | { text: string; unit: string }>>;
 }
 
-/** 묶음 하나의 글(한 언어) — 목표 글에 이 말이 들어 있으면 이 묶음 */
+/**
+ * 묶음 하나의 글(한 언어) — 목표 글에 이 말이 들어 있으면 이 묶음.
+ * 열쇠말의 머리표: '='는 낱말 단위로만, '~'는 여린 말(다른 열쇠말이 맞으면 진다). 함께 쓰면 '~=말' (src/lib/plan.ts keyScore)
+ */
 export interface PlanPackText {
   keys: readonly string[];
 }

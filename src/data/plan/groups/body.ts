@@ -1,6 +1,7 @@
 // 예상 실천의 뼈대 — body 갈래. 글은 src/i18n/<언어>/plan/body.data.ts.
 // 요일을 정한 습관은 무리마다 다른 날에 둔다(화·목 건강, 토 달리기, 월 근력, 일 식단, 주말 수면, 목 건강관리, 수 유연성, 일 휴식) —
 // 여러 영역을 함께 채워도 하루에 몰리지 않게. 곧 마감인 첫걸음도 한 주와 한 달로 나눈다.
+// 끊기(금연 · 절주)는 금요일 — 한 주에서 가장 흔들리기 쉬운 저녁이다.
 import { DAILY, WEEKDAYS, WEEKEND, type BodyId, type PlanGroupShape } from '../types';
 
 export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
@@ -82,7 +83,7 @@ export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
   {
     id: 'checkup',
     items: [
-      { id: 'floss', kind: 'habit', days: DAILY },
+      { id: 'measure', kind: 'habit', perWeek: 1 },
       { id: 'due', kind: 'once', dueIn: 'month' },
       { id: 'dental', kind: 'count', goal: 2 },
       { id: 'feel', kind: 'habit', days: [4] },
@@ -90,7 +91,7 @@ export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
       { id: 'eyes', kind: 'mind' },
       { id: 'putoff', kind: 'count', goal: 3 },
       { id: 'file', kind: 'once', dueIn: 'half' },
-      { id: 'measure', kind: 'habit', perWeek: 1 },
+      { id: 'floss', kind: 'habit', days: DAILY },
       { id: 'eyeexam', kind: 'once', dueIn: 'quarter' },
     ],
   },
@@ -122,6 +123,21 @@ export const GROUPS: readonly PlanGroupShape<BodyId>[] = [
       { id: 'weekoff', kind: 'once', dueIn: 'year' },
       { id: 'evenings', kind: 'habit', perWeek: 2 },
       { id: 'ways', kind: 'once', dueIn: 'month' },
+    ],
+  },
+  {
+    id: 'quit',
+    items: [
+      { id: 'today', kind: 'habit', days: DAILY },
+      { id: 'date', kind: 'once', dueIn: 'week' },
+      { id: 'days', kind: 'count', goal: 100 },
+      { id: 'friday', kind: 'habit', days: [5] },
+      { id: 'clear', kind: 'once', dueIn: 'month' },
+      { id: 'wait', kind: 'mind' },
+      { id: 'again', kind: 'mind' },
+      { id: 'gift', kind: 'once', dueIn: 'half' },
+      { id: 'triggers', kind: 'habit', perWeek: 3 },
+      { id: 'help', kind: 'once', dueIn: 'month' },
     ],
   },
 ];

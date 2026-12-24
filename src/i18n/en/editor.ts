@@ -57,7 +57,7 @@ export default {
   noteHabitDays: 'Shows up on Today on the days you pick',
   noteHabitWeek: 'Shows up on Today every day until you reach the count',
   noteCount: 'The square is achieved when you reach the goal',
-  noteTarget: 'A value you measure and log. The square is achieved when you reach it',
+  noteTarget: 'A value you measure and log. The square is achieved when you reach the target',
   noteTargets: 'Log each one on its own. The square is achieved when you reach them all',
   noteMind: 'Once a week, rate how it went from 1 to 5',
 

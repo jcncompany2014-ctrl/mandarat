@@ -34,9 +34,33 @@ export function parseReading(text: string): number | undefined {
   return minus ? -n + 0 : n;
 }
 
-/** 단위 정리 — 앞뒤 공백, 8글자까지. '만원'은 읽기 쉽게 '만 원'으로 */
+/** 단위의 길이 한도 — 한글 · 가나 · 한자 8글자, 영문 · 숫자는 그 폭의 절반이라 16글자 */
+export const UNIT_MAX = 8;
+
+/** 폭이 넓은 글자(한글 · 가나 · 한자 · 전각)인가 — 단위의 길이를 폭으로 센다 */
+const wideChar = (ch: string): boolean => {
+  const c = ch.codePointAt(0) ?? 0;
+  return c > 0x2e7f || (c >= 0x1100 && c <= 0x11ff);
+};
+
+/** 단위 입력 칸의 글자 수 한도 — 넓은 글자가 섞였으면 8, 영문 · 숫자만이면 16 */
+export function unitMaxLength(v: string): number {
+  return Array.from(v).some(wideChar) ? UNIT_MAX : UNIT_MAX * 2;
+}
+
+/**
+ * 단위 정리 — 앞뒤 공백, 넓은 글자 8개의 폭까지(영문은 16글자). '만원'은 읽기 쉽게 '만 원'으로.
+ * 글자 수로 8에서 자르면 영어 단위가 낱말 가운데서 끊겼다('followers' → 'follower', 'experiments' → 'experime').
+ */
 export function cleanUnit(v: unknown): string {
   if (typeof v !== 'string') return '';
   const t = v.trim();
-  return (MONEY_SPACE.get(t) ?? t).slice(0, 8);
+  let width = 0;
+  let out = '';
+  for (const ch of MONEY_SPACE.get(t) ?? t) {
+    width += wideChar(ch) ? 2 : 1;
+    if (width > UNIT_MAX * 2) break;
+    out += ch;
+  }
+  return out.trimEnd();
 }

@@ -51,7 +51,7 @@ export default {
   targetLogged: ({ name, amount }) => (name ? `${name}: logged ${amount}` : `Logged ${amount}`),
   targetCleared: 'Today’s value cleared',
   targetHit: ({ name }) => (name ? `${name}: target reached` : 'Target reached'),
-  targetsHit: ({ n }) => (n === 1 ? 'Target reached · Square achieved' : `All ${n} targets reached · Square achieved`),
+  targetsHit: ({ n }) => (n === 1 ? 'Target reached · Square achieved' : n === 2 ? 'Both targets reached · Square achieved' : `All ${n} targets reached · Square achieved`),
   targetWhen: ({ date }) => `Logged ${date}`,
   targetTrend: ({ n, first, last }) => `${n} values so far, from ${first} to ${last}`,
   retarget: ({ n }) => (n === 1 ? 'Log measured values' : `Split into ${n} targets`),

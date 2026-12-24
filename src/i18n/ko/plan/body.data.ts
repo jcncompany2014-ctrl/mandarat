@@ -88,7 +88,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
     name: '건강관리',
     keys: ['건강관리', '검진', '건강검진', '정기검진', '병원', '치과', '치아', '치아 건강', '눈 건강', '건강 기록', '헬스케어', '예방'],
     items: {
-      floss: '매일 자기 전 치실 쓰기',
+      measure: '주 1회 체중·혈압 적기',
       due: '올해 받을 검진 확인하기',
       dental: { text: '치과 검진 2번 받기', unit: '번' },
       feel: '목요일 몸 상태 한 줄 적기',
@@ -96,7 +96,7 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       eyes: '20분마다 20초 먼 곳 보기',
       putoff: { text: '미뤄 둔 진료 3가지 받기', unit: '가지' },
       file: '검진 결과 한곳에 모으기',
-      measure: '주 1회 체중·혈압 적기',
+      floss: '매일 자기 전 치실 쓰기',
       eyeexam: '안과에서 눈 검사 받기',
     },
   },
@@ -130,6 +130,23 @@ export const TEXT: Record<BodyId, PlanGroupText> = {
       weekoff: '일주일 통째로 쉬어 보기',
       evenings: '주 2회 약속 없는 저녁',
       ways: '나만의 쉬는 법 3가지 적기',
+    },
+  },
+  // 끊거나 줄이려는 것(담배 · 술 · 야식)이 무엇이든 맞는 말로 적는다 — 무엇을 끊는지는 적지 않는다
+  quit: {
+    name: '끊기',
+    keys: ['끊기', '금연', '금주', '절주', '단주', '담배', '=술', '중독'],
+    items: {
+      today: '매일 오늘 하루만 참기',
+      date: '끊는 날 정해 주변에 알리기',
+      days: { text: '참은 날 100일 채우기', unit: '일' },
+      friday: '금요일 저녁은 산책으로 풀기',
+      clear: '집에 남은 것 모두 치우기',
+      wait: '생각나면 잠시 기다리기',
+      again: '무너져도 다음 날 다시 참기',
+      gift: '아낀 돈으로 나에게 선물하기',
+      triggers: '주 3회 생각난 순간 적어 두기',
+      help: '전문가 상담 한 번 받아 보기',
     },
   },
 };

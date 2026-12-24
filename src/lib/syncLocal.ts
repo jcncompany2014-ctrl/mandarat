@@ -57,6 +57,7 @@ function cellRegs(a: Action, k: string, put: Emit): void {
   const cfg: Record<string, unknown> = {};
   for (const f of CFG_KEYS) if (a[f] !== undefined) cfg[f] = a[f];
   put(pathOf('c', k, 'cfg'), cfg);
+  if (a.targets !== undefined) put(pathOf('c', k, 'tg'), a.targets);
   if (a.count !== undefined) put(pathOf('c', k, 'n'), a.count);
   for (const day of Object.keys(a.log ?? {})) put(pathOf('c', k, 'log', day), (a.log as Record<string, number>)[day]);
   for (const id of Object.keys(a.tlog ?? {})) {

@@ -126,6 +126,29 @@ test('유형 바꾸기 — 같은 목표의 쌓기는 지금까지 쌓은 수와
   assert.deepEqual(next.dayLog, { [D1]: ['0-0'], [D2]: ['0-0'] }, '그날 기록도 칸에 남는다');
 });
 
+test('유형 바꾸기 — 쌓기에서 나중에 줄인 수가 있어도 바꾼 뒤의 수는 쌓기가 보이던 수와 같다', () => {
+  const SAVE = { id: 't1', name: '저축', mode: 'sum', goal: 1000, unit: '만 원' };
+  // 100 · 200을 더하고 다른 날 150을 줄였다 — 줄인 수는 그날 더한 수에서만 빠져 앞선 날의 합(300)이 지금까지의 수(150)보다 크다
+  let d = docWith({ kind: 'count', goal: 1000, unit: '만 원' });
+  d = K.addCount(K.addCount(K.addCount(d, 0, 0, 100, D1), 0, 0, 200, D2), 0, 0, -150, D3);
+  assert.deepEqual([at(d).count, at(d).log], [150, { [D1]: 100, [D2]: 200 }]);
+  const next = H.configCell(d, 0, 0, { kind: 'target', targets: [SAVE, FAT] }, D3, 1_760_000_000_000);
+  assert.equal(T.targetsInfo(at(next)).items[0].cur, 150);
+  // 넘치는 만큼은 가까운 날부터 덜어 낸다
+  assert.deepEqual([at(next).targets[0].base, at(next).tlog], [undefined, { t1: { [D1]: 100, [D2]: 50 } }]);
+  assert.deepEqual([next.dayLog[D1], next.dayLog[D2]], [['0-0'], ['0-0']]);
+  // 하루치가 다 덜리면 그날은 칸에서 떼어 둔다(그날 기록에는 남는다)
+  const less = docWith({ kind: 'count', goal: 1000, unit: '만 원', count: 100, log: { [D1]: 100, [D2]: 200 } });
+  const cut = H.configCell({ ...less, dayLog: { [D1]: ['0-0'], [D2]: ['0-0'] } }, 0, 0, { kind: 'target', targets: [SAVE] }, D3, 1_760_000_000_000);
+  assert.deepEqual([T.targetsInfo(at(cut)).items[0].cur, at(cut).tlog], [100, { t1: { [D1]: 100 } }]);
+  assert.deepEqual(cut.dayLog[D1], ['0-0']);
+  assert.ok(cut.dayLog[D2].every((k) => H.isArchivedKey(k)));
+  // 소수도 어긋나지 않는다
+  const frac = docWith({ kind: 'count', goal: 10, unit: 'km', count: 0.3, log: { [D1]: 0.1, [D2]: 0.2, [D3]: 0.3 } });
+  const f = H.configCell(frac, 0, 0, { kind: 'target', targets: [{ id: 't1', name: '달리기', mode: 'sum', goal: 10, unit: 'km' }] }, D3, 1);
+  assert.deepEqual([T.targetsInfo(at(f)).items[0].cur, at(f).tlog], [0.3, { t1: { [D1]: 0.1, [D2]: 0.2 } }]);
+});
+
 test('목표 고치기 — 수를 바꾸면 기록은 그대로 두고 달성을 다시 정하고, 뺀 목표의 기록과 그 목표만 적은 날은 함께 빠진다', () => {
   let d = docWith({ kind: 'target', targets: [FAT, MUSCLE] });
   d = T.readTarget(d, 0, 0, 't1', 10, D1);
@@ -151,10 +174,14 @@ test('다른 유형으로 갔다 와도 같은 날을 두 번 세지 않는다',
   assert.equal(n, 1, JSON.stringify(back.dayLog));
 });
 
-test('같은 이름 · 방법 · 단위의 목표는 이름표를 이어받고, 새 목표는 쓰지 않은 번호를 쓴다', () => {
+test('같은 이름 · 방법 · 단위의 목표는 이름표를 이어받고, 목표가 있던 칸에 더하는 새 목표는 번호가 아닌 새 이름표를 쓴다', () => {
   const c = { kind: 'target', targets: [FAT, MUSCLE] };
   const s = suggestKind('근육량 33kg 이상 · 체지방 8% 미만 · 허리둘레 30인치', 'ko');
-  assert.deepEqual(withSuggestion(c, s).targets.map((t) => [t.id, t.name, t.goal]), [['t2', '근육량', 33], ['t1', '체지방', 8], ['t3', '허리둘레', 30]]);
+  const got = withSuggestion(c, s).targets;
+  assert.deepEqual(got.slice(0, 2).map((t) => [t.id, t.name, t.goal]), [['t2', '근육량', 33], ['t1', '체지방', 8]]);
+  assert.deepEqual([got[2].name, got[2].goal], ['허리둘레', 30]);
+  // 다음 번호(t3)를 쓰면 다른 기기가 더한 다른 목표와 같은 이름표가 된다 — 무작위 여덟 자(src/lib/targets.ts randomTargetId)
+  assert.match(got[2].id, /^t[a-z][0-9a-z]{7}$/);
 });
 
 test('저장본 다듬기 — 모양이 틀린 목표와 값은 버리고, 목표가 남지 않은 칸은 유형 없는 칸이 된다', () => {
@@ -168,6 +195,28 @@ test('저장본 다듬기 — 모양이 틀린 목표와 값은 버리고, 목�
   assert.equal(at(d).kind, undefined);
   // 저장본의 이름표가 객체의 물려받은 이름이어도 깨지지 않는다
   assert.equal(T.cleanTlog(JSON.parse('{"__proto__":{"2026-10-01":1}}'), [FAT]), undefined);
+});
+
+test('저장본 다듬기 — 없는 날에 적힌 값은 받지 않는다(쌓기 · 점수 · 그날 기록과 같은 날짜 규칙)', () => {
+  const { DATE_RE } = require('../src/data/defaults');
+  const { parseBackup } = require('../src/lib/backup');
+  const { materialize } = require('../src/lib/syncMerge');
+  const bad = ['2026-13-45', '9999-99-99', '2026-00-10', '2026-10-00', '2026-10-32'];
+  for (const day of bad) assert.equal(DATE_RE.test(day), false, day);
+  const days = Object.fromEntries([[D1, 72], [D2, 71], ...bad.map((day, i) => [day, 5 + i])]);
+  assert.deepEqual(T.cleanTlog({ t1: days }, [MUSCLE]), undefined);
+  assert.deepEqual(T.cleanTlog({ t1: days }, [FAT]), { t1: { [D1]: 72, [D2]: 71 } });
+  // 백업 파일로 들어와도 같다 — 다른 기록(쌓기의 그날 수 · 점수)이 버리는 날은 목표치의 값에서도 버린다
+  const raw = blankDoc();
+  raw.themes[0].actions[0] = { text: '체지방 9% 미만', note: '', done: false, kind: 'target', targets: [FAT], tlog: { t1: days }, log: days, ratings: { '2026-13-45': 3 } };
+  const read = parseBackup(JSON.stringify({ ...raw, onboarded: true }));
+  assert.equal(read.ok, true);
+  const a = read.doc.themes[0].actions[0];
+  assert.deepEqual([a.tlog, a.log, a.ratings], [{ t1: { [D1]: 72, [D2]: 71 } }, { [D1]: 72, [D2]: 71 }, undefined]);
+  // 마지막에 적은 값은 정말 적은 날의 것 — '9999-99-99'의 값이 지금 값으로 보이지 않는다
+  assert.equal(T.targetsInfo(a).items[0].cur, 71);
+  // 맞추기의 다듬기가 없는 날을 그날 기록에 넣지 않는다
+  assert.deepEqual(Object.keys(materialize(read.doc).dayLog).sort(), [D1, D2]);
 });
 
 test('오늘 · 위젯 · 새 표 — 적은 날은 오늘 한 것, 위젯의 체크로는 적지 않고, 새 표는 목표만 가져간다', () => {
@@ -245,7 +294,7 @@ test('이번 주 유형 줄 — 잰 값이 있는 주에만, 더하는 목표는
   assert.equal(row(d), undefined, '지난주에 잰 것');
   d = T.readTarget(T.readTarget(d, 0, 0, 't1', 8.5, '2026-10-13'), 0, 0, 't2', 29, D3);
   d = T.addTarget(d, 0, 0, 't3', 2, D3);
-  assert.deepEqual([row(d).value, row(d).sub], ['2번 적음', '목표 2개 중 1개에 닿았어요']);
+  assert.deepEqual([row(d).value, row(d).sub], ['2번 기록', '목표 2개 중 1개에 닿았어요']);
   assert.ok(kindRows(weekReview(d, now), d, now, 'ko').find((r) => r.key === 'count').value.includes('2권'));
 });
 

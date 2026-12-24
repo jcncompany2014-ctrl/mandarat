@@ -45,7 +45,7 @@ export const GROUPS: readonly PlanGroupShape<MoneyId>[] = [
       { id: 'needs', kind: 'mind' },
       { id: 'cheap', kind: 'mind' },
       { id: 'year', kind: 'once', dueIn: 'year' },
-      { id: 'nospend2', kind: 'habit', perWeek: 2 },
+      { id: 'list', kind: 'habit', perWeek: 1 },
       { id: 'phone', kind: 'once', dueIn: 'quarter' },
     ],
   },

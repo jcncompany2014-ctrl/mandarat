@@ -11,6 +11,7 @@ export default {
   closeAll: ({ n }) => (n === 1 ? 'The one thing is done' : `All ${n} done`),
   closeAt: ({ time }) => `Closed at ${time}`,
   foldTitle: ({ names, n }) => (n > 0 ? `${names} + ${n} more` : names),
+  foldMore: ({ n }) => `+ ${n} more`,
   foldLabel: ({ n, title }) => (n === 1
     ? `The one thing on Today is done. ${title}`
     : `All ${n} ${plural(n, 'item', 'items')} on Today are done. ${title}`),

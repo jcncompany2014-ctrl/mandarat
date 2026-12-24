@@ -246,6 +246,18 @@ test('fmtNum·parseNum·cleanUnit', () => {
   assert.equal(K.cleanUnit('만원'), '만 원');
   assert.equal(K.cleanUnit('  권 '), '권');
   assert.equal(K.cleanUnit('아주아주긴단위이름입니다'), '아주아주긴단위이');
+  // 영문 단위는 폭이 절반이라 16글자까지 — 낱말 가운데서 끊기지 않는다('followers' → 'follower'였다)
+  assert.equal(K.cleanUnit('followers'), 'followers');
+  assert.equal(K.cleanUnit('introductions'), 'introductions');
+  assert.equal(K.cleanUnit('half marathons'), 'half marathons');
+  assert.equal(K.cleanUnit('abcdefghijklmnopqrstuvwxyz'), 'abcdefghijklmnop');
+  assert.equal(K.cleanUnit('ページ数ページ数ページ数'), 'ページ数ページ数');
+  // 섞인 글은 폭으로 센다(넓은 글자 2, 좁은 글자 1, 모두 16까지)
+  assert.equal(K.cleanUnit('km달리기달리기달리기'), 'km달리기달리기달');
+  const { unitMaxLength } = require('../src/lib/amount');
+  assert.equal(unitMaxLength('books'), 16);
+  assert.equal(unitMaxLength('권'), 8);
+  assert.equal(unitMaxLength(''), 16);
   assert.equal(K.cleanUnit(3), '');
 });
 

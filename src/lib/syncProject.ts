@@ -22,8 +22,12 @@ export const COUNTER_SCALE = 100;
 /** 문서에 있지만 동기화하지 않는 필드 — 기기마다 다르다(assemble은 local에서 가져온다) */
 export const LOCAL_FIELDS: readonly (keyof MandaratDoc)[] = ['version', 'todayDate'];
 
-/** 실천 칸에서 c/<k>/cfg 한 레지스터로 묶는 설정 값 — 한 번에 함께 바뀌는 값들(유형을 바꾸면 같이 바뀐다) */
-export const CFG_KEYS = ['kind', 'days', 'perWeek', 'since', 'habitUntil', 'schedule', 'goal', 'unit', 'step', 'targets', 'due', 'remindAt'] as const;
+/**
+ * 실천 칸에서 c/<k>/cfg 한 레지스터로 묶는 설정 값 — 한 번에 함께 바뀌는 값들(유형을 바꾸면 같이 바뀐다).
+ * 목표치의 목표들(targets)은 여기 넣지 않고 c/<k>/tg에 따로 둔다 — 목표를 본 적 없는 기기(1.0, 아직 받지 않은 기기)가 나중에 고친
+ * 설정에는 목표가 없어서, 한 묶음이면 그 설정이 이길 때 목표와 거기 적은 값이 두 기기에서 모두 사라진다.
+ */
+export const CFG_KEYS = ['kind', 'days', 'perWeek', 'since', 'habitUntil', 'schedule', 'goal', 'unit', 'step', 'due', 'remindAt'] as const;
 
 // ── 경로 ─────────────────────────────────────────────────────────────────────
 
@@ -166,7 +170,7 @@ export function project(doc: MandaratDoc, parts: Parts = {}): Registers {
   if (s.reminders?.review !== undefined) put(s.reminders.review, 's', 'reminders', 'review');
   if (s.paper !== undefined) put(s.paper, 's', 'paper');
 
-  // R3 영역과 칸 — 칸은 글·메모·달성·설정 묶음·쌓기 수(카운터)·그날 더한 수(카운터 원소)·목표치에 적은 값(원소)·주별 점수(원소)
+  // R3 영역과 칸 — 칸은 글·메모·달성·설정 묶음·목표치의 목표들·쌓기 수(카운터)·그날 더한 수(카운터 원소)·목표치에 적은 값(원소)·주별 점수(원소)
   doc.themes.forEach((t, ti) => {
     put(t.title, 't', ti, 'title');
     put(t.color, 't', ti, 'color');
@@ -177,6 +181,7 @@ export function project(doc: MandaratDoc, parts: Parts = {}): Registers {
       put(a.note, 'c', k, 'note');
       put(a.done, 'c', k, 'done');
       put(actionCfg(a), 'c', k, 'cfg');
+      if (a.targets !== undefined) put(a.targets as unknown as Json, 'c', k, 'tg');
       if (a.count !== undefined) put(counter(a.count, parts, pathOf('c', k, 'n')) as unknown as Json, 'c', k, 'n');
       for (const day of Object.keys(a.log ?? {})) {
         put(counter((a.log as Record<string, number>)[day], parts, pathOf('c', k, 'log', day)) as unknown as Json, 'c', k, 'log', day);
@@ -354,6 +359,9 @@ export function assemble(regs: ReadonlyMap<string, Json>, local: MandaratDoc): M
         done: bool(pathOf('c', k, 'done')) ?? la.done,
       };
       for (const f of CFG_KEYS) if (own(cfg, f) && cfg[f] !== undefined && cfg[f] !== null) a[f] = cfg[f];
+      // 목표들은 설정 묶음과 따로 온다 — 나중에 이긴 설정이 다른 유형이면 목표와 적은 값은 쓰이지 않은 채 남는다(유형을 바꿔 둔 칸과 같다)
+      const tg = get(pathOf('c', k, 'tg'));
+      if (Array.isArray(tg)) a.targets = tg;
       // 함께 줄인 수가 0 밑으로 내려가도 쌓기 수는 0에서 멈춘다(지우지 않는다)
       if (nTotal !== null) a.count = Math.min(MAX_NUM, Math.max(0, nTotal) / COUNTER_SCALE);
       if (log) a.log = log;

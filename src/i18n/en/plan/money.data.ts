@@ -17,7 +17,7 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
       wait: 'Sleep on any big purchase',
       cushion: 'Save one month of expenses',
       balance: 'Check my balances once a week',
-      cover: 'Review my insurance and pension',
+      cover: 'Review insurance and retirement',
     },
   },
   saving: {
@@ -48,7 +48,7 @@ export const TEXT: Record<MoneyId, PlanGroupText> = {
       needs: 'Tell needs from wants',
       cheap: 'A sale is no reason to buy',
       year: 'Sum up the year’s spending',
-      nospend2: 'Have 2 no-spend days a week',
+      list: 'Shop with a list once a week',
       phone: 'Switch to a cheaper phone plan',
     },
   },

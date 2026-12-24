@@ -134,8 +134,8 @@ export default {
   opTo: '까지',
   targetAdd: '목표 하나 더',
   targetAddA11y: '이 칸에 목표 하나 더 두기',
-  targetRemove: '빼기',
-  targetRemoveA11y: ({ name }: { name: string }) => `${name} 빼기`,
+  targetRemove: '이 목표 빼기',
+  targetRemoveA11y: ({ name }: { name: string }) => `${name} 목표 빼기`,
   needTargetName: '목표가 여럿이면 이름을 적어 주세요',
   /** 글에 습관과 다른 일이 섞여 있을 때 — 한 칸의 습관은 하나라 빈칸에 나눠 적는다 */
   splitAsk: ({ n }: { n: number }) => `할 일이 ${n}가지예요`,

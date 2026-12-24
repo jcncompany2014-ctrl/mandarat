@@ -42,7 +42,7 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
     items: {
       lessons3: '주 3회 강의 1강 듣기',
       enroll: '강의 하나 골라 신청하기',
-      lessons: { text: '올해 강의 100강 듣기', unit: '강' },
+      used: { text: '강의에서 배운 것 20번 써먹기', unit: '번' },
       homework: '토요일 오전 과제·실습',
       finish: '강의 하나 완강하기',
       hands: '듣기만 말고 따라 해 보기',
@@ -114,6 +114,40 @@ export const TEXT: Record<LearnId, PlanGroupText> = {
       year: '올해 노트 한 권으로 묶기',
       teach: '주 1회 남에게 설명하기',
       app: '암기 카드 앱 하나 써 보기',
+    },
+  },
+  // 몸으로 익히는 것(운동 · 악기 · 춤 · 그림 · 게임) 어디에나 맞는 말로 적는다 — 종목은 적지 않는다
+  practice: {
+    name: '연습',
+    keys: ['연습', '훈련', '기본기', '트레이닝', '레슨'],
+    items: {
+      basics: '매일 기본기 10분 연습',
+      weak: '고치고 싶은 약점 하나 정하기',
+      skills: { text: '새 기술 12개 익히기', unit: '개' },
+      look: '수요일 내 연습 기록 돌아보기',
+      coach: '잘하는 사람에게 평가 받기',
+      exact: '횟수보다 정확함이 먼저',
+      hard: '안 되는 부분부터 연습하기',
+      compare: '석 달 전 나와 비교해 보기',
+      watch: '주 2회 잘하는 사람 영상 보기',
+      plan: '한 주 연습 계획 짜기',
+    },
+  },
+  // 경기 · 대회 · 오디션 · 공연을 모두 '실전'으로 적는다
+  stage: {
+    name: '실전',
+    keys: ['실전', '대회', '경기', '시합', '무대', '오디션', '공연'],
+    items: {
+      run: '주 1회 실전처럼 해 보기',
+      date: '다음 실전 날짜 달력에 적기',
+      times: { text: '실전 경험 12번 쌓기', unit: '번' },
+      goal: '월요일 이번 주 목표 하나 정하기',
+      routine: '실전 전 루틴 정하기',
+      moment: '결과보다 지금 이 순간에 집중',
+      nerves: '떨리는 건 준비됐다는 신호',
+      above: '한 단계 높은 무대에 도전하기',
+      picture: '주 2회 잘 해낸 장면 떠올리기',
+      breakdown: '지난 실전 영상 분석하기',
     },
   },
 };

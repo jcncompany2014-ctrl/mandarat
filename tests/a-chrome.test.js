@@ -164,7 +164,7 @@ test('머리: 72(위 12 · 위 줄 18 · 제목 36), 여백 24, 아래 선 없�
   const back = slice(c, 'function BackLink(', 'type HeaderProps');
   assert.match(back, /<Icon name="chevL" size=\{16\} color=\{M\.ink\} \/>/);
   assert.match(back, /\.\.\.ROLE\.link, color: M\.ink/);
-  assert.match(back, /const text = label \?\? \(key \? m\.core\[key\] : m\.common\.back\);/);
+  assert.match(back, /const text = label \?\? via \?\? \(key \? m\.core\[key\] : m\.common\.back\);/);
   assert.match(back, /hitSlop=\{\{ top: 13, bottom: 13, left: 10, right: 10 \}\}/);
 });
 

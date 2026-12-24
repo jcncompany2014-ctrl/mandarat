@@ -78,6 +78,15 @@ export function summarize(doc: MandaratDoc): BackupSummary {
   return { goal: doc.centerGoal.trim(), filled, done, days, routines, ...(lastLog ? { lastLog } : {}), archives: doc.archives?.length ?? 0 };
 }
 
+/**
+ * 아무것도 담기지 않은 표인가 — 핵심 목표도, 적은 칸도, 기록한 날도 없다.
+ * 저장본 목록은 이런 벌을 보이지 않는다: 처음 연 날의 저장본은 빈 표라 '채운 칸 0 · 기록 0일'로 보였고,
+ * 고르면 지금 적은 것을 빈 표로 바꾸자고 물었다(되돌릴 것이 없는 저장본).
+ */
+export function isBlankSummary(s: Pick<BackupSummary, 'goal' | 'filled' | 'done' | 'days'>): boolean {
+  return !s.goal && s.filled === 0 && s.done === 0 && s.days === 0;
+}
+
 const MAX_STEPS = 2_000_000; // 글자 훑기 상한 — 아주 긴·이상한 입력에도 멈추지 않게
 const MAX_CANDIDATES = 40;
 

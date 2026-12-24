@@ -15,6 +15,7 @@ const { archiveCellLog, configCell, isArchivedKey } = require('../src/lib/histor
 const { extraLogKey, setDayLog, toggleDayLog, ymd } = require('../src/lib/routine');
 const { canon, project, isCounterPath, counterTotal, pathOf, COUNTER_SCALE } = require('../src/lib/syncProject');
 const { cleanSyncMeta } = require('../src/lib/syncMeta');
+const { cleanTargets, cleanTlog } = require('../src/lib/targets');
 const { observe, isStamp } = require('../src/lib/syncStamp');
 const { merge, mergeAll, joinStates, stateOf, materialize, replicaOf, adoptMerged, isNewer, topStamp } = require('../src/lib/syncMerge');
 const { stampLocal, epochReset, changedPaths } = require('../src/lib/syncLocal');
@@ -381,8 +382,25 @@ test('never loses an edit: after convergence every path holds the value of its l
       if (xd && !S.values.has(pathOf('x', xd[1]))) continue;
       const stamp = F.clock[p] ?? '';
       assert.equal(stamp, s, `latest stamp kept for ${p}, seed ${seed}`);
-      const want = w.issued.get(`${p}|${s}`);
+      let want = w.issued.get(`${p}|${s}`);
+      // 목표치(kind 'target')는 그 칸의 목표들(c/<k>/tg)이 있을 때만 유형이다. 목표들은 설정 묶음과 따로 맞추므로, 다른 기기가 칸을 비워
+      // 목표가 없어졌으면 늦게 고친 설정의 'target'도 문서에 없다(migrate가 뺀다) — 나머지 설정 값은 그대로다
+      const cfgOf = /^c\/([^/]+)\/cfg$/.exec(p);
+      if (cfgOf && !S.values.has(pathOf('c', cfgOf[1], 'tg'))) {
+        const v = JSON.parse(want);
+        if (v && v.kind === 'target') {
+          delete v.kind;
+          want = canon(v);
+        }
+      }
       let got = canon(S.values.get(p) ?? null);
+      // 목표에 적은 값(c/<k>/t/<id>/<날>)은 그 목표가 목표들(c/<k>/tg)에 있고 그 방법에 맞는 값일 때만 값이다 — 다른 기기가 그 목표를
+      // 빼거나 방법을 바꿨으면 늦게 적은 값도 문서에 없다(cleanTlog가 뺀다). x/<id>/done이 머리 없이는 값이 아닌 것과 같다
+      const tv = /^c\/([^/]+)\/t\/([^/]+)\/([^/]+)$/.exec(p);
+      if (tv && want !== 'null' && got === 'null') {
+        const goals = cleanTargets(S.values.get(pathOf('c', tv[1], 'tg')));
+        if (!cleanTlog({ [tv[2]]: { [tv[3]]: JSON.parse(want) } }, goals)) continue;
+      }
       if (p === 'fs' && got !== want) {
         // 집중 시작점은 누적 집중을 넘지 않게 맞춘다(버리지 않는다)
         assert.ok(Number(got) <= Number(want), `fs clamped, seed ${seed}`);

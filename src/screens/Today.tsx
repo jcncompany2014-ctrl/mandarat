@@ -29,7 +29,7 @@ import { weekdayIndex } from '../lib/marks';
 import { MGMT_LABEL } from '../lib/copy';
 import { useMsg } from '../i18n/react';
 import {
-  CLOSE_WAIT, TODAY_SPACE as S, closeNote, dayCloseText, effectiveArea, focusFirst, foldTitle, todayAreaTabs, todayEmptyKind,
+  CLOSE_WAIT, TODAY_SPACE as S, closeNote, dayCloseText, effectiveArea, focusFirst, foldParts, foldTitle, todayAreaTabs, todayEmptyKind,
   weekBarCounts, weekBarsLabel, weekDow,
 } from '../lib/todayList';
 import type { Mgmt, TodayExtra } from '../types';
@@ -230,6 +230,7 @@ function TodayList({ M, list, close }: { M: M; list: TodayItem[]; close: DayClos
   if (close.shown) {
     const fold = !close.open;
     const title = foldTitle(all.map((r) => r.text));
+    const parts = foldParts(all.map((r) => r.text));
     const areas = tabs.map((t) => ({ ti: t.ti, name: areaName(t.ti) }));
     return (
       <View style={{ paddingHorizontal: GEO.gutter }}>
@@ -240,7 +241,7 @@ function TodayList({ M, list, close }: { M: M; list: TodayItem[]; close: DayClos
             label={m.today.listTitle}
             right={<FoldToggle M={M} open={!fold} count={total} onPress={() => { tap(); animateLayout(); close.setOpen(fold); }} />}
           />
-          {fold ? <FoldRow M={M} title={title} areas={areas} total={total} /> : <View>{all.map(renderLine)}</View>}
+          {fold ? <FoldRow M={M} title={title} names={parts.names} more={parts.more} areas={areas} total={total} /> : <View>{all.map(renderLine)}</View>}
         </View>
       </View>
     );
@@ -333,8 +334,8 @@ function FoldToggle({ M, open, count, onPress }: { M: M; open: boolean; count: n
 }
 
 /** 접은 목록 한 줄 — 줄과 같은 뼈대: 끝낸 체크 칸 | '이력서 갱신, 주 3회 운동 외 8개' + 영역 표시와 이름 */
-const FoldRow = memo(function FoldRow({ M, title, areas, total }: {
-  M: M; title: string; areas: { ti: number; name: string }[]; total: number;
+const FoldRow = memo(function FoldRow({ M, title, names, more, areas, total }: {
+  M: M; title: string; names: string; more: string; areas: { ti: number; name: string }[]; total: number;
 }) {
   const m = useMsg();
   return (
@@ -345,7 +346,11 @@ const FoldRow = memo(function FoldRow({ M, title, areas, total }: {
     >
       <CheckBox M={M} state="done" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[ROLE.rowTitle, { color: M.ink }]} numberOfLines={1}>{title}</Text>
+        {/* 앞의 글이 길어 잘려도 '외 n개'는 남는다 — 몇 줄이 더 있는지가 이 줄의 뜻이다 */}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+          <Text style={[ROLE.rowTitle, { flexShrink: 1, color: M.ink }]} numberOfLines={1}>{names}</Text>
+          {!!more && <Text style={[ROLE.rowTitle, { flexShrink: 0, marginLeft: S.foldMoreGap, color: M.ink }]} numberOfLines={1}>{more}</Text>}
+        </View>
         <View style={{ flexDirection: 'row', overflow: 'hidden' }}>
           {areas.map((a, i) => (
             <View key={a.ti} style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0, marginLeft: i > 0 ? S.foldAreaGap : 0 }}>

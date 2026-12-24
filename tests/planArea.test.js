@@ -200,7 +200,7 @@ test('말: 세 언어에 같은 새 낱말 — 권하는 실천 · 채우기(권
   assert.equal(ko.areaPlanFill({ n: 7 }), '빈칸 7개 한 번에 채우기');
   assert.equal(ko.areaPlanFillRow, '권하는 실천으로 채우기');
   assert.equal(msg('ja').chart.areaPlanTitle, 'おすすめの行動');
-  assert.equal(msg('ja').chart.areaPlanFill({ n: 7 }), '空き7マスをまとめて埋める');
+  assert.equal(msg('ja').chart.areaPlanFill({ n: 7 }), '空きの7マスをまとめて埋める');
   assert.equal(msg('en').chart.areaPlanTitle, 'Suggested actions');
   assert.equal(msg('en').chart.areaPlanFill({ n: 7 }), 'Fill 7 empty squares at once');
   assert.equal(msg('en').chart.areaPlanMoreSay({ n: 1 }), 'Show 1 more suggested action');

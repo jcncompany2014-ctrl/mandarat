@@ -29,15 +29,16 @@ import { useNextAreaToast } from '../components/plan/useNextAreaToast';
 import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSuggest';
 import { splitCells } from '../lib/splitCells';
-import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, targetGoalText } from '../lib/targets';
-import { parseReading } from '../lib/amount';
+import { nextEmptyCell } from '../lib/quickAdd';
+import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, randomTargetId, targetGoalText } from '../lib/targets';
+import { parseReading, unitMaxLength } from '../lib/amount';
 import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
 import { announce, reducedMotion } from '../lib/useReducedMotion';
 import { cellTitleSpeech, dueSpeech, nextCellSpeech } from '../lib/sheetSpeech';
 import { EDITOR_DRAFT_KEY, draftDiffers, draftFits, parseDraft, serializeDraft, type EditorDraft } from '../lib/editorDraft';
 import { Snackbar } from './Snackbar';
 import { DayPicker, DayPresets } from '../components/DayPicker';
-import { CLOCKWISE, chartFitHint } from '../theme/chart';
+import { READING, chartFitHint } from '../theme/chart';
 import { RemindRow, timeToMin } from '../components/RemindRow';
 import { useMsg } from '../i18n/react';
 import { msg } from '../i18n';
@@ -95,16 +96,6 @@ function meta(target: EditorTarget, doc: MandaratDoc) {
 
 function areaName(doc: MandaratDoc, ti: number): string {
   return doc.themes[ti].title.trim() || msg().editor.areaN({ n: ti + 1 });
-}
-
-/** 같은 영역에서 이 칸 다음(시계 방향)으로 비어 있는 칸 — 없으면 null */
-function nextEmptyCell(doc: MandaratDoc, ti: number, ai: number): number | null {
-  const start = CLOCKWISE.indexOf(ai);
-  for (let k = 1; k < CLOCKWISE.length; k++) {
-    const j = CLOCKWISE[(start + k) % CLOCKWISE.length];
-    if (j !== ai && !doc.themes[ti].actions[j].text.trim()) return j;
-  }
-  return null;
 }
 
 /** 저장하고 이어서 쓸 다음 자리 — 실천은 같은 영역의 빈 칸, 영역 이름은 차례로 쓰는 중일 때 다음 영역(8번까지) */
@@ -248,6 +239,9 @@ function Editor({ editor }: { editor: EditorTarget }) {
   const key = targetKey(editor);
   const m = meta(editor, doc);
   const action = editor.kind === 'action' ? doc.themes[editor.ti].actions[editor.ai] : null;
+  // 저장된 칸 — 글에서 읽은 목표의 이름표를 고를 때 본다(이 칸이 쓴 이름표를 다시 쓰지 않고, 적은 기록을 조용히 지우지 않게)
+  const savedRef = useRef(action);
+  savedRef.current = action;
 
   const scrollRef = useRef<ScrollView>(null);
   const inputRef = useRef<RNTextInput>(null);
@@ -309,7 +303,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
     setCfg((cur) => {
       const c = from ?? cur;
       if (!s) return { ...c, kind: 'once' };
-      const n = withSuggestion(c, s);
+      const n = withSuggestion(c, s, savedRef.current);
       // 이미 달성한 칸을 쌓기로 바꾸면 지금까지를 목표만큼 채워 둔다 — 달성이 풀리지 않게
       return wasDone && n.kind === 'count' && !n.count && !countTouched.current ? { ...n, count: n.goal } : n;
     });
@@ -350,7 +344,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   // 이미 있던 칸은 다른 유형으로 읽히면 한 번 물어본다 — 유형을 직접 정해 둔 칸은 글을 고쳤을 때만.
   // 권하는 실천을 고른 글에는 묻지 않는다(설정이 정해진 글이다)
   const offerable = !!action && (action.kind == null || text.trim() !== action.text.trim()) && pick !== 'on';
-  const offer = offerable && !autoKind && !touched && suggestion && !sameConfig(withSuggestion(cfg, suggestion), cfg) ? suggestion : null;
+  const offer = offerable && !autoKind && !touched && suggestion && !sameConfig(withSuggestion(cfg, suggestion, action), cfg) ? suggestion : null;
 
   const toBottom = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: !reducedMotion() }), 60);
 
@@ -365,7 +359,8 @@ function Editor({ editor }: { editor: EditorTarget }) {
     setIssue(null);
     // 목표치를 처음 고르면 — 글에서 읽은 목표, 없으면 쌓기에 적은 수로 시작하는 목표 하나
     if (k === 'target' && !cfg.targets?.length) {
-      const read = suggestion?.kind === 'target' ? suggestion.targets : undefined;
+      const got = suggestion?.kind === 'target' ? withSuggestion(cfg, suggestion, action).targets : undefined;
+      const read = got?.length ? got : undefined;
       const first: Target = { id: nextTargetId(undefined, action?.tlog), name: '', mode: 'level', goal: cfg.goal ?? 0, ...(cfg.unit ? { unit: cfg.unit } : {}) };
       setNums((n) => ({ ...n, t: read || cfg.goal ? {} : { [first.id]: { goal: '' } } }));
       setCfg((c) => ({ ...c, kind: k, targets: read ?? [first] }));
@@ -381,7 +376,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   };
   /** 목표 하나 더 — 새 이름표를 돌려준다(그 목표를 바로 펼치게) */
   const addTargetRow = (): string => {
-    const id = nextTargetId([...(cfg.targets ?? []), ...(action?.targets ?? [])], action?.tlog);
+    const id = randomTargetId([...(cfg.targets ?? []), ...(action?.targets ?? [])], action?.tlog);
     setNums((n) => ({ ...n, t: { ...n.t, [id]: { goal: '' } } }));
     editCfg((c) => ({ ...c, targets: [...(c.targets ?? []), { id, name: '', mode: 'level', goal: 0 }] }));
     toBottom();
@@ -486,7 +481,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   };
 
   // 한 칸에 여러 실천을 적었고 같은 영역에 빈칸이 있으면 나눠 적기를 권한다 — 이 칸에는 첫 실천만 남는다
-  const split = editor.kind === 'action' && !touched && pick !== 'on' ? splitCells(doc, editor.ti, editor.ai, suggestion?.split, CLOCKWISE) : null;
+  const split = editor.kind === 'action' && !touched && pick !== 'on' ? splitCells(doc, editor.ti, editor.ai, suggestion?.split, READING) : null;
   const dueRead = cfg.kind === 'once' && !!cfg.due && cfg.due === suggestion?.due;
   const takeSplit = () => {
     if (!split || editor.kind !== 'action') return;
@@ -1075,7 +1070,7 @@ function CountRows({ M, cfg, nums, setNum, issue, onFocus }: {
     <View style={{ marginTop: SP.group, gap: SP.pair }}>
       <View style={pair}>
         <NumField M={M} label={ed.goal} value={nums.goal} onChange={(t) => setNum('goal', t)} placeholder="12" issue={at('goal')} onFocus={onFocus} />
-        <NumField M={M} label={ed.unit} value={nums.unit} onChange={(t) => setNum('unit', t)} placeholder={ed.unitPlaceholder} keyboard="default" onFocus={onFocus} maxLength={8} />
+        <NumField M={M} label={ed.unit} value={nums.unit} onChange={(t) => setNum('unit', t)} placeholder={ed.unitPlaceholder} keyboard="default" onFocus={onFocus} maxLength={unitMaxLength(nums.unit)} />
       </View>
       <View style={pair}>
         <NumField M={M} label={ed.step} value={nums.step} onChange={(t) => setNum('step', t)} placeholder="1" issue={at('step')} onFocus={onFocus} />
@@ -1160,7 +1155,7 @@ function TargetFields({ M, t, name, nums, onChange, onRemove, issue, onFocus }: 
       {t.mode !== 'check' && (
         <View style={pair}>
           <NumField M={M} label={ed.goal} value={goalTextOf(t, nums)} onChange={(v) => onChange(t.id, { goal: parseReading(v) ?? 0 }, { goal: v })} placeholder="12" issue={at('goal')} onFocus={onFocus} />
-          <NumField M={M} label={ed.unit} value={t.unit ?? ''} onChange={(v) => onChange(t.id, { unit: v })} placeholder={t.mode === 'sum' ? ed.unitPlaceholder : 'kg · %'} keyboard="default" onFocus={onFocus} maxLength={8} />
+          <NumField M={M} label={ed.unit} value={t.unit ?? ''} onChange={(v) => onChange(t.id, { unit: v })} placeholder={t.mode === 'sum' ? ed.unitPlaceholder : 'kg · %'} keyboard="default" onFocus={onFocus} maxLength={unitMaxLength(t.unit ?? '')} />
         </View>
       )}
       {t.mode === 'level' && (
