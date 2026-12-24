@@ -21,6 +21,8 @@ export default {
   closeAt: ({ time }: { time: string }) => `${time}에 하루 마감`,
   /** 접은 목록 한 줄 — '이력서 갱신, 주 3회 운동 외 8개'(names는 listSep으로 이은 앞 두 줄) */
   foldTitle: ({ names, n }: { names: string; n: number }) => (n > 0 ? `${names} 외 ${n}개` : names),
+  /** 접은 줄 끝의 '외 n개' — 앞의 글이 길어 잘려도 이 말은 남게 따로 그린다 */
+  foldMore: ({ n }: { n: number }) => `외 ${n}개`,
   /** 접은 목록 한 줄의 화면 읽기 */
   foldLabel: ({ n, title }: { n: number; title: string }) => `오늘 할 일 ${n}개를 다 했어요. ${title}`,
   /** 이번 주 막대 머리 */

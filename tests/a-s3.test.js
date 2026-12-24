@@ -60,6 +60,13 @@ test('접은 줄 — 앞 두 줄 + 외 n개(ko · ja · en)', () => {
   assert.equal(L.foldTitle(['산책', '물'], 'ko'), '산책, 물');
   assert.equal(L.foldTitle(['Walk', 'Read', 'Call'], 'en'), 'Walk, Read + 1 more');
   assert.equal(L.foldTitle(['散歩', '読書', 'a', 'b'], 'ja'), '散歩、読書 ほか2件');
+  // 화면에는 두 조각으로 그린다 — 앞의 글이 길어 잘려도 '외 n개'는 남는다. 이으면 foldTitle과 같은 말
+  for (const [texts, l] of [[ten, 'ko'], [['산책'], 'ko'], [['산책', '물'], 'ko'], [['Walk', 'Read', 'Call'], 'en'], [['散歩', '読書', 'a', 'b'], 'ja']]) {
+    const p = L.foldParts(texts, l);
+    assert.equal([p.names, p.more].filter(Boolean).join(' '), L.foldTitle(texts, l));
+  }
+  assert.deepEqual(L.foldParts(ten, 'ko'), { names: '이력서 갱신, 주 3회 운동', more: '외 8개' });
+  assert.deepEqual(L.foldParts(['산책', '물'], 'ko'), { names: '산책, 물', more: '' });
 });
 
 test('마감 글 — 우리말 수, 마감 시각은 알 때만', () => {
