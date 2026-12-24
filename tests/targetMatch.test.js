@@ -16,11 +16,12 @@ const at = (d) => d.themes[0].actions[0];
 const DAYS = ['2026-09-02', '2026-09-09', '2026-09-16', '2026-09-23'];
 const TODAY = '2026-10-01';
 
-/** 글을 적고 읽힌 대로 저장한 칸 */
+/** 글을 적고 읽힌 대로 저장한 칸 — 아래에서 알아보기 쉽게 이름표만 차례대로 t1 · t2 …로 둔다(이름표의 꼴은 tests/targetIds.test.js) */
 function written(text) {
   let d = migrate(JSON.parse(JSON.stringify({ ...blankDoc(), onboarded: true })));
   d = { ...d, themes: d.themes.map((th, i) => (i ? th : { ...th, actions: th.actions.map((a, j) => (j ? a : { ...a, text })) })) };
-  return H.configCell(d, 0, 0, withSuggestion(K.configOf(at(d)), suggestKind(text, 'ko'), at(d)), DAYS[0], 1);
+  const cfg = withSuggestion(K.configOf(at(d)), suggestKind(text, 'ko'), at(d));
+  return H.configCell(d, 0, 0, { ...cfg, targets: cfg.targets.map((t, i) => ({ ...t, id: `t${i + 1}` })) }, DAYS[0], 1);
 }
 
 /** 재는 목표에 날마다 값을 적는다 */
@@ -36,6 +37,10 @@ function reworded(d, text, cfg = K.configOf(at(d))) {
 }
 
 const marks = (d) => Object.keys(d.dayLog).filter((day) => d.dayLog[day].includes('0-0')).length;
+/** 나중에 더한 목표의 이름표(무작위 여덟 자)는 '+'로 — 이어받은 이름표만 그대로 보인다 */
+const ADDED = /^t[a-z][0-9a-z]{7}$/;
+const tag = (id) => (ADDED.test(id) ? '+' : id);
+const distinct = (list) => new Set(list.map((t) => t.id)).size === list.length;
 
 test('이름만 고친 목표는 같은 목표다 — 이름표와 적은 값, 그날 기록이 그대로 남는다', () => {
   for (const [from, to, name] of [
@@ -70,14 +75,15 @@ test('단위가 같은 목표 둘의 이름을 함께 고치면 목표 수가 �
   assert.deepEqual(at(e).tlog, at(d).tlog);
   // 수까지 다르면 어느 것이 어느 것인지 알 수 없다 — 새 목표는 새 이름표를 쓰고, 값이 있는 예전 목표는 그대로 둔다
   const f = reworded(d, '데드 120kg • 로우 70kg');
-  assert.deepEqual(at(f).targets.map((t) => [t.id, t.name]), [['t3', '데드'], ['t4', '로우'], ['t1', '벤치'], ['t2', '스쿼트']]);
+  assert.deepEqual(at(f).targets.map((t) => [tag(t.id), t.name]), [['+', '데드'], ['+', '로우'], ['t1', '벤치'], ['t2', '스쿼트']]);
+  assert.ok(distinct(at(f).targets));
   assert.deepEqual(at(f).tlog, at(d).tlog);
 });
 
 test('짝이 없는 예전 목표 — 적은 값이 있으면 조용히 지우지 않고 그대로 두고, 없으면 예전처럼 뺀다', () => {
   const d = logged(written('체중 65kg'), 't1', [74, 73]);
   const e = reworded(d, '토익 900점');
-  assert.deepEqual(at(e).targets.map((t) => [t.id, t.name, t.unit]), [['t2', '토익', '점'], ['t1', '체중', 'kg']]);
+  assert.deepEqual(at(e).targets.map((t) => [tag(t.id), t.name, t.unit]), [['+', '토익', '점'], ['t1', '체중', 'kg']]);
   assert.deepEqual(at(e).tlog, at(d).tlog);
   assert.equal(marks(e), 2);
   // 글에서 목표 하나를 뺀 것도 같다 — 값이 있는 목표는 남아서 '바꿀까요?'를 묻지 않는다
@@ -88,7 +94,7 @@ test('짝이 없는 예전 목표 — 적은 값이 있으면 조용히 지우�
   // 값이 없는 목표만 빠진다
   assert.deepEqual(withSuggestion(cfg, suggestKind('체지방 12%', 'ko'), at(two)).targets.map((t) => t.id), ['t2']);
   const empty = written('체중 65kg');
-  assert.deepEqual(at(reworded(empty, '토익 900점')).targets.map((t) => [t.id, t.name]), [['t2', '토익']]);
+  assert.deepEqual(at(reworded(empty, '토익 900점')).targets.map((t) => [tag(t.id), t.name]), [['+', '토익']]);
 });
 
 test('값이 있는 목표를 두면 네 개를 넘을 때는 바꾸지 않는다(권하지 않는다)', () => {
@@ -101,7 +107,8 @@ test('값이 있는 목표를 두면 네 개를 넘을 때는 바꾸지 않는�
   assert.equal(withSuggestion(cfg, s, at(d)), cfg);
   // 하나를 줄에서 직접 빼면 들어간다
   const less = { ...cfg, targets: cfg.targets.slice(0, 2) };
-  assert.deepEqual(withSuggestion(less, s, at(d)).targets.map((t) => t.id), ['t4', 't5', 't1', 't2']);
+  const fits = withSuggestion(less, s, at(d)).targets;
+  assert.deepEqual([fits.map((t) => tag(t.id)), distinct(fits)], [['+', '+', 't1', 't2'], true]);
 });
 
 test('새 목표는 이 칸이 쓴 이름표를 다시 쓰지 않는다 — 이번 편집에서 뺀 목표와 값이 남은 이름표도', () => {
@@ -111,12 +118,16 @@ test('새 목표는 이 칸이 쓴 이름표를 다시 쓰지 않는다 — 이�
   const cfg = K.configOf(at(d));
   const removed = { ...cfg, targets: cfg.targets.filter((t) => t.id !== 't2') };
   const e = reworded(d, '체중 65kg • 스쿼트 100kg', removed);
-  assert.deepEqual(at(e).targets.map((t) => [t.id, t.name]), [['t1', '체중'], ['t3', '스쿼트']]);
+  assert.deepEqual(at(e).targets.map((t) => [tag(t.id), t.name]), [['t1', '체중'], ['+', '스쿼트']]);
   assert.deepEqual(at(e).tlog, { t1: at(d).tlog.t1 }, '뺀 목표의 값은 새 목표로 옮겨 가지 않는다');
   assert.equal(T.targetsInfo(at(e)).items[1].cur, undefined);
   // 목표 없이 값만 남은 이름표(저장본이 어긋난 경우)도 건너뛴다
   const stray = { targets: [{ id: 't1', name: '체중', mode: 'level', goal: 65, unit: 'kg' }], tlog: { t1: { [DAYS[0]]: 70 }, t5: { [DAYS[0]]: 1 } } };
-  assert.deepEqual(matchTargets(stray.targets, suggestKind('체중 65kg • 스쿼트 100kg', 'ko').targets, stray).map((t) => t.id), ['t1', 't6']);
+  for (const random of [Math.random, () => 0, () => 0.999]) {
+    const ids = matchTargets(stray.targets, suggestKind('체중 65kg • 스쿼트 100kg', 'ko').targets, stray, random).map((t) => t.id);
+    assert.deepEqual([ids[0], tag(ids[1])], ['t1', '+']);
+    assert.ok(!['t1', 't5'].includes(ids[1]));
+  }
 });
 
 test('뺀 목표를 같은 이름으로 다시 적어도 예전 기록을 이어받지 않는다(types.ts — 이름표는 다시 쓰지 않는다)', () => {
@@ -125,7 +136,8 @@ test('뺀 목표를 같은 이름으로 다시 적어도 예전 기록을 이어
   const cfg = K.configOf(at(d));
   const removed = { ...cfg, targets: cfg.targets.filter((t) => t.id !== 't2') };
   const e = reworded(d, '체중 65kg • 체지방 12% • 허리둘레 30인치', removed);
-  assert.deepEqual(at(e).targets.map((t) => [t.id, t.name]), [['t1', '체중'], ['t3', '체지방'], ['t4', '허리둘레']]);
+  assert.deepEqual(at(e).targets.map((t) => [tag(t.id), t.name]), [['t1', '체중'], ['+', '체지방'], ['+', '허리둘레']]);
+  assert.ok(distinct(at(e).targets));
   assert.equal(at(e).tlog, undefined);
 });
 
@@ -133,7 +145,7 @@ test('방법을 바꾼 목표 줄 — 그 값은 저장할 때 지워지는 것�
   const d = logged(written('체중 65kg'), 't1', [74, 73]);
   const cfg = K.configOf(at(d));
   const asSum = { ...cfg, targets: [{ ...cfg.targets[0], mode: 'sum' }] };
-  assert.deepEqual(withSuggestion(asSum, suggestKind('토익 900점', 'ko'), at(d)).targets.map((t) => [t.id, t.name]), [['t2', '토익']]);
+  assert.deepEqual(withSuggestion(asSum, suggestKind('토익 900점', 'ko'), at(d)).targets.map((t) => [tag(t.id), t.name]), [['+', '토익']]);
 });
 
 test('시트의 "목표치로 바꾸기" — 다른 유형으로 바꿔 둔 칸의 예전 목표도 같은 규칙으로 맞춘다', () => {
@@ -173,10 +185,10 @@ test('나눠 적기 — 이 칸에 남는 조각의 목표는 저장된 목표�
   const r = suggestKind('몸무게 65kg + 주 3회 헬스', 'ko');
   const wr = writeSplit(one, 0, splitCells(one, 0, 0, r.split, READING), TODAY, 2);
   assert.deepEqual([at(wr).targets.map((t) => [t.id, t.name]), at(wr).tlog], [[['t1', '몸무게']], at(one).tlog]);
-  // 빈칸으로 가는 조각은 처음 읽은 그대로(t1부터)
+  // 빈칸으로 가는 조각은 처음 읽은 그대로
   const h = suggestKind('주 3회 헬스 + 체지방 12%', 'ko');
   const hc = splitCells(d, 0, 0, h.split, READING);
-  assert.deepEqual(hc[1].cfg.targets.map((t) => t.id), ['t1']);
+  assert.deepEqual(hc[1].cfg.targets, withSuggestion({ kind: 'once' }, suggestKind('체지방 12%', 'ko')).targets);
   // 값이 있는 목표 넷을 둔 채로는 새 목표를 얹을 수 없다 — 나눠 적기를 권하지 않는다
   let full = written('벤치 80kg • 스쿼트 100kg • 데드 120kg • 로우 70kg');
   for (const id of ['t1', 't2', 't3', 't4']) full = logged(full, id, [50]);

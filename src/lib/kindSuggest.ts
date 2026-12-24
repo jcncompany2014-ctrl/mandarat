@@ -11,7 +11,7 @@ import { computeTodayItems, kindOf, normalizeDays, ymd } from './routine';
 import { configCell } from './history';
 import { MAX_NUM, round2 } from './amount';
 import { digitCounts, readDays, readDue, readLevel, readLimit, readRepeat, readSavings, splitAmounts, splitClauses, sumGoal, type GoalWords } from './goalText';
-import { MAX_TARGETS, TARGET_NAME_MAX, cleanTargets, nextTargetId, targetGoalText } from './targets';
+import { MAX_TARGETS, TARGET_NAME_MAX, cleanTargets, firstTargetId, randomTargetId, targetGoalText } from './targets';
 import { lang as appLang, msg, type Lang } from '../i18n';
 import * as KO from '../i18n/ko/kindSuggest.data';
 import * as JA from '../i18n/ja/kindSuggest.data';
@@ -625,10 +625,16 @@ type SavedGoals = Pick<Action, 'targets' | 'tlog'>;
  * 2) 남은 것 가운데 방법 · 단위 · 목표 수가 같은 것이 양쪽에 하나씩이면 같은 목표다.
  * 3) 그러고도 남은 것 가운데 방법 · 단위가 같은 것이 양쪽에 하나씩이면 같은 목표다(이름만 고친 것 — '체중' → '몸무게').
  * 짝이 없는 새 목표는 이 칸이 쓴 적 없는 이름표를 쓴다 — 이번 편집에서 뺀 목표와 적은 기록이 남은 이름표도 다시 쓰지 않는다.
+ * 목표가 없던 칸이 처음 읽는 목표는 방법 · 단위 · 이름에서 정해지는 이름표(두 기기가 같은 글을 읽으면 같다), 목표가 있던 칸에 더하는 목표는 무작위(random).
  * 짝이 없는 예전 목표에 적은 기록이 있으면 조용히 지우지 않고 뒤에 그대로 둔다(빼려면 목표 줄에서 직접 뺀다).
  * 그렇게 두면 네 개를 넘을 때는 null — 바꾸지 않는다(권하지 않는다).
  */
-export function matchTargets(prev: readonly Target[] | undefined, next: readonly Target[] | undefined, saved?: SavedGoals | null): Target[] | null | undefined {
+export function matchTargets(
+  prev: readonly Target[] | undefined,
+  next: readonly Target[] | undefined,
+  saved?: SavedGoals | null,
+  random: () => number = Math.random,
+): Target[] | null | undefined {
   const old = cleanTargets(prev) ?? [];
   const fresh = cleanTargets(next) ?? [];
   const pair = new Map<number, Target>();
@@ -656,9 +662,11 @@ export function matchTargets(prev: readonly Target[] | undefined, next: readonly
     for (const g of groups.values()) if (g.olds.length === 1 && g.news.length === 1) tie(g.news[0], g.olds[0]);
   }
   const out: Target[] = [];
+  const known = [...old, ...(saved?.targets ?? [])];
+  const first = known.length === 0 && Object.keys(saved?.tlog ?? {}).length === 0;
   fresh.forEach((t, i) => {
     const same = pair.get(i);
-    const id = same ? same.id : nextTargetId([...old, ...(saved?.targets ?? []), ...out], saved?.tlog);
+    const id = same ? same.id : first ? firstTargetId(t, out) : randomTargetId([...known, ...out], saved?.tlog, random);
     out.push({ ...t, id, ...(same?.base ? { base: same.base } : {}) });
   });
   // 적은 기록이 있는 목표 — 저장된 칸에서 같은 방법이던 것만(방법을 바꾼 목표의 기록은 뜻이 달라 저장할 때 지워진다)
@@ -677,11 +685,11 @@ export function matchTargets(prev: readonly Target[] | undefined, next: readonly
  * 글에서 알아본 유형을 지금 설정 위에 얹는다(다른 유형의 값은 그대로 둔다) — 편집 창의 저장과 권하는 글 한 번 누르기가 같은 규칙을 쓴다.
  * saved: 저장된 칸 — 목표의 이름표를 고를 때 본다(matchTargets). 적은 기록을 지우지 않고는 얹을 수 없으면 설정을 그대로 돌려준다.
  */
-export function withSuggestion(c: KindConfig, s: KindSuggestion, saved?: SavedGoals | null): KindConfig {
+export function withSuggestion(c: KindConfig, s: KindSuggestion, saved?: SavedGoals | null, random: () => number = Math.random): KindConfig {
   if (s.kind === 'habit') return { ...c, kind: 'habit', days: s.days ?? [], perWeek: s.perWeek ?? c.perWeek };
   if (s.kind === 'count') return { ...c, kind: 'count', goal: s.goal, unit: s.unit, ...(s.step !== undefined && s.step !== 1 ? { step: s.step } : {}) };
   if (s.kind === 'target') {
-    const list = matchTargets(c.targets, s.targets, saved);
+    const list = matchTargets(c.targets, s.targets, saved, random);
     return list === null ? c : { ...c, kind: 'target', targets: list };
   }
   if (s.kind === 'once' && s.due) return { ...c, kind: 'once', due: s.due };

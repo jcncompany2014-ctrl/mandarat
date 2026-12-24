@@ -174,10 +174,14 @@ test('다른 유형으로 갔다 와도 같은 날을 두 번 세지 않는다',
   assert.equal(n, 1, JSON.stringify(back.dayLog));
 });
 
-test('같은 이름 · 방법 · 단위의 목표는 이름표를 이어받고, 새 목표는 쓰지 않은 번호를 쓴다', () => {
+test('같은 이름 · 방법 · 단위의 목표는 이름표를 이어받고, 목표가 있던 칸에 더하는 새 목표는 번호가 아닌 새 이름표를 쓴다', () => {
   const c = { kind: 'target', targets: [FAT, MUSCLE] };
   const s = suggestKind('근육량 33kg 이상 · 체지방 8% 미만 · 허리둘레 30인치', 'ko');
-  assert.deepEqual(withSuggestion(c, s).targets.map((t) => [t.id, t.name, t.goal]), [['t2', '근육량', 33], ['t1', '체지방', 8], ['t3', '허리둘레', 30]]);
+  const got = withSuggestion(c, s).targets;
+  assert.deepEqual(got.slice(0, 2).map((t) => [t.id, t.name, t.goal]), [['t2', '근육량', 33], ['t1', '체지방', 8]]);
+  assert.deepEqual([got[2].name, got[2].goal], ['허리둘레', 30]);
+  // 다음 번호(t3)를 쓰면 다른 기기가 더한 다른 목표와 같은 이름표가 된다 — 무작위 여덟 자(src/lib/targets.ts randomTargetId)
+  assert.match(got[2].id, /^t[a-z][0-9a-z]{7}$/);
 });
 
 test('저장본 다듬기 — 모양이 틀린 목표와 값은 버리고, 목표가 남지 않은 칸은 유형 없는 칸이 된다', () => {

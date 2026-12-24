@@ -30,7 +30,7 @@ import { useSnapshotUndo } from '../store/useSnapshotUndo';
 import { suggestKind, withSuggestion, type KindSuggestion } from '../lib/kindSuggest';
 import { splitCells } from '../lib/splitCells';
 import { nextEmptyCell } from '../lib/quickAdd';
-import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, targetGoalText } from '../lib/targets';
+import { MAX_TARGETS, TARGET_NAME_MAX, TARGET_OPS, nextTargetId, randomTargetId, targetGoalText } from '../lib/targets';
 import { parseReading, unitMaxLength } from '../lib/amount';
 import { planHelp, planPick, withPlanConfig, type EditorHelp } from '../lib/planArea';
 import { announce, reducedMotion } from '../lib/useReducedMotion';
@@ -359,7 +359,8 @@ function Editor({ editor }: { editor: EditorTarget }) {
     setIssue(null);
     // 목표치를 처음 고르면 — 글에서 읽은 목표, 없으면 쌓기에 적은 수로 시작하는 목표 하나
     if (k === 'target' && !cfg.targets?.length) {
-      const read = suggestion?.kind === 'target' ? suggestion.targets : undefined;
+      const got = suggestion?.kind === 'target' ? withSuggestion(cfg, suggestion, action).targets : undefined;
+      const read = got?.length ? got : undefined;
       const first: Target = { id: nextTargetId(undefined, action?.tlog), name: '', mode: 'level', goal: cfg.goal ?? 0, ...(cfg.unit ? { unit: cfg.unit } : {}) };
       setNums((n) => ({ ...n, t: read || cfg.goal ? {} : { [first.id]: { goal: '' } } }));
       setCfg((c) => ({ ...c, kind: k, targets: read ?? [first] }));
@@ -375,7 +376,7 @@ function Editor({ editor }: { editor: EditorTarget }) {
   };
   /** 목표 하나 더 — 새 이름표를 돌려준다(그 목표를 바로 펼치게) */
   const addTargetRow = (): string => {
-    const id = nextTargetId([...(cfg.targets ?? []), ...(action?.targets ?? [])], action?.tlog);
+    const id = randomTargetId([...(cfg.targets ?? []), ...(action?.targets ?? [])], action?.tlog);
     setNums((n) => ({ ...n, t: { ...n.t, [id]: { goal: '' } } }));
     editCfg((c) => ({ ...c, targets: [...(c.targets ?? []), { id, name: '', mode: 'level', goal: 0 }] }));
     toBottom();
