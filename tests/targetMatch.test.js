@@ -80,6 +80,25 @@ test('단위가 같은 목표 둘의 이름을 함께 고치면 목표 수가 �
   assert.deepEqual(at(f).tlog, at(d).tlog);
 });
 
+test('이름도 수도 다른 목표는 단위가 같아도 다른 목표다 — 예전 값이 새 목표의 기록으로 읽히지 않는다', () => {
+  for (const [from, to, was, now] of [
+    ['체중 70kg', '벤치프레스 100kg', '체중', '벤치프레스'],
+    ['체지방 15%', '저축률 30%', '체지방', '저축률'],
+    ['토익 900점', '텝스 450점', '토익', '텝스'],
+    ['체중 65kg', '몸무게 63kg', '체중', '몸무게'],
+  ]) {
+    const d = logged(written(from), 't1', [74, 73, 72, 71]);
+    const e = reworded(d, to);
+    // 새 목표는 새 이름표로 값 없이 시작하고, 값이 있는 예전 목표는 제 이름 그대로 뒤에 남는다
+    assert.deepEqual(at(e).targets.map((t) => [tag(t.id), t.name]), [['+', now], ['t1', was]], to);
+    assert.deepEqual(at(e).tlog, at(d).tlog, to);
+    assert.equal(T.targetsInfo(at(e)).items[0].cur, undefined, to);
+    assert.equal(T.targetsInfo(at(e)).items[1].cur, 71, to);
+    // 값이 없던 목표는 예전처럼 새 목표로 바뀐다
+    assert.deepEqual(at(reworded(written(from), to)).targets.map((t) => [tag(t.id), t.name]), [['+', now]], to);
+  }
+});
+
 test('짝이 없는 예전 목표 — 적은 값이 있으면 조용히 지우지 않고 그대로 두고, 없으면 예전처럼 뺀다', () => {
   const d = logged(written('체중 65kg'), 't1', [74, 73]);
   const e = reworded(d, '토익 900점');
