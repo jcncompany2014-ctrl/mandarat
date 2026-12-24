@@ -213,3 +213,14 @@ test('불러온 손상 값은 migrate로 안전하게 보정된다', () => {
 test('백업 파일 이름에는 로컬 날짜가 들어간다', () => {
   assert.equal(B.backupFileName(new Date(2026, 9, 11)), 'mandarat-backup-2026-10-11.json');
 });
+
+test('isBlankSummary: 목표 · 적은 칸 · 기록이 모두 없을 때만 빈 표', () => {
+  assert.equal(B.isBlankSummary(B.summarize(blankDoc())), true);
+  assert.equal(B.isBlankSummary(B.summarize(sampleDoc())), false);
+  const goalOnly = blankDoc();
+  goalOnly.centerGoal = '올해 10kg 감량';
+  assert.equal(B.isBlankSummary(B.summarize(goalOnly)), false, '핵심 목표만 적어도 빈 표가 아니다');
+  const oneCell = blankDoc();
+  oneCell.themes[0].actions[0].text = '물 2L';
+  assert.equal(B.isBlankSummary(B.summarize(oneCell)), false);
+});
