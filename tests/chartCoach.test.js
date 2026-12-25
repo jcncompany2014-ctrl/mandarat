@@ -334,7 +334,9 @@ test("화면: 지도 위 줄은 64칸을 다 쓸 때까지 '쓴 칸', 달성한 
   assert.match(f, /\{writing \? m\.chart\.writtenFolio : m\.chart\.done\}/);
   assert.match(f, /\{writing \? `\$\{n\}\/64` : m\.chart\.of64\(\{ n \}\)\}/);
   assert.match(f, /\{doneToo && \([\s\S]*?m\.chart\.folioCells\(\{ n: folio\.done \}\)/);
-  assert.match(f, /\{!writing && \(\s+<View style=\{\{ minHeight: SHEET\.line, marginTop: SHEET\.mapBottom, justifyContent: 'center' \}\}>\s+<Text style=\{\[ROLE\.note, \{ color: M\.print \}\]\}>\{m\.chart\.mapNote\}<\/Text>/);
+  // 아래 한 줄: 안내는 다 쓴 뒤에만, 보기 바꾸기(onView)는 빈칸이 있어도 — 줄은 둘 중 하나라도 있으면 그린다
+  assert.match(f, /\{\(!writing \|\| onView\) && \(\s+<View\s+style=\{\{\s+minHeight: SHEET\.line, marginTop: SHEET\.mapBottom, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',/);
+  assert.match(f, /\{!writing && <Text style=\{\[ROLE\.note, \{ color: M\.print, flexShrink: 1 \}\]\}>\{m\.chart\.mapNote\}<\/Text>\}/);
   // 처음 화면인지는 이제 지도가 묻지 않는다
   assert.doesNotMatch(f, /start \?|start: boolean|!start\b|, start,/);
   assert.doesNotMatch(src('src/screens/GridScreen.tsx'), /start=\{start\}/);

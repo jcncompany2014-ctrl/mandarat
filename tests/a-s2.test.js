@@ -102,7 +102,9 @@ test('areaWeekKey: 하루를 체크하면 바뀌고, 같은 문서면 같다', (
 test('만다라트 탭: 지도는 색 지도 L2(TID.gridTable 안), 블록 단추는 TID.gridBlock, 공유는 TID.gridShare', () => {
   const f = src('src/screens/FullGrid.tsx');
   assert.match(f, /<View testID=\{TID\.gridTable\}/);
-  assert.match(f, /<ColourMap[\s\S]*?level="L2"[\s\S]*?onPressBlock=\{onOpen\}/);
+  // 색 지도 L2가 기본, '글자로 보기'를 고르면 글 지도 L3(tests/chartView.test.js)
+  assert.match(f, /<ColourMap[\s\S]*?level=\{text \? 'L3' : 'L2'\}[\s\S]*?onPressBlock=\{onOpen\}/);
+  assert.match(f, /view = 'colour', onView,/);
   assert.match(f, /blockTestID = \(b: number \| 'c'\) => TID\.gridBlock\(b\)/);
   assert.match(f, /accessibilityHint=\{m\.chart\.mapBlockHint\}/);
   const g = src('src/screens/GridScreen.tsx');
