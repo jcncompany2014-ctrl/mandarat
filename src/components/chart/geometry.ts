@@ -68,8 +68,8 @@ function cached<T>(key: string, make: () => T): T {
 
 // ── 색 지도(9×9) ─────────────────────────────────────────────────────────────
 
-/** L2 = 만다라트 탭의 큰 지도(이름 · 목표 글), L1 = 홈 · 통계 · 한 해의 작은 지도(글 없음) */
-export type MapLevel = 'L2' | 'L1';
+/** L2 = 만다라트 탭의 큰 지도(이름 · 목표 글), L1 = 홈 · 통계 · 한 해의 작은 지도(글 없음), L3 = 글 지도(81칸 모두 글) */
+export type MapLevel = 'L2' | 'L1' | 'L3';
 
 /** L2 지도의 기준 폭 — 목업의 390pt 화면 본문 폭(342). 틈 · 모서리는 폭 / 342에 비례한다 */
 export const MAP_BASE = 342;
@@ -77,6 +77,11 @@ export const MAP_BASE = 342;
 export const MAP_L2 = { blockGap: 11.5, cellGap: 3.7, radius: 6.5 } as const;
 /** 아이패드 · 넓은 창에서 지도의 가장 큰 폭(§4.4) */
 export const MAP_MAX = 520;
+/**
+ * 글 지도(L3) — 81칸에 적은 글을 한눈에. 칸이 글을 담게 틈을 좁히고(374pt에서 블록 사이 7 · 칸 사이 2.5 · 모서리 5),
+ * 화면 여백을 8까지 넘겨 넓힌다(bleed: 본문 여백 24 → 8). 넓은 창에서는 640까지.
+ */
+export const MAP_L3 = { base: 374, blockGap: 7, cellGap: 2.5, radius: 5, margin: 8, max: 640 } as const;
 
 /** L1 지도의 바깥 폭 — 칸 c(pt)의 '예전 표' 크기: 9c + (c ≥ 11이면 6, 아니면 4) */
 export const l1Width = (c: number): number => 9 * c + (c >= 11 ? 6 : 4);
@@ -100,6 +105,7 @@ export interface MapGeometry extends Track {
 /**
  * 색 지도의 자리.
  * - L2(width, 기본 342): s = width / 342, 블록 사이 round(11.5s) · 칸 사이 round(3.7s)(기기 픽셀) · 모서리 6.5s.
+ * - L3(width, 기본 342): s = width / 374, 블록 사이 round(7s) · 칸 사이 round(2.5s) · 모서리 5s — 글 지도(MAP_L3).
  * - L1(cell c, 또는 width): 바깥 = 9c + (c ≥ 11 ? 6 : 4), 블록 사이 c ≥ 14 ? 4 : 2, 칸 사이 c ≥ 11 ? 1.5 : 0.75,
  *   모서리 max(1.5, 0.14c). 칸은 그 바깥 안에 맞춘다(목업 A.chart L1: cell은 예전 표의 칸 크기라는 뜻을 지킨다).
  */
@@ -123,6 +129,11 @@ export function mapGeometry(o: { level?: MapLevel; width?: number; cell?: number
       bg = pxOf(nominal >= 14 ? 4 : 2, ratio);
       cg = pxOf(nominal >= 11 ? 1.5 : 0.75, ratio);
       radius = Math.max(1.5, 0.14 * nominal);
+    } else if (level === 'L3') {
+      const s = width / MAP_L3.base;
+      bg = pxOf(MAP_L3.blockGap * s, ratio);
+      cg = pxOf(MAP_L3.cellGap * s, ratio);
+      radius = MAP_L3.radius * s;
     } else {
       const s = width / MAP_BASE;
       bg = pxOf(MAP_L2.blockGap * s, ratio);
@@ -287,18 +298,28 @@ export function stackFit(n: number): { h: number; gap: number } {
 // ── 색 지도의 글(영역 이름 · 핵심 목표) ─────────────────────────────────────────
 
 /**
- * 지도 칸의 글 — 영역 이름(head: 10 · 9 · 8pt, 3줄까지) · 핵심 목표(core: 11 · 10 · 9 · 8pt, 4줄까지).
- * 줄 높이 round(1.2 × 크기)(10/12 · 11/13), 칸 높이에 들어가는 줄 수까지만. 좌우 여백 1.5.
- * 자간은 크기에 비례(이름 −0.04em, 목표 −0.02em — ROLE.mapHead · mapCore).
+ * 지도 칸의 글 — 영역 이름(head: 10 · 9 · 8pt, 3줄까지) · 핵심 목표(core: 11 · 10 · 9 · 8pt, 4줄까지) ·
+ * 글 지도의 실천(cell: 9 · 8 · 7pt, 4줄까지).
+ * 줄 높이 round(1.2 × 크기)(10/12 · 11/13 · 9/11), 칸 높이에 들어가는 줄 수까지만. 좌우 여백 1.5.
+ * 자간은 크기에 비례(이름 −0.04em, 목표 −0.02em, 실천 −0.03em — ROLE.mapHead · mapCore · mapCell).
  */
 export const MAP_LABEL = {
   head: { sizes: [10, 9, 8], maxLines: 3, tracking: -0.04 },
   core: { sizes: [11, 10, 9, 8], maxLines: 4, tracking: -0.02 },
+  cell: { sizes: [9, 8, 7], maxLines: 4, tracking: -0.03 },
   pad: 1.5,
   lineRatio: 1.2,
 } as const;
 
 export type MapLabelKind = keyof Pick<typeof MAP_LABEL, 'head' | 'core'>;
+/** 글 지도까지 — 실천 칸의 글(cell) */
+export type MapTextKind = MapLabelKind | 'cell';
+
+/** 글 지도(L3)의 글자 배율 — 칸이 42pt보다 넓으면(큰 폰 · 아이패드) 칸에 비례해 1.4배까지 키운다. 0.05 단위 */
+export function mapTextScale(nominal: number): number {
+  if (!(nominal >= 42)) return 1;
+  return Math.min(1.4, Math.round((nominal / 38) * 20) / 20);
+}
 
 export interface MapLabel {
   /** 줄을 나눈 글(줄마다 '\n') — 그대로 그리면 기기마다 같은 자리에서 끊긴다 */
@@ -561,7 +582,7 @@ const labelMemo = new Map<string, MapLabel>();
  * 아무 자리에서나 조각내서 → 그래도 넘치면 가장 작은 크기로 칸에 드는 줄까지 쓰고 말줄임표.
  * 화면 읽기 이름에는 늘 전체 이름을 쓴다(부르는 쪽).
  */
-export function mapLabel(text: string, kind: MapLabelKind, width: number, height: number, l: Lang = lang()): MapLabel {
+export function mapLabel(text: string, kind: MapTextKind, width: number, height: number, l: Lang = lang()): MapLabel {
   const t = text.trim().replace(/\s+/g, ' ');
   const key = `${kind}|${l}|${width.toFixed(2)}|${height.toFixed(2)}|${t}`;
   const hit = labelMemo.get(key);
@@ -615,7 +636,7 @@ export function mapLabel(text: string, kind: MapLabelKind, width: number, height
  * 이름표를 k배로 — 줄은 칸을 k로 줄인 상자에서 나누고(mapLabel) 글자만 키운다. 화면의 지도와 같은 자리에서 끊긴다.
  * 표 이미지가 피드에서 읽히게 이름을 키울 때(ColourMap textScale, lib/poster POSTER_LABEL). k = 1이면 mapLabel 그대로.
  */
-export function scaleMapLabel(text: string, kind: MapLabelKind, width: number, height: number, k: number, l: Lang = lang()): MapLabel {
+export function scaleMapLabel(text: string, kind: MapTextKind, width: number, height: number, k: number, l: Lang = lang()): MapLabel {
   if (k === 1) return mapLabel(text, kind, width, height, l);
   const lab = mapLabel(text, kind, width / k, height / k, l);
   return { ...lab, fs: lab.fs * k, lh: Math.round(lab.lh * k), letterSpacing: Math.round(lab.letterSpacing * k * 100) / 100 };

@@ -11,6 +11,7 @@ import { FullGrid } from './FullGrid';
 import { gridMemory, stepArea, swipeStep, type GridFocus } from './gridMemory';
 import { nextStep } from '../lib/nextStep';
 import { chartYear } from '../lib/archive';
+import { readChartView, useChartView, writeChartView, type ChartView } from '../lib/chartView';
 import { areaTitle } from '../lib/areaPage';
 import { todayItems } from '../lib/routine';
 import { tap } from '../lib/haptics';
@@ -162,8 +163,12 @@ function CoreZoom({ M, onBack, onArea, headRef, maxBlock }: {
 
 // ── 화면 ──────────────────────────────────────────────────────────────────────
 
+// 앱이 뜨자마자 지도의 보기를 읽어 둔다 — 만다라트 탭이 열릴 때는 고른 모습으로 바로 그린다
+void readChartView();
+
 /**
  * 만다라트 탭 — 색 지도 한 장(영역 이름과 핵심 목표만)과 다음 할 일. 쓴 칸이 8칸이 되기 전에는 처음 화면.
+ * 지도 아래의 '글자로 보기'로 81칸에 적은 글을 모두 보는 글 지도로 바꾼다(lib/chartView — 기기마다 기억).
  * 블록을 누르면 그 영역을 크게: 같은 탭 안에서 영역 화면(AreaPage — 머리 · 블록 · 넘기기 · 이번 주 습관)으로 바뀐다.
  * 크게 본 블록은 gridMemory.focus에 남아 탭을 오가도 그대로. 옆으로 밀거나 넘기기 줄로 이웃 영역, ‹ 만다라트로 지도.
  * availH: 펼침(V5-A)에서 이 쪽이 스크롤 없이 보여 줄 수 있는 높이 — 지도 · 블록이 그 안에 들어가게 줄인다. 폰 · 한 단은 없다.
@@ -304,6 +309,13 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
   );
   const todayKeys = useMemo(() => new Set(todayItems(doc, new Date()).map((it) => it.key)), [doc, clock]); // eslint-disable-line react-hooks/exhaustive-deps
   const editGoal = () => { tap(); openEditor({ kind: 'center' }); };
+  // 지도의 보기(색 지도 · 글 지도) — 기기에 적어 두고 다음에도 그대로
+  const view = useChartView();
+  const pickView = useCallback((v: ChartView) => {
+    tap();
+    void writeChartView(v);
+    announce(v === 'text' ? m.chart.viewTextSay : m.chart.viewColourSay);
+  }, [m]);
 
   if (focus != null) {
     return (
@@ -348,6 +360,8 @@ export function GridScreen({ availH, onFocusArea }: { availH?: number; onFocusAr
         availH={availH}
         onOpen={openBlock}
         folioRef={folioRef}
+        view={start ? 'colour' : view}
+        onView={start ? undefined : pickView}
       />
       {/* 빈칸이 있는 동안은 쓰기 안내가 지도 아래에(처음 화면은 안내만), 그 아래 다음 할 일 */}
       <ChartCoach M={M} coach={coach} />

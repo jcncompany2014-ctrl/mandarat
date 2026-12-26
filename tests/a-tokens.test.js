@@ -311,7 +311,7 @@ test('ROLE: 표의 서체 파일 · 크기 · 줄 · 자간(늘 적는다) · �
     quiet: [700, 13, 18, 0], quietFoot: [700, 14, 18, 0], fieldText: [600, 19, 26, -0.38], fieldPlaceholder: [400, 19, 26, -0.38],
     fieldTextSmall: [500, 17, 24, 0], segment: [500, 14, 18, 0], segmentOn: [600, 14, 18, 0],
     weekN: [600, 12, 14, 0, true], weekDay: [500, 13, 16, 0], weekDayToday: [700, 13, 16, 0],
-    mapHead: [700, 10, 12, -0.4], mapCore: [700, 11, 13, -0.22],
+    mapHead: [700, 10, 12, -0.4], mapCore: [700, 11, 13, -0.22], mapCell: [500, 9, 11, -0.27],
     blockAction: [500, 16, 24, -0.16], blockHead: [700, 18, 24, -0.18], blockCore: [700, 20, 28, -0.4],
     clock: [700, 52, 60, -1.56, true], closeFigure: [700, 48, 56, -1.44, true], ledger: [500, 14, 18, 0], ledgerFigure: [500, 13, 18, 0, true],
     // 웨이브 4(R2)가 부품 상자 · 화면에서 옮겨 온 글자(예전 KIT_TYPE · STATS_TYPE · 첫 화면)

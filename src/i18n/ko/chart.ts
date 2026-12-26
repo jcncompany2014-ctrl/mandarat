@@ -68,6 +68,12 @@ export default {
   mapNote: '영역을 누르면 실천 여덟 칸이 보여요',
   /** 지도 블록의 화면 읽기 도움말 — 누르는 동작은 VoiceOver가 스스로 말하니 결과만 적는다 */
   mapBlockHint: '실천 여덟 칸을 보여 줘요',
+  /** 지도 아래 오른쪽 — 81칸에 적은 글을 한눈에 보는 글 지도로, 다시 색 지도로 */
+  viewText: '글자로 보기',
+  viewColour: '색으로 보기',
+  /** 바꾼 뒤 화면 읽기가 말한다 */
+  viewTextSay: '81칸에 적은 글을 모두 보여 줘요',
+  viewColourSay: '81칸을 색으로 보여 줘요',
   /** 처음 — 먹 테두리 칸이 어디인지: '건강 · 1번 칸부터' */
   startFrom: ({ area, n }: { area: string; n: number }) => `${area} · ${n}번 칸부터`,
   startPrompt: ({ area }: { area: string }) => `${josa(area, '을/를')} 위해 무엇을 해 볼까요?`,

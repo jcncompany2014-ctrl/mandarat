@@ -1,10 +1,11 @@
 // 색 지도 — 만다라트 81칸을 색으로(디자인 A, build-plan §3 G · 목업 shared.js A.chart { map: true } · chart.png · home.png).
 // L2: 만다라트 탭 · 한 해 · 축하의 큰 지도 — 영역 이름 16칸과 핵심 목표만 글, 실천 64칸은 색만.
 // L1: 홈 · 통계 · 한 해 액자의 작은 지도 — 글 없음.
+// L3: 만다라트 탭의 글 지도 — 81칸 모두 글(실천 글은 먹, 칸의 색은 L2와 같다). 칸이 넓으면 글자도 칸에 비례해 커진다(mapTextScale).
 // 표 이미지(ChartPoster)도 이 지도를 그린다 — 늘 밝은 토큰(tokens), 피드 크기 이름(textScale), 미리보기 배율(scale), 그림 한 장(picture).
 // 칸의 약속: 가운데 = core · 영역 이름 = dye · 달성 = wash(L1 washL1) · 적은 칸 = tint · 빈 칸 = tile. 체크 · 오늘 표시는 없다.
 // 대비 증가(iOS)를 켜면 세 상태를 옅은 색만으로 가르지 않는다 — 팔레트가 칠을 한 단씩 올리고(tokens moreContrast),
-// 화면의 큰 지도(L2)는 달성 칸에 블록의 펜 체크를 긋는다. 꺼져 있으면 아무것도 달라지지 않는다.
+// 화면의 큰 지도(L2)는 달성 칸에 블록의 펜 체크를 긋는다(글 지도 L3는 달성한 글에 가운뎃줄). 꺼져 있으면 아무것도 달라지지 않는다.
 // 그리기: 절대 자리 View 81개(Svg 없음 — 펜 체크도 두 획의 View). 자리는 폭마다 한 번(geometry), 칸 색은 mapKey가 같으면 다시 세지 않고,
 // 칸 하나하나가 memo라 체크 하나에 바뀐 칸 하나만 다시 그려진다(§4.6).
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +20,7 @@ import { lang } from '../../i18n';
 import { areaLabel } from '../../lib/chartSpeech';
 import { areaCounts, mapCells, mapKey, type MapCell } from '../../lib/mapCells';
 import { CHART_POS, SLOT_INDEX } from '../../theme/chart';
-import { BLOCK, TICK_PATH, mapGeometry, scaleMapLabel, type MapLabelKind, type MapLevel, type Rect } from './geometry';
+import { BLOCK, TICK_PATH, mapGeometry, mapTextScale, scaleMapLabel, type MapLabelKind, type MapLevel, type MapTextKind, type Rect } from './geometry';
 import type { Theme } from '../../types';
 
 /** 처음 그릴 때 페이드(ms) — 동작 줄이기면 없음 */
@@ -33,7 +34,7 @@ export interface ColourMapProps {
   themes: readonly Theme[];
   /** 핵심 목표 — L2 가운데 칸의 글, 가운데 블록의 화면 읽기 이름. 넘기지 않으면 가운데 블록은 '가운데 블록'으로 읽는다 */
   goal?: string;
-  /** 'L2'(기본) 이름과 목표가 든 큰 지도 · 'L1' 글 없는 작은 지도 */
+  /** 'L2'(기본) 이름과 목표가 든 큰 지도 · 'L1' 글 없는 작은 지도 · 'L3' 81칸 모두 글이 든 글 지도 */
   level?: MapLevel;
   /** 바깥 폭(pt) — L2 기본 342(본문 폭을 넘긴다), L1은 cell 대신 줄 수 있다 */
   width?: number;
@@ -87,14 +88,18 @@ const Tile = memo(function Tile({ x, y, w, h, r, bg }: { x: number; y: number; w
   return <View style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: r, backgroundColor: bg }} />;
 });
 
+/** 글의 종류 → 글자 역할 */
+const LABEL_ROLE = { core: ROLE.mapCore, head: ROLE.mapHead, cell: ROLE.mapCell } as const;
+
 /**
- * 영역 이름 · 핵심 목표 — 줄을 미리 나눈 글(geometry mapLabel)이라 기기마다 같은 자리에서 끊긴다. fixed: 글자 크기 설정을 따르지 않는다.
+ * 영역 이름 · 핵심 목표 · (글 지도의) 실천 — 줄을 미리 나눈 글(geometry mapLabel)이라 기기마다 같은 자리에서 끊긴다.
+ * fixed: 글자 크기 설정을 따르지 않는다. strike: 달성한 실천에 가운뎃줄(대비 증가의 글 지도 — 칠만으로 가르지 않게).
  * 좌우 여백(MAP_LABEL.pad)은 줄을 나눌 때 이미 뺐다 — 여기서 또 좁히지 않는다: 기기의 글꼴(가나 · 한자는 기기 글꼴로 그린다)이
  * 어림한 폭보다 조금 넓어도 그 여백 안에서 그려지고, 줄이 한 번 더 꺾여 말줄임표로 잘리지 않는다.
  */
-const Label = memo(function Label({ x, y, w, h, text, fs, lh, ls, lines, color, core, fixed }: {
+const Label = memo(function Label({ x, y, w, h, text, fs, lh, ls, lines, color, kind, fixed, strike }: {
   x: number; y: number; w: number; h: number; text: string; fs: number; lh: number; ls: number; lines: number; color: string;
-  core: boolean; fixed: boolean;
+  kind: MapTextKind; fixed: boolean; strike?: boolean;
 }) {
   return (
     <View
@@ -105,7 +110,11 @@ const Label = memo(function Label({ x, y, w, h, text, fs, lh, ls, lines, color, 
       }}
     >
       <Text
-        style={[core ? ROLE.mapCore : ROLE.mapHead, { fontSize: fs, lineHeight: lh, letterSpacing: ls, color, textAlign: 'center' }]}
+        style={[
+          LABEL_ROLE[kind],
+          { fontSize: fs, lineHeight: lh, letterSpacing: ls, color, textAlign: 'center' },
+          strike ? { textDecorationLine: 'line-through' } : null,
+        ]}
         numberOfLines={Math.max(1, lines)}
         maxFontSizeMultiplier={1}
         allowFontScaling={fixed ? false : undefined}
@@ -214,13 +223,16 @@ export const ColourMap = memo(function ColourMap({
   // 이름표를 나누는 칸 — 배율 1의 지도(배율이 1이면 그리는 지도 그대로)
   const fit = scale === 1 ? g : mapGeometry({ level, width, cell, ratio: base });
   const L2 = level === 'L2';
+  const L3 = level === 'L3';
 
   // 칸 값 — 상태(mapKey) · 이름 · 목표 · 오늘 목록이 같으면 다시 세지 않는다
   const key = mapKey({ themes });
   const names = themes.map((t) => t.title).join('\n');
+  // 글 지도는 실천 글도 그린다 — 글이 바뀌면 다시 센다(mapKey는 상태만 본다)
+  const words = L3 ? themes.map((t) => t.actions.map((a) => a.text).join('\u0001')).join('\n') : '';
   const cells = useMemo(
     () => mapCells({ themes, centerGoal: goal ?? '' }, todayKeys),
-    [key, names, goal, todayKeys], // eslint-disable-line react-hooks/exhaustive-deps
+    [key, names, words, goal, todayKeys], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const tiles = useMemo(
@@ -237,18 +249,21 @@ export const ColourMap = memo(function ColourMap({
     [more, L2, tokens, blank, tiles],
   );
 
-  const headK = typeof textScale === 'number' ? textScale : textScale.head;
-  const coreK = typeof textScale === 'number' ? textScale : textScale.core;
+  // 글 지도는 칸이 넓으면 글자도 함께 키운다(이름 · 목표 · 실천 모두 같은 배율)
+  const wide = L3 ? mapTextScale(fit.nominal) : 1;
+  const headK = (typeof textScale === 'number' ? textScale : textScale.head) * wide;
+  const coreK = (typeof textScale === 'number' ? textScale : textScale.core) * wide;
   const labels = useMemo(() => {
-    if (!L2) return [];
+    if (!L2 && !L3) return [];
     return cells
-      .filter((c) => c.kind !== 'action' && c.text.trim())
+      .filter((c) => (L3 && !blank ? true : c.kind !== 'action') && c.text.trim())
       .map((c) => {
-        const kind = c.kind === 'core' ? 'core' : 'head';
-        const lab = scaleMapLabel(c.text, kind, fit.cells[c.col], fit.cells[c.row], kind === 'core' ? coreK : headK, l);
-        return { c, x: g.pos[c.col], y: g.pos[c.row], w: g.cells[c.col], h: g.cells[c.row], lab };
+        const kind: MapTextKind = c.kind === 'core' ? 'core' : c.kind === 'action' ? 'cell' : 'head';
+        const k = kind === 'core' ? coreK : kind === 'head' ? headK : wide;
+        const lab = scaleMapLabel(c.text, kind, fit.cells[c.col], fit.cells[c.row], k, l);
+        return { c, kind, x: g.pos[c.col], y: g.pos[c.row], w: g.cells[c.col], h: g.cells[c.row], lab };
       });
-  }, [cells, g, fit, l, L2, headK, coreK]);
+  }, [cells, g, fit, l, L2, L3, blank, headK, coreK, wide]);
 
   // 처음 그릴 때 페이드(축하 · 새 표) — 동작 줄이기면 처음부터 다 보인다
   const op = useRef(new Animated.Value(fade && !reduced ? 0 : 1)).current;
@@ -327,9 +342,10 @@ export const ColourMap = memo(function ColourMap({
           key={`l${t.c.row}-${t.c.col}`}
           x={t.x} y={t.y} w={t.w} h={t.h}
           text={t.lab.text} fs={t.lab.fs * scale} lh={t.lab.lh * scale} ls={t.lab.letterSpacing * scale} lines={t.lab.lines}
-          color={t.c.kind === 'core' ? P.onCore : P.onDye}
-          core={t.c.kind === 'core'}
+          color={t.kind === 'core' ? P.onCore : t.kind === 'cell' ? P.ink : P.onDye}
+          kind={t.kind}
           fixed={picture}
+          strike={more && t.kind === 'cell' && t.c.state === 'done' && !tokens}
         />
       ))}
       {f && (

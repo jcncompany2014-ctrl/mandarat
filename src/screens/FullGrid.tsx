@@ -2,17 +2,22 @@ import React, { memo } from 'react';
 import { PixelRatio, View } from 'react-native';
 import { useWindowDimensions } from '../lib/screen';
 import { Text, a11yLangProp } from '../components/AppText';
-import { ColourMap, MAP_MAX } from '../components/chart';
+import { ColourMap, MAP_L3, MAP_MAX } from '../components/chart';
+import { TextLink } from '../components/kit';
 import { ROLE } from '../theme/type';
 import { GEO } from '../theme/tokens';
 import type { M } from '../theme/usePalette';
 import type { Theme } from '../types';
 import { TID } from '../lib/testIds';
 import { chartCounts, chartFolio } from '../lib/chartCoach';
+import type { ChartView } from '../lib/chartView';
 import { useMsg } from '../i18n/react';
 
-/** 지도 묶음의 자리(목업 chart.html .sheet) — 머리 아래 18, 위 줄 20, 지도 위 12 · 아래 10, 아래 한 줄 20. 두 수 사이 가운뎃점은 양옆 6(4 + 2) */
-export const SHEET = { top: 18, line: 20, mapTop: 12, mapBottom: 10, figureGap: 4, sepGap: 2 } as const;
+/**
+ * 지도 묶음의 자리(목업 chart.html .sheet) — 머리 아래 18, 위 줄 20, 지도 위 12 · 아래 10, 아래 한 줄 20. 두 수 사이 가운뎃점은 양옆 6(4 + 2).
+ * 아래 한 줄의 안내와 보기 바꾸기 사이 12(noteGap), 바꾸기가 아랫줄로 내려가면 줄 사이 6(noteRow)
+ */
+export const SHEET = { top: 18, line: 20, mapTop: 12, mapBottom: 10, figureGap: 4, sepGap: 2, noteGap: 12, noteRow: 6 } as const;
 
 /** 펼침에서 지도 밖이 쓰는 높이 — 머리 72 · 위 18 · 위 줄 20 · 지도 위 12 · 아래 10 · 아래 한 줄 20 */
 const GRID_CHROME = GEO.header + SHEET.top + SHEET.line + SHEET.mapTop + SHEET.mapBottom + SHEET.line;
@@ -27,11 +32,13 @@ const blockTestID = (b: number | 'c') => TID.gridBlock(b);
  * 색 지도 L2(영역 이름과 핵심 목표만, 실천은 색만), 아래 한 줄('영역을 누르면 실천 여덟 칸이 보여요').
  * 블록을 누르면 그 영역을 크게(onOpen) — 크게 본 모습은 GridScreen이 영역 화면(AreaPage)으로 그린다.
  * 빈칸이 있는 동안(lib/chartCoach chartFolio): 위 줄이 '쓴 칸 8/64'(달성한 칸이 생기면 '· 달성 6칸'), 쓰기 안내가 가리키는 칸에
- * 먹 테두리(focus), 아래 한 줄은 없다(그 자리에 쓰기 안내 — components/plan/ChartCoach). 64칸을 다 쓰면 '달성 24/64칸'과 아래 한 줄.
+ * 먹 테두리(focus), 아래 한 줄의 안내는 없다(그 자리에 쓰기 안내 — components/plan/ChartCoach). 64칸을 다 쓰면 '달성 24/64칸'과 아래 한 줄.
+ * 보기(view · onView): 아래 한 줄 오른쪽의 '글자로 보기'가 색 지도를 글 지도(L3 — 81칸에 적은 글을 모두)로 바꾼다. 글 지도는 칸이 글을
+ * 담게 화면 여백을 8까지 넘겨 넓힌다. 블록을 누르면 어느 보기에서나 그 영역을 크게. onView가 없으면(처음 화면) 바꾸기를 그리지 않는다.
  * availH: 펼침(V5-A)에서 이 쪽이 스크롤 없이 보여 줄 수 있는 높이 — 지도가 그 안에 들어가게 줄인다. 폰 · 한 단은 없다.
  */
 export const FullGrid = memo(function FullGrid({
-  M, themes, goal, year, todayKeys, focus, availH, onOpen, folioRef,
+  M, themes, goal, year, todayKeys, focus, availH, onOpen, folioRef, view = 'colour', onView,
 }: {
   M: M;
   themes: readonly Theme[];
@@ -46,14 +53,22 @@ export const FullGrid = memo(function FullGrid({
   onOpen: (b: number | 'c') => void;
   /** 크게 보기를 닫은 뒤 화면 읽기 초점을 돌려줄 자리(위 줄) */
   folioRef?: React.Ref<View>;
+  /** 지도의 보기 — 색 지도(기본) · 글 지도 */
+  view?: ChartView;
+  /** 보기를 바꾼다 — 주면 지도 아래 오른쪽에 '글자로 보기 · 색으로 보기' */
+  onView?: (v: ChartView) => void;
 }) {
   const m = useMsg();
   const { width: winW } = useWindowDimensions();
-  const measure = Math.max(0, winW - GEO.gutter * 2);
-  // 지도 폭 — 본문 폭(아이패드 520까지), 펼침에서는 쪽 높이에 들어가게
+  const body = Math.max(0, winW - GEO.gutter * 2);
+  const text = view === 'text';
+  // 글 지도는 화면 여백을 8까지 넘긴다(본문은 제자리)
+  const measure = text ? Math.max(0, winW - MAP_L3.margin * 2) : body;
+  // 지도 폭 — 본문 폭(아이패드 520까지, 글 지도는 640까지), 펼침에서는 쪽 높이에 들어가게
   const fitW = availH != null ? fitMapW(measure, availH) : measure;
-  const mapW = Math.floor(Math.min(fitW, MAP_MAX));
-  const mapLeft = PixelRatio.roundToNearestPixel(Math.max(0, (measure - mapW) / 2));
+  const mapW = Math.floor(Math.min(fitW, text ? MAP_L3.max : MAP_MAX));
+  // 본문 안에서의 왼쪽 — 글 지도가 본문보다 넓으면 음수(여백으로 넘친다)
+  const mapLeft = PixelRatio.roundToNearestPixel((body - mapW) / 2);
 
   // 빈칸이 있는 동안은 '쓴 칸'(writing), 다 쓰면 '달성'
   const folio = chartFolio(chartCounts({ themes }));
@@ -99,7 +114,7 @@ export const FullGrid = memo(function FullGrid({
         <ColourMap
           themes={themes}
           goal={goal}
-          level="L2"
+          level={text ? 'L3' : 'L2'}
           width={mapW}
           focus={focus}
           todayKeys={todayKeys}
@@ -109,9 +124,26 @@ export const FullGrid = memo(function FullGrid({
         />
       </View>
 
-      {!writing && (
-        <View style={{ minHeight: SHEET.line, marginTop: SHEET.mapBottom, justifyContent: 'center' }}>
-          <Text style={[ROLE.note, { color: M.print }]}>{m.chart.mapNote}</Text>
+      {/* 아래 한 줄 — 왼쪽 안내(다 쓴 뒤에만), 오른쪽 보기 바꾸기. 한 줄에 다 들지 않으면(일본어 · 좁은 화면) 바꾸기가 아랫줄 오른쪽으로 */}
+      {(!writing || onView) && (
+        <View
+          style={{
+            minHeight: SHEET.line, marginTop: SHEET.mapBottom, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center',
+            columnGap: SHEET.noteGap, rowGap: SHEET.noteRow,
+          }}
+        >
+          {!writing && <Text style={[ROLE.note, { color: M.print, flexShrink: 1 }]}>{m.chart.mapNote}</Text>}
+          {onView && (
+            <TextLink
+              M={M}
+              label={text ? m.chart.viewColour : m.chart.viewText}
+              onPress={() => onView(text ? 'colour' : 'text')}
+              icon={null}
+              role="button"
+              testID={TID.gridView}
+              style={{ marginLeft: 'auto' }}
+            />
+          )}
         </View>
       )}
     </View>

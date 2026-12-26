@@ -154,7 +154,9 @@ test('ColourMap: 색 한 벌(tokens) · 빈 표(blank) · 이름 배율(textScal
   // 배율 1이면 주어진 픽셀 배율에, 아니면 기기 픽셀에 · 이름의 줄은 배율 1의 칸에서
   assert.match(map, /const ratio = scale === 1 \? base : device;/);
   assert.match(map, /const fit = scale === 1 \? g : mapGeometry\(\{ level, width, cell, ratio: base \}\);/);
-  assert.match(map, /scaleMapLabel\(c\.text, kind, fit\.cells\[c\.col\], fit\.cells\[c\.row\], kind === 'core' \? coreK : headK, l\)/);
+  // 글 지도(L3)는 실천 글도 같은 법으로(배율은 칸 폭에서 — mapTextScale)
+  assert.match(map, /const k = kind === 'core' \? coreK : kind === 'head' \? headK : wide;/);
+  assert.match(map, /scaleMapLabel\(c\.text, kind, fit\.cells\[c\.col\], fit\.cells\[c\.row\], k, l\)/);
   // 좌우 여백은 줄을 나눌 때(mapLabel) 이미 뺐다 — 그릴 때 또 좁히면 기기 글꼴이 조금만 넓어도 줄이 꺾여 잘린다
   assert.doesNotMatch(map, /paddingHorizontal: pad/);
   assert.doesNotMatch(map, /pad=\{MAP_LABEL\.pad/);

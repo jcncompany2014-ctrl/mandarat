@@ -38,7 +38,7 @@
           "양식",
           "디데이"
         ],
-        "releaseNotes": "• 한 칸에 목표를 네 개까지 적고 따로 기록해요. '체지방 9% 미만 • 근육량 31kg 이상'처럼 적으면 둘 다 알아봐요.\n• 핵심 목표를 적으면 어울리는 여덟 영역과 실천을 권해요.\n• 오늘 해 볼 만한 실천을 골라 보여 줘요.\n• '6월까지 이사'처럼 글에 적은 마감을 알아봐요.\n• iCloud 동기화를 더 튼튼하게 고쳤어요. iPhone과 iPad를 모두 업데이트해 주세요.",
+        "releaseNotes": "• 한 칸에 목표를 네 개까지 적고 따로 기록해요. '체지방 9% 미만 • 근육량 31kg 이상'처럼 적으면 둘 다 알아봐요.\n• 만다라트 탭에서 '글자로 보기'를 누르면 81칸에 적은 글을 한눈에 볼 수 있어요.\n• 핵심 목표를 적으면 어울리는 여덟 영역과 실천을 권해요.\n• 오늘 해 볼 만한 실천을 골라 보여 줘요.\n• '6월까지 이사'처럼 글에 적은 마감을 알아봐요.\n• iCloud 동기화를 더 튼튼하게 고쳤어요. iPhone과 iPad를 모두 업데이트해 주세요.",
         "privacyPolicyUrl": "https://mandarat-delta.vercel.app/privacy?lang=ko",
         "supportUrl": "https://mandarat-delta.vercel.app/support?lang=ko",
         "screenshots": {
@@ -88,7 +88,7 @@
           "タイマー",
           "9マス"
         ],
-        "releaseNotes": "・1つのマスに目標を4つまで書き、別々に記録できます。「体脂肪率9%未満・筋肉量31kg以上」のように書くと、両方を読み取ります。\n・中心の目標を書くと、合う8つの分野と行動をおすすめします。\n・今日できそうな行動を選んで表示します。\n・「6月までに引っ越し」のように書いた締め切りを読み取ります。\n・iCloud同期をより確実にしました。iPhoneとiPadの両方をアップデートしてください。",
+        "releaseNotes": "・1つのマスに目標を4つまで書き、別々に記録できます。「体脂肪率9%未満・筋肉量31kg以上」のように書くと、両方を読み取ります。\n・マンダラートのタブで「文字で見る」をタップすると、81マスに書いた文字をひと目で見られます。\n・中心の目標を書くと、合う8つの分野と行動をおすすめします。\n・今日できそうな行動を選んで表示します。\n・「6月までに引っ越し」のように書いた締め切りを読み取ります。\n・iCloud同期をより確実にしました。iPhoneとiPadの両方をアップデートしてください。",
         "privacyPolicyUrl": "https://mandarat-delta.vercel.app/privacy?lang=ja",
         "supportUrl": "https://mandarat-delta.vercel.app/support?lang=ja",
         "screenshots": {
@@ -132,7 +132,7 @@
           "timer",
           "okr"
         ],
-        "releaseNotes": "• Keep up to four targets in one square and log each on its own. Write “Body fat under 9% • muscle 31 kg or more” and both are picked up.\n• Write your core goal and get eight areas and actions that fit it.\n• Today suggests a few actions worth trying.\n• A deadline in your text, like “Move by June”, sets the due date.\n• iCloud sync is more reliable. Please update both your iPhone and iPad.",
+        "releaseNotes": "• Keep up to four targets in one square and log each on its own. Write “Body fat under 9% • muscle 31 kg or more” and both are picked up.\n• Tap “Show text” under the chart to see everything you wrote in all 81 squares at once.\n• Write your core goal and get eight areas and actions that fit it.\n• Today suggests a few actions worth trying.\n• A deadline in your text, like “Move by June”, sets the due date.\n• iCloud sync is more reliable. Please update both your iPhone and iPad.",
         "privacyPolicyUrl": "https://mandarat-delta.vercel.app/privacy?lang=en",
         "supportUrl": "https://mandarat-delta.vercel.app/support?lang=en",
         "screenshots": {

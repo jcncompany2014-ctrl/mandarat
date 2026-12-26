@@ -85,6 +85,8 @@ export const ROLE = {
   /** 색 지도의 영역 이름 [onDye] · 핵심 목표 [onCore] */
   mapHead: role(700, 10, 12, -0.4),
   mapCore: role(700, 11, 13, -0.22),
+  /** 글 지도의 실천 [ink] */
+  mapCell: role(500, 9, 11, -0.27),
   /** 크게 본 블록의 실천 [ink] · 영역 이름 [onDye] · 핵심 목표 [onCore] */
   blockAction: role(500, 16, 24, -0.16),
   blockHead: role(700, 18, 24, -0.18),
